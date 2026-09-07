@@ -47,9 +47,13 @@ const lastUpdated = new Date().toLocaleDateString('en-US', {
       href="/writing/rss.xml"
     />
     <script is:inline>
-      const stored = localStorage.getItem('theme');
-      if (stored === 'light' || stored === 'dark') {
-        document.documentElement.dataset.theme = stored;
+      try {
+        const stored = localStorage.getItem('theme');
+        if (stored === 'light' || stored === 'dark') {
+          document.documentElement.dataset.theme = stored;
+        }
+      } catch (e) {
+        /* localStorage unavailable (private mode, opaque origin) */
       }
     </script>
   </head>
@@ -84,6 +88,7 @@ const lastUpdated = new Date().toLocaleDateString('en-US', {
     <footer>
       <div class="wrap footer-row">
         <span class="meta">
+          <a href="/Javier_Saldana_Resume.pdf">Resume</a> ·
           <a href="https://github.com/saldanaj27">GitHub</a> ·
           <a href="https://linkedin.com/in/javier-saldana27">LinkedIn</a> ·
           <a href="mailto:saldanaj27@gmail.com">Email</a>
@@ -113,7 +118,11 @@ const lastUpdated = new Date().toLocaleDateString('en-US', {
           (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         const next = current === 'dark' ? 'light' : 'dark';
         root.dataset.theme = next;
-        localStorage.setItem('theme', next);
+        try {
+          localStorage.setItem('theme', next);
+        } catch (e) {
+          /* preference just won't persist */
+        }
       });
     </script>
 

@@ -144,7 +144,8 @@ article > * + * {
   margin-top: 1.25rem;
 }
 
-/* Prose stays at reading measure; structural elements may break out. */
+/* Prose stays at reading measure; structural elements may break out.
+   Both are centered in the wrap so the gutters are even on every page. */
 p,
 ul,
 ol,
@@ -155,6 +156,14 @@ h2,
 h3,
 h4 {
   max-width: var(--measure);
+  margin-inline: auto;
+}
+
+figure,
+pre,
+.table-scroll,
+.diagram {
+  margin-inline: auto;
 }
 
 h1,

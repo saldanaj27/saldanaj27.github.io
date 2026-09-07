@@ -32,10 +32,7 @@ const photoAlt = [
     <h1>About</h1>
 
     <p class="meta resume-line">
-      <a href="/Javier_Saldana_Resume.pdf">Resume (PDF)</a> ·
-      <a href="https://github.com/saldanaj27">GitHub</a> ·
-      <a href="https://linkedin.com/in/javier-saldana27">LinkedIn</a> ·
-      <a href="mailto:saldanaj27@gmail.com">saldanaj27@gmail.com</a>
+      Los Angeles and New York
     </p>
 
     <p>
@@ -62,17 +59,36 @@ const photoAlt = [
         <figure class="family">
           <div class="deck" role="group" aria-label="Family photos">
             {photos.map((file, idx) => (
-              <img
-                src={`/photos/${file}`}
-                alt={photoAlt[idx] ?? 'Family photo'}
-                loading="lazy"
-                decoding="async"
-              />
+              <button
+                type="button"
+                class="card"
+                data-src={`/photos/${file}`}
+                aria-label={`Enlarge photo: ${photoAlt[idx] ?? 'Family photo'}`}
+              >
+                <img
+                  src={`/photos/${file}`}
+                  alt={photoAlt[idx] ?? 'Family photo'}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </button>
             ))}
           </div>
+          <figcaption>Click a photo to open it.</figcaption>
         </figure>
       )
     }
+
+    <dialog id="lightbox" aria-label="Enlarged photo">
+      <button type="button" class="lb-close" aria-label="Close">&times;</button>
+      <button type="button" class="lb-nav lb-prev" aria-label="Previous photo">
+        &#8249;
+      </button>
+      <img id="lightbox-img" src="" alt="" />
+      <button type="button" class="lb-nav lb-next" aria-label="Next photo">
+        &#8250;
+      </button>
+    </dialog>
 
     <p>
       I'm a college football fan, specifically USC. I did not go to USC. I grew
@@ -136,69 +152,164 @@ const photoAlt = [
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 0.75rem 0;
+      padding: 1rem 0;
     }
-    .deck img {
-      width: clamp(6.5rem, 19%, 9.5rem);
+    .card {
+      display: block;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: zoom-in;
+      line-height: 0;
+      border-radius: 4px;
+      transition:
+        transform 420ms cubic-bezier(0.22, 0.61, 0.36, 1),
+        filter 420ms ease;
+      transform-origin: center bottom;
+      will-change: transform;
+    }
+    .card img {
+      display: block;
+      width: clamp(8.5rem, 26%, 12.5rem);
       aspect-ratio: 3 / 4;
       object-fit: cover;
       border: 1px solid var(--rule);
       border-radius: 4px;
       background: var(--bg-subtle);
       box-shadow: 0 2px 10px rgb(0 0 0 / 12%);
+      filter: saturate(0.92);
       transition:
-        transform 420ms cubic-bezier(0.22, 0.61, 0.36, 1),
         box-shadow 420ms ease,
         filter 420ms ease;
-      transform-origin: center bottom;
-      filter: saturate(0.92);
-      will-change: transform;
     }
-    .deck img + img {
-      margin-left: -1.75rem;
+    .card + .card {
+      margin-left: -2.25rem;
     }
-    .deck img:nth-child(1) {
+    .card:nth-child(1) {
       rotate: -6deg;
     }
-    .deck img:nth-child(2) {
+    .card:nth-child(2) {
       rotate: -2.5deg;
     }
-    .deck img:nth-child(3) {
+    .card:nth-child(3) {
       rotate: 0.5deg;
     }
-    .deck img:nth-child(4) {
+    .card:nth-child(4) {
       rotate: 3deg;
     }
-    .deck img:nth-child(5) {
+    .card:nth-child(5) {
       rotate: 6.5deg;
     }
     /* The card currently in focus, set on a timer by the script below. */
-    .deck img.is-front {
+    .card.is-front {
       z-index: 3;
       transform: translateY(-0.5rem) scale(1.08);
+    }
+    .card.is-front img {
       box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
       filter: saturate(1);
     }
     /* Hover and keyboard focus always win over the timer. */
-    .deck img:hover,
-    .deck img:focus-visible {
+    .card:hover,
+    .card:focus-visible {
       z-index: 4;
-      transform: translateY(-0.75rem) scale(1.11);
+      transform: translateY(-0.75rem) scale(1.12);
+    }
+    .card:hover img,
+    .card:focus-visible img {
       box-shadow: 0 10px 28px rgb(0 0 0 / 24%);
       filter: saturate(1);
     }
+    figcaption {
+      text-align: center;
+    }
     @media (prefers-reduced-motion: reduce) {
-      .deck img,
-      .deck img.is-front,
-      .deck img:hover,
-      .deck img:focus-visible {
+      .card,
+      .card.is-front,
+      .card:hover,
+      .card:focus-visible {
         transform: none;
         transition: none;
       }
     }
     @media (max-width: 34rem) {
-      .deck img + img {
-        margin-left: -1.25rem;
+      .card + .card {
+        margin-left: -1.5rem;
+      }
+    }
+
+    /* ------------------------------------------------------------ lightbox */
+    #lightbox {
+      max-width: min(92vw, 900px);
+      max-height: 92vh;
+      width: auto;
+      padding: 0;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      overflow: visible;
+    }
+    #lightbox::backdrop {
+      background: rgb(0 0 0 / 72%);
+      backdrop-filter: blur(2px);
+    }
+    #lightbox img {
+      display: block;
+      max-width: min(92vw, 900px);
+      max-height: 92vh;
+      width: auto;
+      height: auto;
+      border-radius: 5px;
+    }
+    .lb-close,
+    .lb-nav {
+      position: absolute;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      border: 1px solid var(--rule);
+      border-radius: 50%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+      opacity: 0.9;
+    }
+    .lb-close:hover,
+    .lb-nav:hover {
+      opacity: 1;
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .lb-close {
+      top: -0.85rem;
+      right: -0.85rem;
+    }
+    .lb-prev {
+      left: -0.85rem;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .lb-next {
+      right: -0.85rem;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    @media (max-width: 34rem) {
+      .lb-close {
+        top: 0.5rem;
+        right: 0.5rem;
+      }
+      .lb-prev {
+        left: 0.5rem;
+      }
+      .lb-next {
+        right: 0.5rem;
       }
     }
   </style>
@@ -207,10 +318,12 @@ const photoAlt = [
     (() => {
       const deck = document.querySelector('.deck');
       if (!deck) return;
-      const cards = Array.from(deck.querySelectorAll('img'));
-      if (cards.length < 2) return;
+      const cards = Array.from(deck.querySelectorAll('.card'));
+      if (cards.length === 0) return;
 
       const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+      /* ---------------------------------------------- deck focus cycling */
       let i = 0;
       let timer = null;
 
@@ -219,7 +332,7 @@ const photoAlt = [
       };
 
       const start = () => {
-        if (timer || reduced.matches) return;
+        if (timer || reduced.matches || cards.length < 2) return;
         timer = setInterval(() => {
           i = (i + 1) % cards.length;
           show(i);
@@ -231,7 +344,7 @@ const photoAlt = [
       };
 
       show(0);
-      if (!reduced.matches) start();
+      start();
 
       // Pause while a visitor is interacting, and when the tab is hidden.
       deck.addEventListener('pointerenter', stop);
@@ -242,6 +355,64 @@ const photoAlt = [
         document.hidden ? stop() : start()
       );
       reduced.addEventListener('change', () => (reduced.matches ? stop() : start()));
+
+      /* ------------------------------------------------------- lightbox */
+      const dialog = document.getElementById('lightbox');
+      const full = document.getElementById('lightbox-img');
+      if (!dialog || !full || typeof dialog.showModal !== 'function') return;
+
+      const items = cards.map((c) => ({
+        src: c.dataset.src,
+        alt: c.querySelector('img')?.alt ?? '',
+      }));
+      let current = 0;
+
+      const render = (n) => {
+        current = (n + items.length) % items.length;
+        full.src = items[current].src;
+        full.alt = items[current].alt;
+      };
+
+      const open = (n) => {
+        stop();
+        render(n);
+        dialog.showModal();
+      };
+
+      cards.forEach((card, idx) => {
+        card.addEventListener('click', () => open(idx));
+      });
+
+      dialog.querySelector('.lb-close').addEventListener('click', () => dialog.close());
+      dialog.querySelector('.lb-prev').addEventListener('click', () => render(current - 1));
+      dialog.querySelector('.lb-next').addEventListener('click', () => render(current + 1));
+
+      // Arrow keys page through; Escape is handled natively by <dialog>.
+      dialog.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          render(current - 1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          render(current + 1);
+        }
+      });
+
+      // Clicking the backdrop (outside the image) closes.
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+
+      // Restore focus to the card that opened it, and resume the timer.
+      dialog.addEventListener('close', () => {
+        cards[current]?.focus();
+        start();
+      });
+
+      // Hide the single-photo arrows.
+      if (items.length < 2) {
+        dialog.querySelectorAll('.lb-nav').forEach((b) => (b.hidden = true));
+      }
     })();
   </script>
 </Base>

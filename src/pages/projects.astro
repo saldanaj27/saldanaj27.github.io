@@ -10,8 +10,7 @@ import Base from '../layouts/Base.astro';
   <h1>Side projects</h1>
   <p>
     Side projects are where I explore what my professional work doesn't cover.
-    They are deliberately secondary to the <a href="/work/">professional
-    systems</a>, but each one shipped for real.
+    They are deliberately secondary, but each one shipped for real.
   </p>
 
   <section>
@@ -21,11 +20,12 @@ import Base from '../layouts/Base.astro';
       · demo offline, currently being reworked
     </p>
     <p>
-      A data-first NFL decision engine: one page per matchup with every signal
-      that matters (trends, ML predictions, player metrics, matchup context) and
-      none of the articles, hot takes, or ads that bury it everywhere else. I
-      built it to scratch a real recurring annoyance: weekly fantasy and betting
-      decisions meant piecing together data from four or five ad-heavy sites.
+      A data-first NFL decision engine. Each matchup gets one page with every
+      signal that matters (trends, ML predictions, player metrics, matchup
+      context) and none of the articles, hot takes, or ads that bury it
+      everywhere else. I built it to scratch a recurring annoyance, since
+      weekly fantasy and betting decisions meant piecing together data from
+      four or five ad-heavy sites.
     </p>
     <p>
       Under the hood it's a React SPA over a Django REST backend with PostgreSQL
@@ -35,16 +35,16 @@ import Base from '../layouts/Base.astro';
       trained on 44 engineered features per game, with database-backed model
       versioning so feature additions were measured rather than guessed at. It
       was my first serious Django project and my first ML project, which was
-      the point: the goal was learning the full shape of a production system,
-      from nflverse seed pipelines through query optimization (N+1 elimination,
+      the point. I wanted to learn the full shape of a production system, from
+      nflverse seed pipelines through query optimization (N+1 elimination,
       database-level aggregation, per-endpoint Redis caching) to CI-gated
       deploys with error tracking and uptime monitoring.
     </p>
     <p>
-      Honest framing: a substantial learning-and-building project that reached
-      production and real personal use during the 2025 NFL season, not a product
-      with traction. Parts are deliberately over-engineered for a solo project;
-      learning what production systems need was the goal.
+      Honest framing. This was a substantial learning-and-building project that
+      reached production and real personal use during the 2025 NFL season, not a
+      product with traction. Parts are deliberately over-engineered for a solo
+      project, because learning what production systems need was the goal.
     </p>
     <p class="tags">
       python · django · react · postgresql · redis · scikit-learn · docker
@@ -54,6 +54,7 @@ import Base from '../layouts/Base.astro';
   <style>
     section {
       max-width: var(--measure);
+      margin-inline: auto;
       margin-top: 3rem;
     }
     section p {

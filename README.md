@@ -54,12 +54,32 @@ it shows raw XML to the majority of visitors who do not use a feed reader.
 The footer shows top artists from the last four weeks. It is static data, not a
 runtime API call:
 
+### One-time setup
+
+1. Create an app at [developer.spotify.com](https://developer.spotify.com/dashboard).
+2. In the app settings, add this **exact** Redirect URI:
+   `http://127.0.0.1:8888/callback`
+   (Spotify rejects `localhost` but accepts `127.0.0.1`.)
+3. Mint a refresh token. Spotify does not show one in the dashboard, so run the
+   authorization flow once:
+   ```
+   SPOTIFY_CLIENT_ID=xxx SPOTIFY_CLIENT_SECRET=yyy node scripts/spotify-auth.mjs
+   ```
+   It opens the approval page, catches the redirect, exchanges the code, and
+   prints the refresh token.
+4. Add all three as repo secrets under Settings, Secrets and variables,
+   Actions: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`,
+   `SPOTIFY_REFRESH_TOKEN`.
+
+Refresh tokens do not expire, so this is a one-time step.
+
+### How it runs
+
 - `.github/workflows/spotify.yml` runs twice a day, calls
   `scripts/fetch-spotify.mjs`, and commits `src/data/spotify.json` when it
   changes. The commit triggers the normal deploy.
-- Credentials live only in repo secrets (`SPOTIFY_CLIENT_ID`,
-  `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`). Nothing is exposed to the
-  browser and the site stays fully static.
+- Credentials live only in repo secrets. Nothing is exposed to the browser and
+  the site stays fully static.
 - Top artists rather than "now playing" on purpose: "now playing" is empty most
   hours and an empty widget reads as broken.
 - The fetch script never fails the build. Missing credentials or a Spotify

@@ -134,6 +134,13 @@ svg {
   padding: 0 1.25rem;
 }
 
+/* The content column. Everything in main shares one left edge and the whole
+   column is centered, so gutters are even and headings line up with metric
+   strips, cards, and figures. Wide elements opt out with .breakout. */
+main > .wrap {
+  max-width: calc(var(--measure) + 2.5rem);
+}
+
 main {
   flex: 1;
   padding: 2.5rem 0 4rem;
@@ -144,8 +151,9 @@ article > * + * {
   margin-top: 1.25rem;
 }
 
-/* Prose stays at reading measure; structural elements may break out.
-   Both are centered in the wrap so the gutters are even on every page. */
+/* Prose stays at the reading measure. No per-element centering: the column
+   above already handles it, and centering elements individually breaks
+   alignment against full-width components. */
 p,
 ul,
 ol,
@@ -156,14 +164,15 @@ h2,
 h3,
 h4 {
   max-width: var(--measure);
-  margin-inline: auto;
 }
 
-figure,
+/* Wide elements break out of the reading column, staying centered on it.
+   Code, diagrams, and tables need the extra width; prose does not. */
 pre,
-.table-scroll,
-.diagram {
-  margin-inline: auto;
+.diagram,
+.table-scroll {
+  width: min(var(--measure-wide), calc(100vw - 3rem));
+  margin-inline: calc(50% - min(var(--measure-wide), calc(100vw - 3rem)) / 2);
 }
 
 h1,

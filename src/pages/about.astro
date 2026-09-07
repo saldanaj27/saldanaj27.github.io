@@ -74,7 +74,6 @@ const photoAlt = [
               </button>
             ))}
           </div>
-          <figcaption>Click a photo to open it.</figcaption>
         </figure>
       )
     }
@@ -127,12 +126,7 @@ const photoAlt = [
   </div>
 
   <style>
-    /* The global wrap is wider than the reading measure, which left a much
-       bigger gutter on the right than the left. Center the measure instead. */
-    .page {
-      max-width: var(--measure);
-      margin-inline: auto;
-    }
+    /* The reading column is handled globally by `main > .wrap`. */
     .page > * + * {
       margin-top: 1.25rem;
     }
@@ -220,9 +214,6 @@ const photoAlt = [
       box-shadow: 0 10px 28px rgb(0 0 0 / 24%);
       filter: saturate(1);
     }
-    figcaption {
-      text-align: center;
-    }
     @media (prefers-reduced-motion: reduce) {
       .card,
       .card.is-front,
@@ -240,6 +231,10 @@ const photoAlt = [
 
     /* ------------------------------------------------------------ lightbox */
     #lightbox {
+      /* The global `* { margin: 0 }` reset kills the UA stylesheet's
+         `margin: auto` on <dialog>, which is what centers a modal in its
+         viewport-filling containing block. Put it back. */
+      margin: auto;
       max-width: min(92vw, 900px);
       max-height: 92vh;
       width: auto;

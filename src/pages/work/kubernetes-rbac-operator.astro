@@ -13,7 +13,7 @@ import Tradeoff from '../../components/Tradeoff.astro';
   stack={['Java Operator SDK', 'Kubernetes', 'gRPC']}
   metrics={[
     { value: '2h → ~8m', label: 'provisioning time' },
-    { value: '20+', label: 'services provisioned' },
+    { value: '110+', label: 'services onboarded' },
     { value: '4', label: 'custom resource types' },
     { value: '5 min', label: 'reconcile interval' },
   ]}
@@ -180,7 +180,7 @@ import Tradeoff from '../../components/Tradeoff.astro';
   <ul>
     <li>
       RBAC provisioning went from about 2 hours of manual API work to roughly 8
-      minutes of writing YAML, across 20+ microservices.
+      minutes of writing YAML, across 110+ services.
     </li>
     <li>
       Misconfigurations are caught at deploy time by schema validation and

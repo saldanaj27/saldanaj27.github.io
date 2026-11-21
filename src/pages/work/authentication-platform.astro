@@ -13,11 +13,10 @@ import Tradeoff from '../../components/Tradeoff.astro';
   stack={['Spring Boot', 'gRPC', 'OAuth2/OIDC', 'Kubernetes']}
   metrics={[
     { value: '1M+', label: 'daily auth requests' },
-    { value: '99.98%', label: 'uptime SLA' },
     { value: '3+', label: 'financial institutions' },
     { value: '15+', label: 'consuming services' },
   ]}
-  description="A stateless gRPC authentication management service for the FICO Platform, processing 1M+ daily auth requests at a 99.98% uptime SLA."
+  description="A stateless gRPC authentication management service for the FICO Platform, processing 1M+ daily auth requests for enterprise financial institutions."
 >
   <h2>The problem</h2>
   <p>
@@ -32,9 +31,9 @@ import Tradeoff from '../../components/Tradeoff.astro';
     The platform needed one contract-driven front door for authentication
     management: client credentials, SAML and OAuth federation, tenancy, and
     token introspection, behind stable, versioned interfaces. And because the
-    consumers are enterprise financial institutions, the layer had to hold a
-    99.98% uptime SLA and produce compliance-grade audit events, while sitting
-    on top of an upstream dependency it does not control.
+    consumers are enterprise financial institutions, the layer had to stay
+    continuously available and produce compliance-grade audit events, while
+    sitting on top of an upstream dependency it does not control.
   </p>
 
   <h2>What I built</h2>
@@ -175,8 +174,8 @@ import Tradeoff from '../../components/Tradeoff.astro';
   <h2>Results</h2>
   <ul>
     <li>
-      The authentication foundation for the platform: 1M+ daily auth requests
-      at a 99.98% uptime SLA, consumed by 15+ internal services.
+      The authentication foundation for the platform: 1M+ daily auth requests,
+      consumed by 15+ internal services.
     </li>
     <li>
       3+ enterprise financial institutions onboarded through its tenancy and

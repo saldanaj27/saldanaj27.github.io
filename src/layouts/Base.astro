@@ -37,6 +37,9 @@ const lastUpdated = new Date().toLocaleDateString('en-US', {
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={new URL(path, Astro.site)} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
     <link rel="canonical" href={new URL(path, Astro.site)} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
@@ -58,6 +61,7 @@ const lastUpdated = new Date().toLocaleDateString('en-US', {
     </script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <header>
       <div class="wrap header-row">
         <a class="site-name" href="/">Javier Saldana</a>
@@ -79,7 +83,7 @@ const lastUpdated = new Date().toLocaleDateString('en-US', {
       </div>
     </header>
 
-    <main>
+    <main id="main-content">
       <div class="wrap">
         <slot />
       </div>
@@ -127,6 +131,24 @@ const lastUpdated = new Date().toLocaleDateString('en-US', {
     </script>
 
     <style>
+      .skip-link {
+        position: absolute;
+        top: -3rem;
+        left: 0.75rem;
+        z-index: 10;
+        padding: 0.5rem 0.9rem;
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--rule);
+        border-radius: 4px;
+        font-family: var(--font-mono);
+        font-size: var(--size-small);
+        text-decoration: none;
+        transition: top 150ms ease;
+      }
+      .skip-link:focus {
+        top: 0.75rem;
+      }
       header {
         border-bottom: 1px solid var(--rule);
       }

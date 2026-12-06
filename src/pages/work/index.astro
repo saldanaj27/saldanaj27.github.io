@@ -6,8 +6,7 @@ import { work } from '../../data/work';
 
 <Base
   title="Work · Javier Saldana"
-  description="Professional platform-infrastructure work: Kubernetes operators, OPA authorization, authentication services, and AI-assisted developer tooling."
-  noindex
+  description="Professional platform-infrastructure work, including Kubernetes operators, OPA authorization, authentication services, and an AI agent harness."
 >
   <p class="label">Work</p>
   <h1>Professional work</h1>
@@ -38,7 +37,7 @@ import { work } from '../../data/work';
       A stateless gRPC service designed to generate globally unique,
       time-ordered 128-bit identifiers with no database and no coordination
       layer. I led the design and core implementation. The most interesting
-      part was diagnosis, not throughput: load testing surfaced a clock-skew
+      part was diagnosis, not throughput. Load testing surfaced a clock-skew
       edge case that could have caused ID collisions under clock drift between
       pods, which I traced to a race condition in the singleton generator. A
       fix is designed and queued; the service hasn't reached production yet.

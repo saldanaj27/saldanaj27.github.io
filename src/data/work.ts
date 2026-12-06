@@ -36,12 +36,12 @@ export const work: WorkEntry[] = [
     featured: false,
   },
   {
-    slug: 'ai-sdlc-workflow',
-    title: 'AI-Assisted SDLC Workflow',
+    slug: 'rambi',
+    title: 'Rambi: Agent Harness',
     description:
-      'A multi-agent pipeline that takes a Jira ticket to a reviewable pull request inside a production CI/CD gate, with humans keeping final authority.',
-    tags: ['multi-agent', 'ci-cd', 'llm'],
-    metric: 'in production',
-    featured: false,
+      'A desktop harness that carries a ticket from routing and planning through implementation, verification and code review across a multi-repo platform, behind human approval gates.',
+    tags: ['agent-harness', 'electron', 'llm'],
+    metric: '62% cheaper planning',
+    featured: true,
   },
 ];

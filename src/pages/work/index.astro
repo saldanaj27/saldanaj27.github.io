@@ -35,12 +35,13 @@ import { work } from '../../data/work';
   <section class="uid" aria-label="UID Generation Service">
     <h2>Also: UID Generation Service</h2>
     <p>
-      A stateless gRPC service generating globally unique, time-ordered 128-bit
-      identifiers at 10K+ per second per pod, with no database and no coordination
-      layer. I led the core implementation. The most interesting part was
-      validation: load testing at 1M+ QPS surfaced a clock-skew edge case that
-      could have caused ID collisions under clock drift between pods, fixed with a
-      monotonic-clock fallback before the service ever reached production.
+      A stateless gRPC service designed to generate globally unique,
+      time-ordered 128-bit identifiers with no database and no coordination
+      layer. I led the design and core implementation. The most interesting
+      part was diagnosis, not throughput: load testing surfaced a clock-skew
+      edge case that could have caused ID collisions under clock drift between
+      pods, which I traced to a race condition in the singleton generator. A
+      fix is designed and queued; the service hasn't reached production yet.
     </p>
     <p class="tags">java · grpc · distributed-systems · load-testing</p>
   </section>

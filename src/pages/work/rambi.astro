@@ -1,0 +1,194 @@
+---
+// Hand-authored, derived from private career notes and scrubbed per the site plan.
+// Facts come from the public resume; do not paste raw source material here.
+import WorkPage from '../../layouts/WorkPage.astro';
+import Tradeoff from '../../components/Tradeoff.astro';
+---
+
+<WorkPage
+  title="Rambi: Agent Harness"
+  oneLiner="A desktop harness that carries a ticket from routing and planning through implementation, verification and code review across a multi-repo platform, behind human approval gates."
+  role="Designer and builder, main user"
+  timeframe="FICO Platform · 2026"
+  stack={['TypeScript', 'Electron', 'React', 'Claude Agent SDK', 'MCP', 'SQLite']}
+  metrics={[
+    { value: '62%', label: 'cheaper planning' },
+    { value: '464', label: 'automated tests' },
+    { value: '12', label: 'bugs only live runs found' },
+  ]}
+  description="A desktop agent harness that takes a ticket from routing and planning through implementation, verification and code review across a multi-repo platform."
+>
+  <h2>The problem</h2>
+  <p>
+    Our team's work spans ten repositories, and a ticket rarely says which ones
+    it touches. A terminal agent session starts from nothing every time: it
+    can't be resumed, can't be audited after the fact, and burns tokens
+    rediscovering context another session already paid for. Its quality also
+    depends entirely on whoever is driving it that day. Meanwhile the team's
+    only substantive pull-request reviewer was an automated review bot. Across
+    60 merged PRs, humans left one approving comment.
+  </p>
+  <p>
+    I'd already built a terminal-based AI-assisted workflow that ran the same
+    rough idea (ticket to plan to code to review). Rambi is the replacement: a
+    desktop app that owns the whole loop with controls enforced in code
+    instead of in a prompt, and I'm its main user.
+  </p>
+
+  <h2>What I built</h2>
+  <p>
+    Rambi picks up a ticket from the team's board and keeps it moving through
+    five phases. A router agent reads code evidence from local repository
+    mirrors pinned to one commit and decides which of the ten repositories are
+    in scope, sending unclear tickets to a human with a drafted question. A
+    builder agent plans read-only, under a search and context budget that
+    forces a decision rather than endless exploration, and an impact check
+    finds every consumer of a changed contract across all repositories before
+    one human approval gate: the plan, reviewed and answered in parts rather
+    than edited by hand. The builder then implements unit by unit, formats the
+    code, signs each commit as the developer, and runs the real test suite,
+    halting on environment errors instead of burning retries. On ship, it
+    mirrors the org's required checks, merges the base, and opens pull
+    requests in dependency order. In review, it reads the review bot's
+    comments, triages each as fix, reply, or disagree, and pushes verified
+    fixes after a human approves. A separate path drafts cross-team requests
+    in the other team's own project style, again behind human approval.
+  </p>
+
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 740 330" role="img" aria-label="Diagram: a ticket flows through a router agent that picks repositories, a builder agent that plans and implements behind a human approval gate, then a ship step and a review loop that triages bot comments before a human approves">
+        <defs>
+          <marker id="arrow5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" />
+          </marker>
+        </defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <rect x="20" y="40" width="140" height="56" rx="4" />
+          <rect x="210" y="40" width="150" height="56" rx="4" />
+          <rect x="420" y="40" width="150" height="56" rx="4" />
+          <rect x="420" y="150" width="150" height="56" rx="4" />
+          <rect x="210" y="150" width="150" height="56" rx="4" />
+          <rect x="20" y="250" width="180" height="56" rx="4" />
+          <rect x="420" y="250" width="180" height="56" rx="4" />
+        </g>
+        <g fill="currentColor" font-size="13" text-anchor="middle">
+          <text x="90" y="65">Ticket</text>
+          <text x="90" y="83" opacity="0.6">from team board</text>
+          <text x="285" y="63">Router agent</text>
+          <text x="285" y="81" opacity="0.6">picks repositories</text>
+          <text x="495" y="63">Builder: plan</text>
+          <text x="495" y="81" opacity="0.6">read-only, budgeted</text>
+          <text x="495" y="173">Builder: implement</text>
+          <text x="495" y="191" opacity="0.6">unit by unit, tested</text>
+          <text x="285" y="173">Ship</text>
+          <text x="285" y="191" opacity="0.6">checks, merge, open PRs</text>
+          <text x="110" y="273">Human gate</text>
+          <text x="110" y="291" opacity="0.6">plan, answered in parts</text>
+          <text x="510" y="273">Review loop</text>
+          <text x="510" y="291" opacity="0.6">triage bot, human approves</text>
+        </g>
+        <g stroke="currentColor" stroke-width="1.25" fill="none" marker-end="url(#arrow5)">
+          <line x1="160" y1="68" x2="204" y2="68" />
+          <line x1="360" y1="68" x2="414" y2="68" />
+          <line x1="495" y1="96" x2="495" y2="144" />
+          <line x1="414" y1="178" x2="366" y2="178" />
+          <line x1="285" y1="206" x2="285" y2="244" />
+          <path d="M 285 244 L 285 254 L 110 254 L 110 244" />
+          <line x1="200" y1="278" x2="414" y2="278" />
+        </g>
+      </svg>
+    </div>
+    <figcaption>
+      One human approval gate before code writes, another before anything
+      ships or pushes a fix.
+    </figcaption>
+  </figure>
+
+  <p>
+    Underneath, code decides sequence and agents do judgment; every step
+    boundary writes to an append-only SQLite event log, which is what makes
+    crash resume, eval replay, and per-ticket cost reporting possible at all.
+    Credentials never reach agent context: command secrets go only to
+    code-run commands, masked, and pushes are locked to clones that only the
+    ship step can touch. Shared knowledge (conventions, rules) lives in
+    skills built from merged pull requests, not from any single ticket, so a
+    rule is written once and reused.
+  </p>
+
+  <h2>Trade-offs</h2>
+
+  <Tradeoff decision="Code-decided phase boundaries and human gates over letting the agent drive the whole loop">
+    <span slot="bought">
+      A plan can't silently become code, and code can't silently become a
+      push. Each phase transition is enforced outside the model, so trust
+      doesn't depend on the agent choosing to ask permission.
+    </span>
+    <span slot="cost">
+      Latency and friction at every gate. A ticket that could technically run
+      end to end in one shot still waits on a human reading the plan and,
+      later, approving the fixes.
+    </span>
+  </Tradeoff>
+
+  <Tradeoff decision="An append-only event log over ephemeral in-memory sessions">
+    <span slot="bought">
+      Crash resume, deterministic replay for evaluation, and a real answer to
+      "why did it do that" months later, plus cost-per-ticket reporting for
+      free from the same log.
+    </span>
+    <span slot="cost">
+      Every step boundary pays a write, and the schema has to anticipate
+      future replay and audit needs up front rather than growing organically.
+    </span>
+  </Tradeoff>
+
+  <Tradeoff decision="A leakage-audited eval harness over trusting raw pass/fail on replayed tickets">
+    <span slot="bought">
+      Confidence that a routing or planning improvement is real. The audit
+      caught a ticket whose description had been written by the person who
+      fixed it, six minutes after pickup, which would have made the eval
+      trivially easy.
+    </span>
+    <span slot="cost">
+      Building and maintaining sanitized tickets, time-bounded snapshots, and
+      date-filtered skills is its own project, and it still only covers
+      closed tickets replayed at their pre-fix commit, not live traffic.
+    </span>
+  </Tradeoff>
+
+  <h2>Results</h2>
+  <p>
+    Planning cost on one representative ticket dropped from $1.81 (39 tool
+    calls, 9 minutes) to $0.69 on a controlled replay at the same commit
+    (25 tool calls, 2.2 minutes), then $0.33 on a later production re-run
+    (13 tool calls, 41 seconds): a 62% cost cut and 75% time cut, driven by
+    structured plan submission, a growth-based context budget, and a fast
+    path when the router already cites file-and-line evidence. On real
+    tickets, a defect went from ticket to an open pull request with required
+    checks passing, including two review-bot rounds and three verified fix
+    commits, for $3.11 on the final session ($7.48 across all attempts). A
+    cross-team request got filed from a ticket in about 80 seconds of agent
+    time for $0.65. Typical session cost runs $1.20–$3.10, with planning the
+    main driver before the fixes above. The suite now covers 464 automated
+    tests, and 12 bugs only surfaced on live runs: corporate TLS, an
+    environment quirk from how the app gets launched, commit signing, tool
+    naming, plus a signed-commit rule failure the mocks couldn't reproduce.
+  </p>
+
+  <h2>What I'd do differently</h2>
+  <p>
+    Most of the real work turned out to be the edge cases inside a session,
+    not the agents themselves, and I'd budget for that earlier. The next
+    structural change is per-ticket-type agents: a cross-team request should
+    first confirm the issue against deployment information before it ever
+    routes to no-op, defect, or response. The comparison against a plain
+    agent session, and real team adoption, are the evidence I still don't
+    have.
+  </p>
+
+  <p class="meta">
+    Related: <a href="/work/authorization-platform/">Authorization Platform</a> ·
+    <a href="/work/authentication-platform/">Authentication Platform</a>
+  </p>
+</WorkPage>

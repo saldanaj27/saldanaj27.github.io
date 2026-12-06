@@ -2,15 +2,13 @@
 import Base from '../layouts/Base.astro';
 import MetricStrip from '../components/MetricStrip.astro';
 
-// Writing is still temporarily unlinked while its copy is revised; Work was
-// restored to nav 2026-12-06.
+// Work and Writing are both temporarily unlinked while their copy is
+// revised.
 const metrics = [
   { value: '1M+', label: 'daily auth requests' },
   { value: '30+', label: 'services consuming' },
   { value: '2h → 8m', label: 'RBAC provisioning' },
   { value: '62%', label: 'cheaper Rambi planning' },
-  { value: '464', label: 'Rambi automated tests' },
-  { value: '12', label: 'bugs only live runs found' },
 ];
 ---
 
@@ -25,12 +23,12 @@ const metrics = [
     and authorization layer of the FICO Platform. I work on the services, policy
     engines, and Kubernetes operators that other teams route a million requests
     a day through, and lately I'm leading our team's AI-first push. I built
-    <a href="/work/rambi/">Rambi</a>, an agent harness that carries a ticket
-    from a plan through implementation to a reviewed pull request. Shared
-    infrastructure has a particular kind of stakes. When it breaks, it breaks
-    for everyone, and your users are engineers who will tell you about it
-    immediately. I enjoy that pressure, because it pushes me toward simpler,
-    more efficient solutions.
+    Rambi, an agent harness that carries a ticket from a plan through
+    implementation to a reviewed pull request. Shared infrastructure has a
+    particular kind of stakes. When it breaks, it breaks for everyone, and
+    your users are engineers who will tell you about it immediately. I enjoy
+    that pressure, because it pushes me toward simpler, more efficient
+    solutions.
   </p>
 
   <MetricStrip metrics={metrics} />

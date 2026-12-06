@@ -9,11 +9,9 @@ interface Props {
 }
 
 const { title, description, noindex = false } = Astro.props;
-// Writing is still temporarily unlinked while its copy is revised. Work was
-// restored 2026-12-06 now that the Rambi page replaces the stale AI-SDLC one.
-// Re-add Writing here (and drop its noindex) to restore it too.
+// Work and Writing are both temporarily unlinked while their copy is
+// revised. Re-add them here (and drop noindex from those pages) to restore.
 const nav = [
-  { href: '/work/', label: 'Work' },
   { href: '/projects/', label: 'Projects' },
   { href: '/about/', label: 'About' },
 ];

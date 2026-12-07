@@ -37,7 +37,7 @@ export type Screen = {
 
 /** Height of the desk surface. Units are roughly meters. */
 export const T = 0.74;
-export const CHIP_HEIGHT = 0.006;
+export const CHIP_HEIGHT = 0.008;
 /** How much of the window the blind covers when rolled up. */
 export const BLIND_REST = 0.04;
 
@@ -356,6 +356,61 @@ function buildJacket(scene: THREE.Scene) {
 
 // --- window --------------------------------------------------------------
 
+/** The city is drawn large, then shrunk to about the size it shows at. */
+const CITY_SHRINK = 4;
+
+/**
+ * Shrinks a drawing by `factor` for the pixel style. Each block becomes one
+ * pixel: its average, unless one pixel in it is much brighter than the rest
+ * (a lit window, a star), in which case that pixel wins. Plain averaging
+ * would blur the lights away.
+ */
+function shrinkKeepingLights(source: HTMLCanvasElement, target: CanvasRenderingContext2D, factor: number) {
+  const { width, height } = source;
+  const from = source.getContext('2d')!.getImageData(0, 0, width, height).data;
+  const w = Math.floor(width / factor);
+  const h = Math.floor(height / factor);
+  const out = target.createImageData(w, h);
+  const light = (i: number) => 0.3 * from[i] + 0.59 * from[i + 1] + 0.11 * from[i + 2];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let sum = 0;
+      let best = -1;
+      let bestLight = -1;
+      for (let dy = 0; dy < factor; dy++) {
+        for (let dx = 0; dx < factor; dx++) {
+          const i = ((y * factor + dy) * width + x * factor + dx) * 4;
+          const l = light(i);
+          r += from[i];
+          g += from[i + 1];
+          b += from[i + 2];
+          sum += l;
+          if (l > bestLight) {
+            bestLight = l;
+            best = i;
+          }
+        }
+      }
+      const n = factor * factor;
+      const o = (y * w + x) * 4;
+      if (bestLight - sum / n > 45) {
+        out.data[o] = from[best];
+        out.data[o + 1] = from[best + 1];
+        out.data[o + 2] = from[best + 2];
+      } else {
+        out.data[o] = r / n;
+        out.data[o + 1] = g / n;
+        out.data[o + 2] = b / n;
+      }
+      out.data[o + 3] = 255;
+    }
+  }
+  target.putImageData(out, 0, 0);
+}
+
 /**
  * One window, two cities. It shows New York until the blind is pulled, which
  * swaps the view to Los Angeles (see the blind animation in ./index.ts).
@@ -374,9 +429,11 @@ function buildWindow(scene: THREE.Scene) {
   const setView = (city: number, night: boolean) => {
     const key = `${city}${night}`;
     if (!views.has(key)) {
-      const { ctx, texture } = canvasTexture(pw, ph);
-      paintCity(ctx, pw, ph, city === 0 ? 'ny' : 'la', night);
-      views.set(key, texture);
+      const big = document.createElement('canvas');
+      big.width = pw;
+      big.height = ph;
+      paintCity(big.getContext('2d')!, pw, ph, city === 0 ? 'ny' : 'la', night);
+      views.set(key, pixelTexture(pw / CITY_SHRINK, ph / CITY_SHRINK, (ctx) => shrinkKeepingLights(big, ctx, CITY_SHRINK)));
     }
     glass.material.map = views.get(key)!;
     glass.material.needsUpdate = true;
@@ -529,8 +586,30 @@ export function buildRoom(scene: THREE.Scene) {
   // Poker chips on the pad, kept as one stack until they are shuffled.
   const chipGroup = group(scene, [0.41, T + 0.006, 0.14], 0, 'chips');
   const chips: THREE.Mesh[] = [];
+  // Edge spots, as on real chips, so each chip reads on its own.
+  const edge = (face: string, spot: string) =>
+    pixelTexture(24, 2, (ctx) => {
+      ctx.fillStyle = face;
+      ctx.fillRect(0, 0, 24, 2);
+      ctx.fillStyle = spot;
+      for (let x = 0; x < 24; x += 4) ctx.fillRect(x, 0, 2, 2);
+    });
+  const chipLooks = [
+    { face: 0x2b4fa8, edge: edge('#2b4fa8', '#f5f5f5') },
+    { face: 0xf5f5f5, edge: edge('#f5f5f5', '#2b4fa8') },
+  ];
   for (let i = 0; i < 6; i++) {
-    chips.push(cyl(chipGroup, 0.022, CHIP_HEIGHT, [0, 0, 0], i < 3 ? 0x2b4fa8 : 0xf5f5f5));
+    const look = chipLooks[i < 3 ? 0 : 1];
+    const top = new THREE.MeshLambertMaterial({ color: look.face, flatShading: true });
+    const chip = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, CHIP_HEIGHT, 12), [
+      new THREE.MeshLambertMaterial({ map: look.edge, flatShading: true }),
+      top,
+      top,
+    ]);
+    chip.castShadow = true;
+    chip.receiveShadow = true;
+    chipGroup.add(chip);
+    chips.push(chip);
   }
   hitArea(chipGroup, [0.13, 0.07, 0.08], [0, 0.035, 0]);
 

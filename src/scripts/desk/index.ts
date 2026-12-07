@@ -20,17 +20,17 @@ const SCREEN_FILL = 0.9;
 const COMPACT_WIDTH = 700;
 /** Style A: the scene is drawn this many page pixels to a pixel, then scaled
  * up with hard edges (Desk.astro sets `image-rendering: pixelated`). */
-const PIXEL_SIZE = 3;
-const COMPACT_PIXEL_SIZE = 2;
+const PIXEL_SIZE = 2;
+const COMPACT_PIXEL_SIZE = 1.5;
 
-const CHIP_GAP = 0.026;
+const CHIP_GAP = 0.032;
 const SHUFFLE_MS = 1100;
 const BLIND_MS = 1300;
 const RUMBLE_MS = 700;
 const SIP_MS = 1600;
 const NOTE_MS = 3800;
 /** How long the camera takes to fly to a screen or back. */
-const MOVE_MS = 520;
+const MOVE_MS = 700;
 /** How far into that flight the screen's panel appears. */
 const PANEL_AT = 0.8;
 const CITY_LABELS = ['New York', 'Los Angeles'];

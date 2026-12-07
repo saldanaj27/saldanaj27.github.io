@@ -301,8 +301,14 @@ Coco in a C along the front with a red collar, Rambi inside it, heads
 together. Game day jersey is a sleeve over the middle of each body with
 "80" on both sides; "TROJANS" was dropped for now. Still to convert:
 jacket, cities, controller, chips, pen cup, keyboard, mouse, window.
-Better dogs would come from a model made offline (see the reply to Javier
-on 2026-12-07: Blockbench, low poly with pixel textures, exported as .glb).
+Better dogs would come from a model made offline: see
+`design/OFFLINE-MODELS.md`.
+
+After Javier's first look (2026-12-07): pixels were too large and things
+were hard to read, so `PIXEL_SIZE` went from 3 to 2 (1.5 on phones). The
+city views are drawn large, then shrunk with `shrinkKeepingLights` so lit
+windows and stars stay as single bright pixels. Chips are larger with edge
+spots. The zoom is 700 ms.
 
 Wanted details:
 - Coffee mug: cracks, and coffee spilled or dripping.

@@ -62,8 +62,26 @@ const MINES_SIZE = 8;
 const projects = [
   { id: 'rambi', dir: 'rambi', files: ['agents', 'prompts'], after: ['config.yaml'] },
   { id: 'rbac', dir: 'rbac-operator', files: ['api', 'controllers'], after: ['Makefile'] },
-  { id: 'authz', dir: 'authorization-platform', files: ['bundles', 'client'], after: ['pom.xml'] },
 ];
+
+// Line icons for the IDE's toolbar, tool strips and tree, drawn on a 16 grid.
+const ideIcons = {
+  folder: 'M1.5 4.5a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z',
+  module: 'M1.5 4.5a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1zM10 9.5h3v3h-3z',
+  structure: 'M3 3h10v3H3zM6 9h7v4H6zM4.5 6v5H6',
+  more: 'M3 8h.5M8 8h.5M13 8h.5',
+  terminal: 'M2 3h12v10H2zM5 6.5l2 1.5-2 1.5M8.5 10H11',
+  problems: 'M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM8 5v4M8 10.8v.4',
+  branch: 'M5 3v10M5 9c0-2 6-1 6-4M5 3.5a.5.5 0 1 0 0-.01M11 4.5a.5.5 0 1 0 0-.01M5 13a.5.5 0 1 0 0-.01',
+  bell: 'M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3zM6.5 14h3',
+  database: 'M3 4c0-1.5 10-1.5 10 0v8c0 1.5-10 1.5-10 0zM3 4c0 1.5 10 1.5 10 0M3 8c0 1.5 10 1.5 10 0',
+  run: 'M5 3l8 5-8 5z',
+  debug: 'M5.5 6h5v5a2.5 2.5 0 0 1-5 0zM6 6a2 2 0 0 1 4 0M2.5 8.5h3M10.5 8.5h3M3 12l2.5-1.5M13 12l-2.5-1.5M3 5l2.5 1.5M13 5l-2.5 1.5',
+  search: 'M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.3 10.3L14 14',
+  gear: 'M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4',
+  library: 'M2.5 13V4h2v9zM6 13V3h2v10zM9.5 13l1.5-9 2 .4-1.5 9z',
+  scratch: 'M3 4h7M3 7h7M3 10h5M11.5 3.5a1.5 1.5 0 1 0 0 .01',
+};
 
 // The personal laptop's dock. Each icon reopens its window.
 const dock = [
@@ -185,13 +203,16 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
              copy is the About and Projects pages, laid out for the screen. -->
         <section class="reader" id="reader" aria-label="About and projects">
           <p class="reader-bar">
-            <button type="button" data-view="about" aria-pressed="true">about.txt</button>
-            <button type="button" data-view="projects" aria-pressed="false">projects</button>
+            <span class="who" aria-hidden="true"><b>JS</b>Javier Saldana</span>
+            <span class="switch">
+              <button type="button" data-view="about" aria-pressed="true">About</button>
+              <button type="button" data-view="projects" aria-pressed="false">Projects</button>
+            </span>
           </p>
 
           <div class="body" data-view-pane="about" tabindex="0">
             <header class="hero">
-              <p class="label">Lead Software Engineer · New York, NY</p>
+              <p class="label">Software Engineer (Platform, Identity and Access Management) · New York, NY</p>
               <h2>Javier Saldana</h2>
               <p class="lead">
                 I build identity and authorization infrastructure, and the AI
@@ -311,86 +332,220 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
         </section>
       </div>
 
-      <!-- Work laptop: an IDE. Open a project folder to read its README. -->
+      <!-- Work laptop: an IDE, after a dark "islands" layout: a toolbar, tool
+           strips down both sides, and the tree and editor as rounded panels.
+           Open a project folder to read its README. -->
       <div data-panel="work" class="ide" hidden>
-        <p class="titlebar" aria-hidden="true">
+        <p class="toolbar" aria-hidden="true">
           <span class="dots"><i></i><i></i><i></i></span>
-          <span class="chip">work</span><span>main</span>
+          <span class="widget"><b class="badge">W</b>work<span class="caret">⌄</span></span>
+          <span class="widget"><svg viewBox="0 0 16 16"><path d={ideIcons.branch} /></svg>main<span class="caret">⌄</span></span>
+          <span class="spacer"></span>
+          <span class="widget">Application<span class="caret">⌄</span></span>
+          <svg viewBox="0 0 16 16" class="run"><path d={ideIcons.run} /></svg>
+          <svg viewBox="0 0 16 16" class="run"><path d={ideIcons.debug} /></svg>
+          <svg viewBox="0 0 16 16"><path d={ideIcons.search} /></svg>
+          <svg viewBox="0 0 16 16"><path d={ideIcons.gear} /></svg>
         </p>
-        <nav class="tree" aria-label="Projects">
-          <p class="tree-head">Project</p>
+        <p class="strip strip-left" aria-hidden="true">
+          <svg viewBox="0 0 16 16" class="on"><path d={ideIcons.folder} /></svg>
+          <svg viewBox="0 0 16 16"><path d={ideIcons.structure} /></svg>
+          <svg viewBox="0 0 16 16"><path d={ideIcons.more} /></svg>
+          <span class="spacer"></span>
+          <svg viewBox="0 0 16 16"><path d={ideIcons.terminal} /></svg>
+          <svg viewBox="0 0 16 16"><path d={ideIcons.problems} /></svg>
+          <svg viewBox="0 0 16 16"><path d={ideIcons.branch} /></svg>
+        </p>
+        <nav class="tree island" aria-label="Projects">
+          <p class="tree-head">Project <span class="caret" aria-hidden="true">⌄</span></p>
           <ul>
-            {
-              projects.map((project) => (
-                <li>
-                  <button type="button" class="row dir" data-dir={project.id} data-name={project.dir} aria-expanded="false">
-                    <span class="chev" aria-hidden="true">›</span>
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4a1 1 0 0 1 1-1h4l1.5 1.5H14a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z" /></svg>
-                    {project.dir}
-                  </button>
-                  <ul data-children={project.id} hidden>
-                    {project.files.map((name) => (
-                      <li class="row deco" aria-hidden="true">
-                        <span class="chev">›</span>
-                        <svg viewBox="0 0 16 16"><path d="M1 4a1 1 0 0 1 1-1h4l1.5 1.5H14a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z" /></svg>
-                        {name}
-                      </li>
-                    ))}
-                    <li>
-                      <button type="button" class="row file" data-open={project.id}>
-                        <span class="md-badge" aria-hidden="true">M↓</span>README.md
-                      </button>
-                    </li>
-                    {project.after.map((name) => (
-                      <li class="row deco plain" aria-hidden="true">{name}</li>
-                    ))}
-                  </ul>
+            <li class="row deco root" aria-hidden="true">
+              <span class="chev open">›</span>
+              <svg viewBox="0 0 16 16"><path d={ideIcons.folder} /></svg>
+              <b>work</b><span class="where">~/gitRepos/work</span>
+            </li>
+            <li>
+              <ul class="nest">
+                <li class="row deco" aria-hidden="true">
+                  <span class="chev">›</span><svg viewBox="0 0 16 16"><path d={ideIcons.folder} /></svg>.idea
                 </li>
-              ))
-            }
+                {
+                  projects.map((project) => (
+                    <li>
+                      <button type="button" class="row dir" data-dir={project.id} data-name={project.dir} aria-expanded="false">
+                        <span class="chev" aria-hidden="true">›</span>
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d={ideIcons.module} /></svg>
+                        {project.dir}
+                      </button>
+                      <ul class="nest" data-children={project.id} hidden>
+                        {project.files.map((name) => (
+                          <li class="row deco" aria-hidden="true">
+                            <span class="chev">›</span>
+                            <svg viewBox="0 0 16 16"><path d={ideIcons.folder} /></svg>
+                            {name}
+                          </li>
+                        ))}
+                        <li>
+                          <button type="button" class="row file" data-open={project.id}>
+                            <span class="md-badge" aria-hidden="true">M↓</span>README.md
+                          </button>
+                        </li>
+                        {project.after.map((name) => (
+                          <li class="row deco plain" aria-hidden="true">{name}</li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))
+                }
+                <li class="row deco plain" aria-hidden="true">.gitignore</li>
+              </ul>
+            </li>
+            <li class="row deco" aria-hidden="true">
+              <span class="chev">›</span><svg viewBox="0 0 16 16"><path d={ideIcons.library} /></svg>External Libraries
+            </li>
+            <li class="row deco" aria-hidden="true">
+              <span class="chev">›</span><svg viewBox="0 0 16 16"><path d={ideIcons.scratch} /></svg>Scratches and Consoles
+            </li>
           </ul>
         </nav>
-        <div class="editor">
+        <div class="editor island">
           <p class="tabs" data-editor-tab hidden>
-            <span class="tab"><span class="md-badge" aria-hidden="true">M↓</span>README.md</span>
-            <span class="path" data-editor-path></span>
+            <span class="tab"><span class="md-badge" aria-hidden="true">M↓</span>README.md<span class="x" aria-hidden="true">×</span></span>
+            <span class="spacer"></span>
+            <span class="modes" aria-hidden="true"><i></i><i></i><i class="on"></i></span>
           </p>
           <div class="empty" data-editor-empty>
-            <p>No file open</p>
-            <p>Open a project folder to read about it.</p>
+            <dl>
+              <div><dt>Open a project</dt><dd>Click a folder</dd></div>
+              <div><dt>Search Everywhere</dt><dd>Double ⇧</dd></div>
+              <div><dt>Go to File</dt><dd>⇧⌘O</dd></div>
+              <div><dt>Recent Files</dt><dd>⌘E</dd></div>
+              <div><dt>Back to desk</dt><dd>esc</dd></div>
+            </dl>
           </div>
+
           <article data-pane="rambi" class="md" hidden>
-            <h2>Rambi</h2>
+            <h1>Rambi</h1>
             <p>
-              An agent harness I built that takes a ticket from plan to
-              reviewed pull request, with human approval along the way.
+              An agent harness that carries a ticket from plan to reviewed pull
+              request, across ten repositories, with a person approving every
+              step that matters. I designed and built it, and I'm its main user.
             </p>
-            <h3>Metrics</h3>
+            <p class="chips"><code>TypeScript</code><code>Electron</code><code>React</code><code>Claude Agent SDK</code><code>MCP</code><code>SQLite</code></p>
+
+            <h2>Why</h2>
+            <p>
+              A terminal agent session starts from nothing every time. It can't
+              be resumed or audited, and it pays again for context another
+              session already found. Our work spans ten repositories, and a
+              ticket rarely says which ones it touches.
+            </p>
+
+            <h2>How it works</h2>
+            <pre><code>ticket → route → plan → <b>approve</b> → build → ship → review → <b>approve</b></code></pre>
             <ul>
-              <li><span class="value">62%</span> cheaper planning</li>
+              <li><strong>Route.</strong> Reads code pinned to one commit and picks the repositories in scope. Unclear tickets go to a person with a drafted question.</li>
+              <li><strong>Plan.</strong> Read-only, on a budget, so it decides instead of exploring forever. An impact check finds every consumer of a changed contract.</li>
+              <li><strong>Build.</strong> Unit by unit, each commit signed as me, against the real test suite.</li>
+              <li><strong>Ship.</strong> Runs the required checks and opens pull requests in dependency order.</li>
+              <li><strong>Review.</strong> Sorts each review-bot comment into fix, reply or disagree, and pushes fixes once a person approves.</li>
             </ul>
+            <p>
+              Code decides the order and agents do the judgment. Every step
+              writes to an append-only SQLite log, which is what makes crash
+              resume, replay for evals and cost per ticket possible.
+              Credentials never reach an agent.
+            </p>
+
+            <h2>Results</h2>
+            <table>
+              <tbody>
+                <tr><td>Planning, one ticket</td><td><span class="value">$1.81 → $0.69</span>, 9 min → 2.2 min</td></tr>
+                <tr><td>Typical session</td><td><span class="value">$1.20 to $3.10</span></td></tr>
+                <tr><td>Automated tests</td><td><span class="value">464</span></td></tr>
+                <tr><td>Bugs only live runs found</td><td><span class="value">12</span></td></tr>
+              </tbody>
+            </table>
+
+            <h2>Trade-offs</h2>
+            <ul>
+              <li>The gates add waiting. A ticket that could run end to end in one go still waits for a person to read the plan.</li>
+              <li>The log costs a write at every step, and its schema had to plan for replay and audit up front.</li>
+            </ul>
+
+            <h2>Next</h2>
+            <p>
+              Agents per ticket type. And the evidence I don't have yet: a
+              head-to-head against a plain agent session, and real adoption by
+              the team.
+            </p>
           </article>
+
           <article data-pane="rbac" class="md" hidden>
-            <h2>Kubernetes RBAC operator</h2>
+            <h1>rbac-operator</h1>
             <p>
-              I designed and built it so teams declare permissions in YAML.
-              Provisioning went from 2 hours to about 8 minutes.
+              A Kubernetes operator that lets teams declare authorization data
+              in YAML, so it's reviewed like code and keeps itself in sync. I
+              was the sole designer and builder.
             </p>
-            <h3>Metrics</h3>
-            <ul>
-              <li><span class="value">2h → 8m</span> provisioning</li>
-            </ul>
-          </article>
-          <article data-pane="authz" class="md" hidden>
-            <h2>Authorization platform</h2>
+            <p class="chips"><code>Java Operator SDK</code><code>Kubernetes</code><code>gRPC</code></p>
+
+            <h2>Why</h2>
             <p>
-              A team system that lets services make authorization decisions
-              locally. I built the shared Java client library and contributed
-              to the bundle pipeline.
+              Every service needs roles, permissions and group mappings before
+              its first request. That used to mean calling an API by hand,
+              about two hours a change, with mistakes showing up at runtime.
+              When the platform moved to cells, that work multiplied: per team,
+              per service, per cell.
+            </p>
+
+            <h2>How it works</h2>
+            <pre><code>YAML in git → validate on apply → watch + resync every 5 min → write only on a diff</code></pre>
+            <ol>
+              <li>A team applies its resources: four custom types covering capabilities, roles, permissions and group mappings.</li>
+              <li>Admission webhooks check the mappings at deploy time, so bad config fails in seconds, not in production.</li>
+              <li>Each reconcile compares what's declared with what's live and writes only what differs, throttled.</li>
+              <li>Status conditions report the result, so teams check with <code>kubectl</code> instead of filing a ticket.</li>
+            </ol>
+            <p>
+              It's level-triggered, so it catches up on changes made while it
+              was down, retries on the next cycle, and puts drifted data back.
+            </p>
+
+            <h2>Results</h2>
+            <table>
+              <tbody>
+                <tr><td>Provisioning</td><td><span class="value">2h → ~8m</span></td></tr>
+                <tr><td>Services onboarded</td><td><span class="value">110+</span></td></tr>
+                <tr><td>Custom resource types</td><td><span class="value">4</span></td></tr>
+                <tr><td>Reconcile interval</td><td><span class="value">5 min</span></td></tr>
+              </tbody>
+            </table>
+
+            <h2>Trade-offs</h2>
+            <ul>
+              <li>Data created straight through the API has no owning resource, so nothing reconciles it. Drift detection for that is the first thing I'd add.</li>
+              <li>It converges eventually: an out-of-band change can last up to one interval.</li>
+              <li>The webhook sits on the deploy path, so it has to stay fast and available.</li>
+            </ul>
+
+            <h2>Scope</h2>
+            <p>
+              The schemas, the reconcile strategy and the API integration were
+              mine. The API itself and the wider policy distribution were team
+              designs I worked within.
             </p>
           </article>
         </div>
-        <p class="status" aria-hidden="true"><span>README.md</span><span>UTF-8</span><span>LF</span></p>
+        <p class="strip strip-right" aria-hidden="true">
+          <svg viewBox="0 0 16 16"><path d={ideIcons.bell} /></svg>
+          <svg viewBox="0 0 16 16"><path d={ideIcons.database} /></svg>
+        </p>
+        <p class="status" aria-hidden="true">
+          <span class="crumbs" data-editor-path>work</span>
+          <span class="spacer"></span>
+          <span>1:1</span><span>LF</span><span>UTF-8</span><span>4 spaces</span>
+        </p>
       </div>
 
       <!-- Personal laptop: a desktop of small windows, with a dock. -->
@@ -657,22 +812,29 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     align-items: center;
     gap: 0.45rem;
     font-family: var(--font-mono);
-    font-size: var(--size-small);
-    background: var(--bg);
-    border: 1px solid var(--rule);
+    font-size: var(--size-label);
+    background: rgb(255 255 255 / 0.12);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgb(128 128 128 / 0.3);
     border-radius: 999px;
-    color: var(--text);
+    color: rgb(110 110 110 / 0.95);
     cursor: pointer;
-    padding: 0.45rem 0.95rem;
-    box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+    padding: 0.35rem 0.85rem;
+    transition:
+      background 150ms ease,
+      color 150ms ease;
   }
   .desk-close[hidden] {
     display: none;
   }
   .desk-close:hover,
   .desk-close:focus-visible {
-    color: var(--accent);
-    border-color: var(--accent);
+    background: rgb(255 255 255 / 0.4);
+    color: #3a3a3a;
+  }
+  .desk-close:focus-visible {
+    outline: 2px solid rgb(128 128 128 / 0.6);
+    outline-offset: 2px;
   }
   [data-panel] {
     min-height: 100%;
@@ -801,13 +963,13 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   }
   .icons {
     position: absolute;
-    left: 1rem;
-    top: 2.6rem;
+    left: 0.3rem;
+    top: 2.2rem;
     list-style: none;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(2, 4.75rem);
-    gap: 0.5rem 0.25rem;
+    grid-template-columns: 4.5rem;
+    gap: 0.15rem;
   }
   .icons li {
     margin: 0;
@@ -852,36 +1014,61 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     background: var(--bg);
     border-left: 1px solid var(--rule);
     box-shadow: -10px 0 30px rgb(0 0 0 / 0.25);
-    font-size: clamp(0.6875rem, min(1.3cqw, 2.2cqh), 0.875rem);
+    font-size: clamp(0.8125rem, min(1.3cqw, 2.2cqh), 0.875rem);
     line-height: 1.45;
   }
   .reader-bar {
     display: flex;
-    gap: 0.25rem;
+    align-items: center;
+    gap: 0.75rem;
     max-width: none;
-    padding: 0.3rem 0.5rem 0;
+    padding: 0.45em 0.9em;
     background: var(--bg-subtle);
     border-bottom: 1px solid var(--rule);
   }
-  .reader-bar button {
-    padding: 0.25rem 0.8rem 0.3rem;
+  .who {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-right: auto;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-weight: 600;
+    font-size: 0.9em;
+  }
+  .who b {
+    display: grid;
+    place-items: center;
+    width: 1.7em;
+    height: 1.7em;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
     font-family: var(--font-mono);
-    font-size: var(--size-label);
+    font-size: 0.75em;
+  }
+  .switch {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--rule);
+  }
+  .switch button {
+    padding: 0.2em 1em;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.85em;
     color: var(--text-muted);
     background: none;
-    border: 1px solid transparent;
-    border-bottom: none;
-    border-radius: 6px 6px 0 0;
-    margin-bottom: -1px;
+    border: none;
+    border-radius: 6px;
     cursor: pointer;
   }
-  .reader-bar button:hover {
+  .switch button:hover {
     color: var(--text);
   }
-  .reader-bar button[aria-pressed='true'] {
+  .switch button[aria-pressed='true'] {
     color: var(--text);
     background: var(--bg);
-    border-color: var(--rule);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
   }
   .reader .body {
     flex: 1;
@@ -976,74 +1163,145 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     cursor: pointer;
   }
 
-  /* Work laptop: an IDE, dark in both themes. */
+  /* Work laptop: an IDE, dark in both themes, after the "islands" layout:
+     the tree and editor are rounded panels on a darker frame. */
   .ide {
+    --ide-frame: #141517;
     --ide-bg: #1e1f22;
-    --ide-panel: #2b2d30;
-    --ide-line: #393b40;
+    --ide-editor: #191a1c;
+    --ide-line: #2b2d30;
+    --ide-hover: #2b2d30;
     --ide-text: #dfe1e5;
-    --ide-dim: #868a91;
-    --ide-blue: #6aa7ff;
+    --ide-dim: #8c9099;
+    --ide-blue: #548af7;
+    --ide-link: #6ea0ff;
     display: grid;
     grid-template:
-      'title title' 1.75rem
-      'tree editor' minmax(0, 1fr)
-      'status status' 1.5rem
-      / 17rem minmax(0, 1fr);
-    background: var(--ide-bg);
+      'bar bar bar bar' 2.4rem
+      'left tree editor right' minmax(0, 1fr)
+      'status status status status' 1.7rem
+      / 2.4rem minmax(12rem, 30%) minmax(0, 1fr) 2.4rem;
+    gap: 0 0.3rem;
+    background:
+      radial-gradient(40% 120% at 0% 0%, rgb(120 70 170 / 0.35), transparent 70%),
+      var(--ide-frame);
     color: var(--ide-text);
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.875rem;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+    font-size: 0.8125rem;
   }
   .ide p,
-  .ide ul {
+  .ide ul,
+  .ide ol,
+  .ide dl {
     max-width: none;
     margin: 0;
   }
-  .titlebar,
-  .status {
+  .ide svg {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ide .spacer {
+    flex: 1;
+  }
+  .toolbar {
+    grid-area: bar;
     display: flex;
     align-items: center;
     gap: 0.9rem;
-    padding: 0 0.8rem;
-    background: var(--ide-panel);
+    padding: 0 0.9rem;
+    color: var(--ide-text);
+    font-size: 0.8125rem;
+  }
+  .toolbar .dots i {
+    background: #4a4c51 !important;
+  }
+  .toolbar .dots {
+    margin-right: 0.4rem;
+  }
+  .widget {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .caret {
     color: var(--ide-dim);
-    font-size: 0.75rem;
+    font-size: 0.7rem;
   }
-  .titlebar {
-    grid-area: title;
-    border-bottom: 1px solid var(--ide-line);
-  }
-  .titlebar .chip {
-    padding: 0.05rem 0.5rem;
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 1.15rem;
+    height: 1.15rem;
     border-radius: 4px;
-    background: #3574f0;
+    background: #b05ac8;
     color: #fff;
+    font-size: 0.6875rem;
   }
-  .status {
-    grid-area: status;
-    justify-content: flex-end;
-    padding-right: 0.8rem;
-    border-top: 1px solid var(--ide-line);
+  .toolbar svg {
+    color: var(--ide-dim);
+  }
+  .toolbar .run {
+    color: #5fb865;
+  }
+  .toolbar .run:first-of-type {
+    fill: #5fb865;
+  }
+  .strip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.5rem 0 0.7rem;
+    color: var(--ide-dim);
+  }
+  .strip svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  .strip .on {
+    color: var(--ide-text);
+    box-sizing: content-box;
+    padding: 0.3rem;
+    margin: -0.3rem;
+    border-radius: 6px;
+    background: var(--ide-hover);
+  }
+  .strip-left {
+    grid-area: left;
+  }
+  .strip-right {
+    grid-area: right;
+  }
+  .island {
+    min-height: 0;
+    border-radius: 10px;
+    border: 1px solid #222326;
   }
   .tree {
     grid-area: tree;
     overflow: auto;
-    padding: 0.5rem 0.4rem;
-    background: var(--ide-panel);
-    border-right: 1px solid var(--ide-line);
+    padding: 0.5rem 0.45rem;
+    background: var(--ide-bg);
   }
   .tree-head {
-    padding: 0.2rem 0.5rem 0.5rem;
+    padding: 0.2rem 0.5rem 0.55rem;
     font-weight: 600;
-    color: var(--ide-text);
   }
   .tree ul {
     list-style: none;
     padding: 0;
   }
-  .tree ul ul {
+  .tree .nest {
     padding-left: 1.1rem;
+  }
+  .tree .nest[hidden] {
+    display: none;
   }
   .tree li {
     margin: 0;
@@ -1053,9 +1311,9 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     align-items: center;
     gap: 0.4rem;
     width: 100%;
-    padding: 0.22rem 0.5rem;
+    padding: 0.2rem 0.5rem;
     border: none;
-    border-radius: 4px;
+    border-radius: 5px;
     background: none;
     color: var(--ide-text);
     font: inherit;
@@ -1066,12 +1324,15 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     cursor: pointer;
   }
   button.row:hover {
-    background: rgb(255 255 255 / 0.06);
+    background: var(--ide-hover);
   }
   .row[aria-current='true'] {
     background: #2e436e;
   }
-  .row.deco {
+  .row.root {
+    background: var(--ide-hover);
+  }
+  .row .where {
     color: var(--ide-dim);
   }
   .row.plain,
@@ -1079,13 +1340,10 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     padding-left: 1.45rem;
   }
   .row svg {
-    width: 1rem;
-    height: 1rem;
-    fill: var(--ide-blue);
-    flex: none;
+    color: var(--ide-dim);
   }
-  .row.deco svg {
-    fill: var(--ide-dim);
+  .row.dir svg {
+    color: var(--ide-blue);
   }
   .chev {
     display: inline-block;
@@ -1093,6 +1351,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     color: var(--ide-dim);
     transition: transform 120ms ease;
   }
+  .chev.open,
   .dir[aria-expanded='true'] .chev {
     transform: rotate(90deg);
   }
@@ -1106,16 +1365,16 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     grid-area: editor;
     display: flex;
     flex-direction: column;
-    min-height: 0;
+    overflow: hidden;
+    background: var(--ide-editor);
   }
   .tabs {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    background: var(--ide-panel);
+    gap: 0.5rem;
+    padding: 0.35rem 0.5rem;
     border-bottom: 1px solid var(--ide-line);
     color: var(--ide-dim);
-    font-size: 0.8125rem;
   }
   .tabs[hidden] {
     display: none;
@@ -1124,55 +1383,148 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.4rem 0.9rem;
-    background: var(--ide-bg);
-    border-bottom: 2px solid #3574f0;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid #35538f;
+    border-radius: 6px;
+    background: #22304d;
     color: var(--ide-text);
+  }
+  .tab .x {
+    color: var(--ide-dim);
+    margin-left: 0.2rem;
+  }
+  .modes {
+    display: inline-flex;
+    gap: 0.35rem;
+  }
+  .modes i {
+    width: 0.95rem;
+    height: 0.8rem;
+    border: 1.2px solid var(--ide-dim);
+    border-radius: 2px;
+  }
+  .modes .on {
+    border-color: var(--ide-text);
+    background: var(--ide-hover);
   }
   .empty {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
+    display: grid;
+    place-items: center;
     padding: 2rem;
     color: var(--ide-dim);
-    text-align: center;
   }
   .empty[hidden] {
     display: none;
   }
-  .empty p:first-child {
-    font-size: 1.125rem;
-    color: #6f737a;
+  .empty dl {
+    display: grid;
+    gap: 0.7rem;
   }
+  .empty dl div {
+    display: grid;
+    grid-template-columns: 9.5rem auto;
+    gap: 1rem;
+  }
+  .empty dt {
+    text-align: right;
+  }
+  .empty dd {
+    margin: 0;
+    color: var(--ide-link);
+  }
+
+  /* A rendered Markdown preview. */
   .md {
     flex: 1;
     overflow: auto;
-    padding: 2rem 2.5rem;
-    font-size: 1.0625rem;
+    padding: 1.6rem 2.2rem 2.4rem;
+    font-size: 0.875rem;
     line-height: 1.6;
   }
+  .md > * + * {
+    margin-top: 0.8rem;
+  }
+  .md h1 {
+    font-family: inherit;
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #fff;
+  }
   .md h2 {
-    padding-bottom: 0.5rem;
+    margin-top: 1.5rem;
+    padding-bottom: 0.3rem;
     border-bottom: 1px solid var(--ide-line);
+    font-family: inherit;
+    font-size: 1.2rem !important;
+    font-weight: 700;
     color: #fff;
   }
-  .md h3 {
-    margin: 1.75rem 0 0.5rem;
-    font-size: 1.25rem;
+  .md p,
+  .md li {
+    max-width: 46rem;
+  }
+  .md ul,
+  .md ol {
+    padding-left: 1.3rem;
+  }
+  .md li + li {
+    margin-top: 0.3rem;
+  }
+  .md strong {
     color: #fff;
   }
-  .md p {
-    max-width: 44rem;
-    margin-top: 1rem;
+  .md code {
+    padding: 0.05rem 0.35rem;
+    border-radius: 4px;
+    background: #2b2d30;
+    font-family: var(--font-mono);
+    font-size: 0.8em;
   }
-  .md ul {
-    padding-left: 1.25rem;
+  .md .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .md pre {
+    max-width: 46rem;
+    overflow-x: auto;
+    padding: 0.7rem 0.9rem;
+    border-radius: 6px;
+    background: #2b2d30;
+  }
+  .md pre code {
+    padding: 0;
+    background: none;
+    white-space: pre;
+  }
+  .md pre b {
+    color: #e5c07b;
+    font-weight: 600;
+  }
+  .md table {
+    border-collapse: collapse;
+  }
+  .md td {
+    padding: 0.3rem 0.9rem;
+    border: 1px solid var(--ide-line);
+  }
+  .md td:first-child {
+    color: var(--ide-dim);
   }
   .md .value {
+    font-size: 1em;
     color: #f0a36b;
+  }
+  .status {
+    grid-area: status;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 0.9rem;
+    color: var(--ide-dim);
+    font-size: 0.75rem;
   }
 
   /* Personal laptop */
@@ -1440,11 +1792,20 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     background: var(--accent-bg);
   }
 
+  /* A narrow monitor: the reader widens up to the icon column. */
+  @container (max-width: 62rem) {
+    .reader {
+      width: auto;
+      left: 5.1rem;
+    }
+  }
+
   /* Small screens: everything stacks in one column and nothing is dragged. */
   @container (max-width: 46rem) {
     .menubar,
     .dock,
-    .titlebar,
+    .toolbar,
+    .strip,
     .status,
     .dots {
       display: none;
@@ -1488,9 +1849,8 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
       display: block;
       padding-top: 3.9rem;
     }
-    .tree {
-      border-right: none;
-      border-bottom: 1px solid var(--ide-line);
+    .island + .island {
+      margin-top: 0.5rem;
     }
     .md {
       padding: 1.25rem 1rem;

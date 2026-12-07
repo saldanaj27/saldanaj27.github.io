@@ -237,8 +237,18 @@ The monitor's right half is a fixed reader with two views, `about.txt` and
 `projects`, switched by its tabs or the desktop icons. Its copy is the
 published About and Projects pages, condensed; stream B may rewrite it.
 `me.txt` is a character sheet on a legal pad, every fact from the About
-page. Mines moved to the right so it no longer covers `me.txt`. Still open:
-5 (IntelliJ screenshots, and whether `authorization-platform` stays).
+page. Mines moved to the right so it no longer covers `me.txt`.
+
+Second pass, after Javier's feedback: 5 done. The IDE follows his IntelliJ
+screenshot (islands layout, tool strips, breadcrumb status bar, shortcut
+hints when nothing is open). `authorization-platform` dropped; he may add
+another project later. The READMEs are full write-ups condensed from the
+unreviewed work pages, so they wait on the same review. Monitor: icons in
+one column against the left edge, the reader has an app bar with an
+About/Projects switch, its type stops at 13px and it widens on narrow
+screens instead. Title is now "Software Engineer (Platform, Identity and
+Access Management)", here and on the fallback homepage. "Back to desk" is
+faint and see-through.
 
 ### B. Screens: copy (Desk.astro text only)
 

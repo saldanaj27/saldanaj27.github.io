@@ -23,7 +23,7 @@ function initTree(root: HTMLElement) {
     if (empty) empty.hidden = true;
     if (tab) tab.hidden = false;
     const name = dirs.find((dir) => dir.dataset.dir === id)?.dataset.name;
-    if (path) path.textContent = `${name} / README.md`;
+    if (path) path.textContent = `work  ›  ${name}  ›  README.md`;
   };
 
   for (const dir of dirs) {

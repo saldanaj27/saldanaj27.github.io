@@ -85,10 +85,9 @@ export const paintMonitor: ScreenPainter = (ctx, w, h, p) => {
     ['#f2a65a', 0.85, 1.1, 0.5],
   ]);
   ['#8e8e96', '#62b5f5', '#ffffff', '#0a66c2', '#ffffff', '#2f8cf0'].forEach((color, i) => {
-    const x = 18 + (i % 2) * 46;
-    const y = 24 + Math.floor(i / 2) * 46;
-    tile(ctx, color, x, y, 24);
-    rect(ctx, 'rgba(255,255,255,0.9)', x - 1, y + 29, 26, 3);
+    const y = 20 + i * 40;
+    tile(ctx, color, 10, y, 22);
+    rect(ctx, 'rgba(255,255,255,0.9)', 9, y + 26, 24, 3);
   });
   const x = w / 2;
   const pw = w - x;
@@ -96,10 +95,13 @@ export const paintMonitor: ScreenPainter = (ctx, w, h, p) => {
   rect(ctx, p.bg, x, 12, pw, h - 12);
   rect(ctx, p.subtle, x, 12, pw, 14);
   rect(ctx, p.rule, x, 25, pw, 1);
-  rect(ctx, p.bg, x + 6, 15, 44, 11);
-  outline(ctx, p.rule, x + 6, 15, 44, 12);
-  rect(ctx, p.text, x + 12, 19, 30, 3);
-  rect(ctx, p.muted, x + 58, 19, 30, 3);
+  ctx.fillStyle = p.accent;
+  ctx.beginPath();
+  ctx.arc(x + 12, 19, 4, 0, Math.PI * 2);
+  ctx.fill();
+  rect(ctx, p.text, x + 20, 18, 40, 3);
+  rect(ctx, p.rule, pw + x - 78, 15, 70, 9);
+  rect(ctx, p.bg, pw + x - 77, 16, 34, 7);
   const left = x + 14;
   const inner = pw - 28;
   rect(ctx, p.muted, left, 36, 70, 4);
@@ -123,24 +125,52 @@ export const paintMonitor: ScreenPainter = (ctx, w, h, p) => {
   [0.95, 0.8].forEach((f, i) => rect(ctx, p.muted, left, 236 + i * 8, inner * f, 3));
 };
 
-/** An IDE, always dark: project tree on the left, nothing open yet. */
+/** An IDE, always dark, in the islands layout: a toolbar, tool strips,
+ * and the tree and editor as rounded panels. Nothing is open yet. */
 export const paintWork: ScreenPainter = (ctx, w, h) => {
-  rect(ctx, '#1e1f22', 0, 0, w, h);
-  rect(ctx, '#2b2d30', 0, 0, w, 14);
-  rect(ctx, '#2b2d30', 0, 14, w * 0.3, h);
-  rect(ctx, '#393b40', w * 0.3, 14, 2, h);
-  rect(ctx, '#2b2d30', 0, h - 12, w, 12);
-  ['#ff5f57', '#febc2e', '#28c840'].forEach((color, i) => rect(ctx, color, 8 + i * 10, 5, 5, 5));
-  rect(ctx, '#868a91', 14, 26, 44, 4);
+  rect(ctx, '#141517', 0, 0, w, h);
+  glow(ctx, 'rgba(120,70,170,0.45)', 0, 0, w * 0.3);
+  ['#4a4c51', '#4a4c51', '#4a4c51'].forEach((color, i) => rect(ctx, color, 8 + i * 9, 6, 5, 5));
+  tile(ctx, '#b05ac8', 42, 4, 9);
+  rect(ctx, '#dfe1e5', 55, 7, 20, 3);
+  rect(ctx, '#dfe1e5', 84, 7, 18, 3);
+  rect(ctx, '#5fb865', w - 46, 5, 6, 7);
+  rect(ctx, '#8c9099', w - 32, 6, 6, 6);
+  rect(ctx, '#8c9099', w - 18, 6, 6, 6);
+  const top = 17;
+  const bottom = h - 11;
+  [26, 40, 54].forEach((y, i) => rect(ctx, i ? '#8c9099' : '#dfe1e5', 6, y, 7, 6));
+  [bottom - 36, bottom - 22, bottom - 8].forEach((y) => rect(ctx, '#8c9099', 6, y, 7, 6));
+  rect(ctx, '#8c9099', w - 13, 26, 7, 6);
+  rect(ctx, '#8c9099', w - 13, 40, 7, 6);
+  const panel = (x: number, pw: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x, top, pw, bottom - top, 5);
+    ctx.fill();
+  };
+  const treeW = w * 0.3;
+  panel(19, treeW, '#1e1f22');
+  panel(23 + treeW, w - treeW - 42, '#191a1c');
+  rect(ctx, '#dfe1e5', 26, top + 7, 28, 3);
+  rect(ctx, '#2b2d30', 23, top + 16, treeW - 8, 10);
+  rect(ctx, '#dfe1e5', 30, top + 19, 22, 4);
+  rect(ctx, '#8c9099', 56, top + 19, 40, 4);
   [0, 1, 2].forEach((i) => {
-    const y = 44 + i * 22;
-    rect(ctx, '#868a91', 12, y + 2, 5, 5);
-    rect(ctx, '#6aa7ff', 22, y, 10, 9);
-    rect(ctx, '#dfe1e5', 38, y + 2, [40, 78, 104][i], 5);
+    const y = top + 32 + i * 11;
+    rect(ctx, i === 0 ? '#8c9099' : '#548af7', 32, y, 8, 6);
+    rect(ctx, '#dfe1e5', 44, y + 1, [20, 34, 52][i], 4);
   });
-  const cx = w * 0.65;
-  rect(ctx, '#5a5d63', cx - 46, h * 0.46, 92, 6);
-  rect(ctx, '#43454a', cx - 70, h * 0.46 + 16, 140, 4);
+  rect(ctx, '#8c9099', 26, top + 68, 50, 4);
+  rect(ctx, '#8c9099', 26, top + 79, 64, 4);
+  const cx = 23 + treeW + (w - treeW - 42) / 2;
+  [0, 1, 2, 3].forEach((i) => {
+    const y = h * 0.4 + i * 12;
+    rect(ctx, '#5a5d63', cx - 52, y, 44, 4);
+    rect(ctx, '#3f5f9a', cx + 4, y, 28, 4);
+  });
+  rect(ctx, '#8c9099', 8, h - 7, 60, 3);
+  rect(ctx, '#8c9099', w - 70, h - 7, 62, 3);
 };
 
 /** A busy personal desktop: notes, photos, music and a mines game. */

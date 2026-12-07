@@ -812,6 +812,19 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     line-height: 1.55;
     container-type: size;
   }
+  .desk-panel:not([hidden]) {
+    animation: panel-in 160ms ease-out;
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .desk-panel:not([hidden]) {
+      animation: none;
+    }
+  }
   /* Small screens: the display is too small to read, so the panel fills the stage. */
   .desk-panel[data-mode='sheet'] {
     inset: 0.5rem;

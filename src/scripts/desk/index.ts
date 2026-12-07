@@ -25,6 +25,10 @@ const BLIND_MS = 1300;
 const RUMBLE_MS = 700;
 const SIP_MS = 1600;
 const NOTE_MS = 3800;
+/** How long the camera takes to fly to a screen or back. */
+const MOVE_MS = 520;
+/** How far into that flight the screen's panel appears. */
+const PANEL_AT = 0.8;
 const CITY_LABELS = ['New York', 'Los Angeles'];
 const GAME_DAY_KEY = 'desk-gameday';
 
@@ -154,6 +158,13 @@ export function mount(root: HTMLElement) {
   const camTarget = CAM_TARGET.clone();
   const goalPos = new THREE.Vector3();
   const goalTarget = CAM_TARGET.clone();
+  /** A timed flight from one view to another, when one is under way. */
+  const flight = { start: 0, fromPos: new THREE.Vector3(), fromTarget: new THREE.Vector3() };
+  function fly() {
+    flight.start = performance.now();
+    flight.fromPos.copy(camPos);
+    flight.fromTarget.copy(camTarget);
+  }
   const offset = new THREE.Vector2();
   /** Id of the screen the camera is zoomed into, if any. */
   let zoomed: string | null = null;
@@ -371,6 +382,7 @@ export function mount(root: HTMLElement) {
     zoomed = id;
     root.toggleAttribute('data-zoomed', true);
     frameScreen(id);
+    fly();
     panelEl.dataset.mode = isCompact() ? 'sheet' : 'screen';
     panelEl.hidden = true;
     panelShown = false;
@@ -388,6 +400,7 @@ export function mount(root: HTMLElement) {
     root.toggleAttribute('data-zoomed', false);
     goalPos.copy(homePos);
     goalTarget.copy(CAM_TARGET);
+    fly();
     dirty = true;
     returnFocus?.focus({ preventScroll: true });
     returnFocus = null;
@@ -627,8 +640,19 @@ export function mount(root: HTMLElement) {
       dirty = true;
     }
 
+    let progress = 1;
+    if (flight.start) {
+      // Timed and eased, so it is quick and lands on time.
+      progress = still ? 1 : Math.min((now - flight.start) / MOVE_MS, 1);
+      const e = 1 - (1 - progress) ** 3;
+      camPos.lerpVectors(flight.fromPos, goalPos, e);
+      camTarget.lerpVectors(flight.fromTarget, goalTarget, e);
+      if (progress === 1) flight.start = 0;
+      dirty = true;
+    }
     const travel = camPos.distanceTo(goalPos) + camTarget.distanceTo(goalTarget);
-    if (travel > 0.0005) {
+    if (!flight.start && travel > 0.0005) {
+      // Small corrections, such as after a resize.
       const ease = still ? 1 : 0.1;
       camPos.lerp(goalPos, ease);
       camTarget.lerp(goalTarget, ease);
@@ -663,7 +687,7 @@ export function mount(root: HTMLElement) {
 
     if (zoomed) {
       if (panelEl.dataset.mode === 'screen') placeScreenPanel();
-      if (!panelShown && camPos.distanceTo(goalPos) < 0.03) showPanel();
+      if (!panelShown && progress >= PANEL_AT) showPanel();
     }
   });
 

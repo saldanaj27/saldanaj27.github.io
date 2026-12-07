@@ -23,10 +23,10 @@ just not part of the live site.
 **Shipped:**
 - Skip-to-content link (keyboard/screen-reader a11y).
 - `twitter:card` meta to match the existing `og:` tags.
+- `og:image` share card (`public/og.png`, regenerate with
+  `node scripts/og-image.mjs`).
 
 **Backlog, needs a decision or an asset:**
-- `og:image` — no share-preview image exists anywhere on the site. Needs an
-  actual designed asset before it can ship.
 - Prev/next navigation between work pages (currently only a "Related:"
   footer link on some pages) so the case studies read as a connected series.
 - Command palette (⌘K) to jump to Work / About / Resume / GitHub from

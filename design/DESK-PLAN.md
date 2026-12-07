@@ -1,0 +1,96 @@
+# Desk homepage: handoff plan
+
+The homepage becomes a 3D replica of Javier's desk. Objects are clickable and
+lead to the existing pages. Status: planning. Nothing is built yet.
+
+## Decisions
+
+- Some form of 3D. The exact style is open to experiment.
+- The desk is the front door. The top nav and the plain pages stay.
+- Work on a branch (`desk-3d`). Commit and push each change quickly. Do not
+  merge to `main` (which deploys) until Javier approves.
+
+## Rules
+
+- Public repo. Reference photos live in `design/reference/` (gitignored).
+  Never commit them or publish them.
+- `npm run build` must pass, including `scripts/scrub-check.sh`.
+- The scrub check cannot read images. Rambi screenshots must use made-up demo
+  data, with no ticket text, repo names or coworkers, and Javier must confirm
+  they are allowed to be posted.
+- Copy: first person, no em-dashes, honest about scope. No mention of patents.
+- Content is hand-written. Never generate it from the career directory.
+- No USC logo. Use a plain cardinal and gold pennant.
+
+## Objects
+
+| Object | Position | Click result |
+|---|---|---|
+| Work laptop | Left | Panel with three projects |
+| Monitor | Center | Intro and metric dashboard |
+| Personal laptop | Right | About me |
+| Controller | Beside monitor | Current games |
+| Coffee and banana | Desk | One-line note |
+| USC pennant | Desk or wall | One-line note |
+| Rambi and Coco on their bed | Next to the chair | Note and photos |
+
+Confirm positions against the desk photo.
+
+## Tasks
+
+1. **Greybox.** three.js scene with plain boxes in the right places, fixed
+   camera with slight pointer movement, hover highlight, click opens a panel.
+   Stop here for review.
+2. **Camera and panels.** Zoom to the clicked object. Escape and a back button
+   return to the desk.
+3. **Models.** Low-poly style, one palette from `src/styles/global.css`. Dogs
+   breathe slowly. Check the license of any downloaded model and credit it.
+4. **Content.** Wire in the copy below.
+5. **Fallbacks.** Without WebGL or JavaScript, show the current homepage. On
+   phones, try a simplified view, or a still image with a list of links.
+6. **Accessibility.** Every object is also a keyboard-reachable button with a
+   label. Respect `prefers-reduced-motion`. Light and dark themes both work.
+7. **Performance.** Text and nav render first, 3D loads after. Aim for under
+   2 MB of 3D assets.
+8. **Review and ship.** Test desktop and phone, then Javier approves the merge.
+
+## Blocked on Javier
+
+- Desk photo and dog photo.
+- Names of current games.
+- Rambi screenshots (see rules).
+- Work page rewrite. Those pages are unlinked and `noindex` until reviewed, so
+  the work laptop must not link to them on the live site before then.
+
+## Draft copy (not yet approved)
+
+**Hint on load:** This is my desk. Click around.
+
+**Monitor:** I build identity and authorization infrastructure, and the AI
+agent tooling my team ships with.
+Tiles: 1M+ daily auth requests · 30+ services consuming · 2h → 8m RBAC
+provisioning · 62% cheaper Rambi planning
+
+**Work laptop**
+
+- **Rambi.** An agent harness I built that takes a ticket from plan to
+  reviewed pull request, with human approval along the way.
+- **Kubernetes RBAC operator.** I designed and built it so teams declare
+  permissions in YAML. Provisioning went from 2 hours to about 8 minutes.
+- **Authorization platform.** A team system that lets services make
+  authorization decisions locally. I built the shared Java client library and
+  contributed to the bundle pipeline.
+
+**Personal laptop:** I'm Peruvian-American, from Los Angeles, and moved to New
+York for college. Outside work you'll find me playing Minesweeper or soccer, or
+trying to run more consistently.
+
+**Controller:** What I'm playing right now: [games]
+
+**Coffee and banana:** Breakfast. Every day.
+
+**USC pennant:** I didn't go to USC. I grew up in LA cheering for them, which
+is explanation enough.
+
+**Dogs:** Rambi and Coco, both past sixteen. Yes, I named an agent harness
+after one of them.

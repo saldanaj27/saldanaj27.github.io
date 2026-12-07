@@ -127,6 +127,307 @@ function initReader(root: HTMLElement) {
   show('about');
 }
 
+/**
+ * Work laptop: a small pretend shell in the IDE's terminal tool window. It
+ * knows the project folders in the tree (and opens their READMEs), a few
+ * facts, the site's theme and game day, and some jokes. Nothing here runs
+ * anything real.
+ */
+function initTerminal(root: HTMLElement) {
+  const term = root.querySelector<HTMLElement>('[data-term]');
+  const log = root.querySelector<HTMLElement>('[data-term-log]');
+  const form = root.querySelector<HTMLFormElement>('[data-term-form]');
+  const input = root.querySelector<HTMLInputElement>('[data-term-input]');
+  const promptEl = root.querySelector<HTMLElement>('[data-term-prompt]');
+  const toggles = [...root.querySelectorAll<HTMLButtonElement>('[data-term-toggle]')];
+  if (!term || !log || !form || !input || !promptEl) return;
+
+  const RESUME = '/Javier_Saldana_Resume.pdf';
+  const EMAIL = 'saldanaj27@gmail.com';
+  const dirs = [...root.querySelectorAll<HTMLButtonElement>('[data-dir]')];
+  const projects = new Map(dirs.map((dir) => [dir.dataset.name!, dir.dataset.dir!]));
+  let cwd = '';
+  let greeted = false;
+  const history: string[] = [];
+  let back = 0;
+
+  const line = (text: string, kind = 'out') => {
+    const p = document.createElement('p');
+    p.className = kind;
+    p.textContent = text;
+    log.append(p);
+    return p;
+  };
+  const link = (label: string, href: string, before = '') => {
+    const p = line(before);
+    const a = document.createElement('a');
+    a.href = href;
+    a.textContent = label;
+    if (href.startsWith('http')) {
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
+    p.append(a);
+  };
+  const where = () => (cwd ? `~/work/${cwd}` : '~/work');
+  const drawPrompt = () => {
+    promptEl.innerHTML = '';
+    promptEl.append('javier@desk ');
+    const b = document.createElement('b');
+    b.textContent = where();
+    promptEl.append(b, ' %');
+  };
+
+  /** Opens a project's README in the editor, expanding its folder. */
+  const openProject = (name: string) => {
+    const id = projects.get(name);
+    if (!id) return false;
+    const dir = dirs.find((d) => d.dataset.dir === id)!;
+    if (dir.getAttribute('aria-expanded') !== 'true') dir.click();
+    else root.querySelector<HTMLButtonElement>(`[data-open="${id}"]`)?.click();
+    return true;
+  };
+  /** The first paragraph of a project's README, as a one-line summary. */
+  const summary = (name: string) =>
+    root.querySelector(`[data-pane="${projects.get(name)}"] p`)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  /** A path argument as a project name, relative to the current folder. */
+  const resolve = (arg = '') => {
+    const parts = arg.replace(/^~\/work\/?/, '').split('/').filter((x) => x && x !== '.');
+    let at = cwd;
+    for (const part of parts) {
+      if (part === '..') at = '';
+      else if (!at && projects.has(part)) at = part;
+      else return { at, file: part };
+    }
+    return { at, file: '' };
+  };
+
+  const listing = (all: boolean) => {
+    if (cwd) {
+      const id = projects.get(cwd);
+      const files = [...root.querySelectorAll(`[data-children="${id}"] > li`)].map((li) => {
+        const name = li.textContent!.trim().replace(/^›\s*/, '').replace(/^M↓/, '');
+        return li.matches('.row') && li.querySelector('svg') ? `${name}/` : name;
+      });
+      return files.join('   ');
+    }
+    return [...(all ? ['.idea/', '.gitignore', '.coffee'] : []), ...[...projects.keys()].map((n) => `${n}/`)].join('   ');
+  };
+
+  const commands: Record<string, (args: string[]) => void> = {
+    help: () => {
+      for (const row of [
+        'whoami            who is this',
+        'ls, cd, cat       look around the projects',
+        'open <project>    open a README in the editor',
+        'resume            my resume (PDF)',
+        'contact           email, LinkedIn, GitHub',
+        'neofetch          the usual',
+        'theme             lights on or off',
+        'gameday           toggle game day',
+        'clear, history, exit',
+      ])
+        line(row);
+      line('Some commands are not on this list.', 'out dim');
+    },
+    whoami: () => {
+      line('Javier Saldana');
+      line('Software engineer: platform, identity and access management. New York, from LA.');
+    },
+    pwd: () => line(`/Users/javier/${where().slice(2)}`),
+    ls: (args) => {
+      const all = args.some((a) => a.startsWith('-') && a.includes('a'));
+      const target = args.find((a) => !a.startsWith('-'));
+      if (target) {
+        const { at, file } = resolve(target);
+        if (file) return void line(`ls: ${target}: No such file or directory`, 'err');
+        const was = cwd;
+        cwd = at;
+        line(listing(all));
+        cwd = was;
+        return;
+      }
+      line(listing(all));
+    },
+    cd: (args) => {
+      const target = args[0] ?? '~';
+      if (target === '~' || target === '~/work') return void (cwd = '');
+      const { at, file } = resolve(target);
+      if (file) return void line(`cd: no such file or directory: ${target}`, 'err');
+      cwd = at;
+    },
+    cat: (args) => {
+      if (!args.length) return void line('cat: give it a file. Try: cat rambi/README.md', 'err');
+      for (const arg of args) {
+        const { at, file } = resolve(arg);
+        if (!at && file === '.coffee') line('Dark roast. Mug number three. There is a crack in it.');
+        else if (!at && file === '.gitignore') line('node_modules/\n.env\nmy-sleep-schedule');
+        else if (at && file.toLowerCase() === 'readme.md') {
+          line(summary(at));
+          openProject(at);
+          line(`(opened ${at}/README.md in the editor)`, 'out dim');
+        } else if (at && !file) line(`cat: ${arg}: Is a directory`, 'err');
+        else line(`cat: ${arg}: set dressing, only the READMEs are real`, 'err');
+      }
+    },
+    open: (args) => {
+      const name = resolve(args[0] ?? cwd).at;
+      if (!name || !openProject(name)) return void line(`open: which one? ${[...projects.keys()].join(', ')}`, 'err');
+      line(`Opened ${name}/README.md`);
+    },
+    resume: () => {
+      link('Javier_Saldana_Resume.pdf', RESUME, 'Opening ');
+      window.open(RESUME, '_blank', 'noopener');
+    },
+    contact: () => {
+      link(EMAIL, `mailto:${EMAIL}`, 'email     ');
+      link('linkedin.com/in/javier-saldana27', 'https://linkedin.com/in/javier-saldana27', 'linkedin  ');
+      link('github.com/saldanaj27', 'https://github.com/saldanaj27', 'github    ');
+    },
+    neofetch: () => {
+      const art = ['  ________  ', ' |  ____  | ', ' | |    | | ', ' | |____| | ', ' |________| ', '    _||_    ', '  /______\\  '];
+      const info = [
+        'javier@desk',
+        '-----------',
+        'OS      deskOS (three.js)',
+        'Host    New York, NY',
+        'Origin  Los Angeles',
+        'Role    Software engineer',
+        'Focus   platform, identity, access',
+        'Dogs    Rambi, Coco',
+        'Uptime  since the first coffee',
+      ];
+      for (let i = 0; i < info.length; i++) line(`${art[i] ?? ' '.repeat(12)}  ${info[i]}`);
+    },
+    theme: () => {
+      document.getElementById('theme-toggle')?.click();
+      line('Flipped the light switch.');
+    },
+    gameday: () => root.dispatchEvent(new CustomEvent('desk:gameday')),
+    date: () => line(new Date().toString()),
+    echo: (args) => line(args.join(' ')),
+    history: () => history.forEach((h, i) => line(`${String(i + 1).padStart(4)}  ${h}`)),
+    clear: () => log.replaceChildren(),
+    exit: () => setOpen(false),
+
+    // Not on the help list.
+    sudo: () => line('javier is not in the sudoers file. This incident will be reported to Rambi.', 'err'),
+    rm: (args) =>
+      args.some((a) => a.startsWith('-') && a.includes('r'))
+        ? line('Nope. This desk took a while to build.', 'err')
+        : line('rm: nothing here is yours to delete', 'err'),
+    pet: (args) => {
+      const dog = (args[0] ?? '').toLowerCase();
+      if (dog === 'rambi') line('Rambi thumps a tail without waking up.');
+      else if (dog === 'coco') line('Coco sighs and stretches. Keep going.');
+      else line('pet: who? Rambi or Coco', 'err');
+    },
+    coffee: () => line('Refilled. That is mug number three.'),
+    mines: () => line('Best time on 16×30: 69.12 seconds. There is a board on the personal laptop.'),
+    git: (args) => {
+      if (args[0] === 'status') line('On branch main\nnothing to commit, working tree clean (for once)');
+      else if (args[0] === 'log')
+        line('a1b2c3d  add coffee\n9f8e7d6  remove coffee from keyboard\n4c5d6e7  fix: off by one (again)\n0d1e2f3  initial commit');
+      else if (args[0] === 'blame') line('It was me.');
+      else line(`git: '${args[0] ?? ''}' is a real command, just not here. Try status, log or blame.`, 'err');
+    },
+    vim: () => line('You are now trapped in vim. Just kidding. Type :q to feel free anyway.'),
+    ':q': () => line('Free.'),
+    hire: () => {
+      line('Great idea.');
+      link(EMAIL, `mailto:${EMAIL}`, 'Say hello: ');
+    },
+    ping: () => line('pong'),
+    make: (args) => line(args[0] === 'coffee' ? 'make: coffee is up to date.' : 'make: *** No rule to make target. Stop.', args[0] === 'coffee' ? 'out' : 'err'),
+    whereis: () => line('New York. Los Angeles at heart.'),
+    ssh: () => line('ssh: connect to host: permission denied (nice try)', 'err'),
+  };
+  commands.ll = (args) => commands.ls(['-la', ...args]);
+  commands.dir = commands.ls;
+  commands.fastfetch = commands.neofetch;
+  commands.email = commands.contact;
+  commands.cls = commands.clear;
+  commands.vi = commands.vim;
+  commands.nvim = commands.vim;
+  commands.quit = commands.exit;
+
+  root.addEventListener('desk:gameday-changed', (event) => {
+    line((event as CustomEvent<boolean>).detail ? 'Game day. Fight on.' : 'Back to work.', 'ok');
+  });
+
+  const run = (raw: string) => {
+    const text = raw.trim();
+    const echo = line('', 'cmd');
+    echo.append(promptEl.textContent ?? '', ' ', text);
+    if (!text) return;
+    history.push(text);
+    const [name, ...args] = text.split(/\s+/);
+    const command = commands[name.toLowerCase()];
+    if (command) command(args);
+    else line(`zsh: command not found: ${name}. Try 'help'.`, 'err');
+  };
+
+  function setOpen(open: boolean) {
+    term!.hidden = !open;
+    for (const t of toggles) t.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    if (!greeted) {
+      greeted = true;
+      line(`Last login: ${new Date().toDateString()} on ttys001`, 'out dim');
+      line("Type 'help' to see what's here.");
+    }
+    drawPrompt();
+    input!.focus({ preventScroll: true });
+  }
+
+  for (const t of toggles) t.addEventListener('click', () => setOpen(term.hidden));
+  root.querySelector('[data-term-close]')?.addEventListener('click', () => setOpen(false));
+  log.addEventListener('click', () => {
+    if (!getSelection()?.toString()) input.focus({ preventScroll: true });
+  });
+  // ⌥F12, as in the real IDE, while the work laptop is open.
+  document.addEventListener('keydown', (event) => {
+    const work = root.querySelector<HTMLElement>('[data-panel="work"]');
+    if (event.altKey && event.key === 'F12' && work && !work.hidden && !work.closest('[hidden]')) {
+      event.preventDefault();
+      setOpen(term.hidden);
+    }
+  });
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    run(input.value);
+    input.value = '';
+    back = 0;
+    drawPrompt();
+    log.scrollTop = log.scrollHeight;
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      back = Math.min(Math.max(back + (event.key === 'ArrowUp' ? 1 : -1), 0), history.length);
+      input.value = back ? history[history.length - back] : '';
+    } else if (event.key === 'Tab') {
+      // Complete a command name, or a project folder after it.
+      event.preventDefault();
+      const parts = input.value.split(' ');
+      const word = parts[parts.length - 1];
+      const pool = parts.length === 1 ? Object.keys(commands).filter((c) => /^[a-z]/.test(c)) : cwd ? ['README.md'] : [...projects.keys()].map((n) => `${n}/`);
+      const hits = pool.filter((c) => c.startsWith(word));
+      if (hits.length === 1) {
+        parts[parts.length - 1] = hits[0];
+        input.value = parts.join(' ') + (parts.length === 1 ? ' ' : '');
+      } else if (hits.length > 1) {
+        line(hits.join('   '));
+        log.scrollTop = log.scrollHeight;
+      }
+    } else if (event.key === 'l' && event.ctrlKey) {
+      event.preventDefault();
+      log.replaceChildren();
+    }
+  });
+}
+
 /** The menu bar clocks show the visitor's own time. */
 function initClock(root: HTMLElement) {
   const clocks = [...root.querySelectorAll<HTMLElement>('[data-clock]')];
@@ -255,6 +556,7 @@ function initMines(root: HTMLElement) {
 
 export function initApps(root: HTMLElement) {
   initTree(root);
+  initTerminal(root);
   initReader(root);
   initWindows(root);
   initClock(root);

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Desk style test</title>
+<style>
+  body { margin: 0; padding: 24px; background: #1c1c1f; color: #eee; font: 14px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 18px; color: #aaa; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  figure { margin: 0; }
+  canvas { display: block; width: 440px; height: 380px; border-radius: 8px; background: #d9d4ca; }
+  canvas.px { image-rendering: pixelated; }
+  figcaption { margin-top: 8px; max-width: 440px; }
+  figcaption b { display: block; font-size: 15px; }
+  figcaption span { color: #aaa; }
+</style>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+</head>
+<body>
+<h1>One corner of the desk, three ways</h1>
+<p class="sub">Drag any view to turn all three together.</p>
+<div class="row">
+  <figure><canvas id="now"></canvas><figcaption><b>Now</b><span>Smooth low-poly shapes in flat colors. No room for cracks or drips.</span></figcaption></figure>
+  <figure><canvas id="pixel" class="px"></canvas><figcaption><b>A. Low poly + pixel textures</b><span>Same simple shapes, painted with tiny hand-drawn textures, drawn at low resolution and scaled up with hard pixels.</span></figcaption></figure>
+  <figure><canvas id="voxel"></canvas><figcaption><b>B. Voxels</b><span>Everything built from small cubes. Detail is made by placing and coloring cubes.</span></figcaption></figure>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './lib/OrbitControls.js';
+
+const WALL = 0xd9d4ca, DESK = 0xe9e6df, MUG = 0xfbfaf7, COFFEE = 0x3b2a20, BANANA = 0xe6c84a;
+const curve = new THREE.QuadraticBezierCurve3(
+  new THREE.Vector3(-0.09, 0.018, -0.02), new THREE.Vector3(0, 0.018, 0.045), new THREE.Vector3(0.09, 0.018, -0.03));
+const BANANA_AT = new THREE.Vector3(0.14, 0, 0.12);
+
+function lights(scene) {
+  scene.background = new THREE.Color(WALL);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x6a6560, 1.7));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+  sun.position.set(-0.6, 1.2, 1);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -0.4, right: 0.4, top: 0.4, bottom: -0.4, near: 0.1, far: 4 });
+  sun.shadow.bias = -0.0008;
+  scene.add(sun);
+}
+const lam = (o) => new THREE.MeshLambertMaterial({ flatShading: true, ...o });
+function add(parent, geo, mat, pos = [0, 0, 0]) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(...pos);
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+// ---- Now: the shapes used on the site today ---------------------------
+function buildNow(scene) {
+  add(scene, new THREE.BoxGeometry(0.6, 0.02, 0.42), lam({ color: DESK }), [0.05, -0.01, 0.05]);
+  add(scene, new THREE.CylinderGeometry(0.042, 0.042, 0.085, 12), lam({ color: MUG }), [0, 0.0425, 0]);
+  add(scene, new THREE.CylinderGeometry(0.036, 0.036, 0.002, 12), lam({ color: COFFEE }), [0, 0.086, 0]);
+  add(scene, new THREE.TorusGeometry(0.024, 0.007, 5, 8, Math.PI).rotateZ(Math.PI / 2), lam({ color: MUG }), [-0.042, 0.045, 0]);
+  const b = new THREE.Group(); b.position.copy(BANANA_AT); scene.add(b);
+  add(b, new THREE.TubeGeometry(curve, 6, 0.017, 6), lam({ color: BANANA }));
+  add(b, new THREE.BoxGeometry(0.016, 0.012, 0.012), lam({ color: 0x5a4a2a }), [-0.095, 0.02, -0.023]);
+}
+
+// ---- A: low poly with small hand-drawn pixel textures ------------------
+function pixelTexture(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  const px = (x, y, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, 1, 1); };
+  draw(ctx, px, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+function rnd(seed) { return () => ((seed = (seed * 16807) % 2147483647) / 2147483647); }
+
+function buildPixel(scene) {
+  const r = rnd(7);
+  const desk = pixelTexture(32, 32, (ctx, px) => {
+    ctx.fillStyle = '#e9e6df'; ctx.fillRect(0, 0, 32, 32);
+    for (let i = 0; i < 60; i++) px(Math.floor(r() * 32), Math.floor(r() * 32), r() > 0.5 ? '#dedad1' : '#f1eee8');
+  });
+  desk.repeat.set(3, 2);
+  add(scene, new THREE.BoxGeometry(0.6, 0.02, 0.42), lam({ map: desk }), [0.05, -0.01, 0.05]);
+
+  // Mug wall: u wraps around (u=0 faces the camera), v runs bottom to top.
+  const mugTex = pixelTexture(48, 24, (ctx, px, w, h) => {
+    ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x++) { px(x, 0, '#d6d3cc'); px(x, h - 1, '#e4e1da'); if (x % 3 === 0) px(x, h - 2, '#ecE9e2'); }
+    // A stripe around the mug.
+    for (let x = 0; x < w; x++) { px(x, 8, '#4f7cc4'); px(x, 9, '#4f7cc4'); }
+    // Crack: a zigzag from the rim, left of center.
+    let cx = 10;
+    for (let y = 0; y < 12; y++) { px(cx, y, '#55524c'); if (y % 3 === 1) { cx += y % 2 ? 1 : -1; px(cx, y, '#55524c'); } px(cx + 1, y, '#bdb9b1'); }
+    // Coffee drips from the rim on the front.
+    const drips = [[2, 9], [3, 12], [4, 7], [6, 4], [46, 5], [47, 3]];
+    for (const [x, len] of drips) for (let y = 0; y < len; y++) px(x, y, y === len - 1 ? '#5a3e2b' : '#6b4a33');
+    px(3, 12, '#4a3020'); px(3, 13, '#4a3020');
+  });
+  const wall = add(scene, new THREE.CylinderGeometry(0.042, 0.042, 0.085, 10, 1, true), lam({ map: mugTex, side: THREE.DoubleSide }), [0, 0.0425, 0]);
+  const coffeeTex = pixelTexture(16, 16, (ctx, px) => {
+    ctx.fillStyle = '#3b2a20'; ctx.fillRect(0, 0, 16, 16);
+    for (let i = 0; i < 18; i++) px(4 + Math.floor(r() * 8), 4 + Math.floor(r() * 8), r() > 0.5 ? '#7a5638' : '#5a3e2b');
+    px(10, 5, '#c9a27a'); px(11, 5, '#c9a27a');
+  });
+  add(scene, new THREE.CylinderGeometry(0.039, 0.039, 0.004, 10), lam({ map: coffeeTex }), [0, 0.078, 0]);
+  add(scene, new THREE.TorusGeometry(0.024, 0.008, 4, 6, Math.PI).rotateZ(Math.PI / 2), lam({ color: 0xf1eee8 }), [-0.042, 0.045, 0]);
+  // Spill: a flat pixel puddle with a couple of drops.
+  const spill = pixelTexture(24, 24, (ctx, px) => {
+    const blobs = [[12, 12, 7], [7, 9, 4], [17, 15, 4], [9, 16, 3]];
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
+      const inside = blobs.some(([bx, by, br]) => (x - bx) ** 2 + (y - by) ** 2 < br * br);
+      if (inside) px(x, y, (x + y) % 7 === 0 ? '#7a5638' : '#5a3e2b');
+    }
+    px(21, 5, '#5a3e2b'); px(22, 5, '#5a3e2b'); px(3, 20, '#5a3e2b');
+    px(10, 10, '#a07a55'); px(11, 10, '#a07a55');
+  });
+  const puddle = add(scene, new THREE.PlaneGeometry(0.11, 0.11), new THREE.MeshLambertMaterial({ map: spill, transparent: true, alphaTest: 0.5 }), [0.0, 0.0006, 0.075]);
+  puddle.rotation.x = -Math.PI / 2;
+  // Banana with brown speckles and dark tips.
+  const banTex = pixelTexture(32, 8, (ctx, px, w, h) => {
+    ctx.fillStyle = '#e6c84a'; ctx.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x++) px(x, 0, '#c9a92e');
+    for (let i = 0; i < 16; i++) px(3 + Math.floor(r() * 26), Math.floor(r() * h), '#8a6a2a');
+    for (let y = 0; y < h; y++) { px(0, y, '#3d2f1a'); px(1, y, '#6b5523'); px(w - 1, y, '#3d2f1a'); }
+  });
+  const b = new THREE.Group(); b.position.copy(BANANA_AT); scene.add(b);
+  add(b, new THREE.TubeGeometry(curve, 6, 0.017, 5), lam({ map: banTex }));
+  add(b, new THREE.BoxGeometry(0.016, 0.012, 0.012), lam({ color: 0x5a4a2a }), [-0.095, 0.02, -0.023]);
+}
+
+// ---- B: voxels ----------------------------------------------------------
+const V = 0.006;
+function voxels(scene, cells) {
+  const geo = new THREE.BoxGeometry(V, V, V);
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(), cells.length);
+  const m = new THREE.Matrix4(), c = new THREE.Color();
+  cells.forEach(([x, y, z, color], i) => {
+    mesh.setMatrixAt(i, m.makeTranslation((x + 0.5) * V, (y + 0.5) * V, (z + 0.5) * V));
+    mesh.setColorAt(i, c.set(color));
+  });
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+function buildVoxel(scene) {
+  const r = rnd(11);
+  add(scene, new THREE.BoxGeometry(0.6, 0.02, 0.42), lam({ color: DESK }), [0.05, -0.01, 0.05]);
+  const cells = [];
+  const R = 0.042 / V, H = Math.round(0.085 / V);
+  for (let y = 0; y < H; y++) for (let x = -8; x <= 7; x++) for (let z = -8; z <= 7; z++) {
+    const d = Math.hypot(x + 0.5, z + 0.5);
+    const shell = d <= R && d > R - 1.6;
+    const floor = y === 0 && d <= R;
+    if (shell || floor) {
+      let color = y === 4 || y === 5 ? '#4f7cc4' : (r() > 0.85 ? '#efece5' : '#fbfaf7');
+      const front = z >= 5;
+      // Crack, front left: a broken diagonal from the rim.
+      if (front && x === -3 + Math.floor((H - 1 - y) / 3) && y > H - 7) color = '#55524c';
+      // Drips, front right, running down from the rim.
+      if (front && ((x === 1 && y > H - 7) || (x === 2 && y > H - 4) || (x === 3 && y > H - 9))) color = y === H - 9 || y === H - 7 ? '#4a3020' : '#6b4a33';
+      cells.push([x, y, z, color]);
+    }
+    if (y === H - 2 && d <= R - 1.6) cells.push([x, y, z, r() > 0.8 ? '#5a3e2b' : '#3b2a20']);
+  }
+  // Handle on the left: a ring of cubes.
+  for (let a = 0; a <= 12; a++) {
+    const t = (a / 12) * Math.PI;
+    const hx = -Math.round(R + Math.sin(t) * 3.6) - 1, hy = Math.round(7.5 + Math.cos(t) * 3.6);
+    cells.push([hx, hy, -1, '#f1eee8'], [hx, hy, 0, '#f1eee8']);
+  }
+  // Spill puddle and drops on the desk, in front of the mug.
+  const blobs = [[-2, 11, 4.2], [-5, 9, 2.5], [1, 14, 2.5]];
+  for (let x = -6; x <= 10; x++) for (let z = 4; z <= 16; z++)
+    if (blobs.some(([bx, bz, br]) => (x - bx) ** 2 + (z - bz) ** 2 < br * br)) cells.push([x, -0.85, z, (x * z) % 5 === 0 ? '#6b4a33' : '#4a3020']);
+  cells.push([9, -0.85, 6, '#4a3020'], [-5, -0.85, 14, '#4a3020']);
+  // Banana along its curve.
+  const pts = curve.getPoints(40).map((p) => p.clone().add(BANANA_AT).divideScalar(V));
+  const seen = new Set();
+  for (const p of pts) for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) for (let dz = -3; dz <= 3; dz++) {
+    const x = Math.floor(p.x + dx), y = Math.floor(p.y + dy), z = Math.floor(p.z + dz);
+    if (y < 0) continue;
+    const key = `${x},${y},${z}`;
+    if (seen.has(key) || Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y, z + 0.5 - p.z) > 0.017 / V) continue;
+    seen.add(key);
+    const end = p === pts[0] || p === pts[pts.length - 1] || p === pts[1];
+    cells.push([x, y, z, end ? '#3d2f1a' : r() > 0.9 ? '#8a6a2a' : y >= 4 ? '#e6c84a' : '#c9a92e']);
+  }
+  voxels(scene, cells);
+}
+
+// ---- three views, one camera position ------------------------------------
+const views = [['now', buildNow, 1], ['pixel', buildPixel, 0.3], ['voxel', buildVoxel, 1]].map(([id, build, ratio]) => {
+  const canvas = document.getElementById(id);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: ratio === 1 });
+  renderer.setPixelRatio(ratio * Math.min(devicePixelRatio, 2));
+  renderer.setSize(440, 380, false);
+  renderer.shadowMap.enabled = true;
+  const scene = new THREE.Scene();
+  lights(scene);
+  build(scene);
+  const camera = new THREE.PerspectiveCamera(30, 440 / 380, 0.01, 10);
+  camera.position.set(0.1, 0.3, 0.66);
+  const controls = new OrbitControls(camera, canvas);
+  controls.target.set(0.07, 0.03, 0.06);
+  controls.update();
+  return { renderer, scene, camera, controls };
+});
+for (const v of views) v.controls.addEventListener('change', () => {
+  for (const o of views) if (o !== v) { o.camera.position.copy(v.camera.position); o.controls.target.copy(v.controls.target); o.controls.update(); }
+});
+(function loop() { for (const v of views) v.renderer.render(v.scene, v.camera); requestAnimationFrame(loop); })();
+window.ready = true;
+</script>
+</body>
+</html>

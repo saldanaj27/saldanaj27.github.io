@@ -250,6 +250,14 @@ screens instead. Title is now "Software Engineer (Platform, Identity and
 Access Management)", here and on the fallback homepage. "Back to desk" is
 faint and see-through.
 
+Terminal easter egg (built 2026-12-07, Javier's pick from IDEAS.md): the
+IDE's terminal icon, or ⌥F12, opens a pretend shell docked under the tree
+and editor. Commands are in `initTerminal` in `apps.ts`: help, whoami, ls,
+cd, cat (opens READMEs in the editor), open, resume, contact, neofetch,
+theme, gameday, plus unlisted jokes (sudo, rm -rf, pet rambi, git log,
+vim, hire, make coffee). Game day goes through a `desk:gameday` event so
+the screen stays open. On phones an "Open terminal" button shows instead.
+
 ### B. Screens: copy (Desk.astro text only)
 
 Javier asked for the copy to be filled out from his career directory
@@ -277,6 +285,11 @@ poly shapes with small, hand-drawn pixel textures shown unsmoothed
 (`NearestFilter`), in the spirit of early 3D console games, or full voxel
 models. Confirm which with him using one object done both ways before
 converting the room.
+
+Decided 2026-12-07: style A, low poly with pixel textures (`NearestFilter`)
+and the frame drawn at low resolution, scaled up with hard pixels. The
+comparison, with the voxel sample kept for later, is in
+`design/style-samples/`.
 
 Wanted details:
 - Coffee mug: cracks, and coffee spilled or dripping.

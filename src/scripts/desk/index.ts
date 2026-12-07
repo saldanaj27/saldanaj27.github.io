@@ -531,6 +531,21 @@ export function mount(root: HTMLElement) {
     dirty = true;
   }
   setGameDay(storedGameDay() ?? isGameDayToday());
+
+  /** The visitor's own choice, kept for the rest of the visit. */
+  function chooseGameDay(on: boolean) {
+    setGameDay(on);
+    try {
+      sessionStorage.setItem(GAME_DAY_KEY, on ? 'on' : 'off');
+    } catch {
+      // The choice just won't outlast this page.
+    }
+  }
+  // The work laptop's terminal asks for it by event, so the screen stays open.
+  root.addEventListener('desk:gameday', () => {
+    chooseGameDay(!gameDay);
+    root.dispatchEvent(new CustomEvent('desk:gameday-changed', { detail: gameDay }));
+  });
   refreshLabel('window');
 
   // --- activation ------------------------------------------------------
@@ -541,12 +556,7 @@ export function mount(root: HTMLElement) {
     if (screens.has(id)) return openScreen(id);
     switch (id) {
       case 'gameday':
-        setGameDay(!gameDay);
-        try {
-          sessionStorage.setItem(GAME_DAY_KEY, gameDay ? 'on' : 'off');
-        } catch {
-          // The choice just won't outlast this page.
-        }
+        chooseGameDay(!gameDay);
         return;
       case 'window':
         if (!animate) swapCity();

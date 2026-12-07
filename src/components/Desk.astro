@@ -347,15 +347,17 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
           <svg viewBox="0 0 16 16"><path d={ideIcons.search} /></svg>
           <svg viewBox="0 0 16 16"><path d={ideIcons.gear} /></svg>
         </p>
-        <p class="strip strip-left" aria-hidden="true">
-          <svg viewBox="0 0 16 16" class="on"><path d={ideIcons.folder} /></svg>
-          <svg viewBox="0 0 16 16"><path d={ideIcons.structure} /></svg>
-          <svg viewBox="0 0 16 16"><path d={ideIcons.more} /></svg>
+        <div class="strip strip-left">
+          <svg viewBox="0 0 16 16" class="on" aria-hidden="true"><path d={ideIcons.folder} /></svg>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d={ideIcons.structure} /></svg>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d={ideIcons.more} /></svg>
           <span class="spacer"></span>
-          <svg viewBox="0 0 16 16"><path d={ideIcons.terminal} /></svg>
-          <svg viewBox="0 0 16 16"><path d={ideIcons.problems} /></svg>
-          <svg viewBox="0 0 16 16"><path d={ideIcons.branch} /></svg>
-        </p>
+          <button type="button" class="strip-button" data-term-toggle aria-expanded="false" aria-label="Terminal" title="Terminal (⌥F12)">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d={ideIcons.terminal} /></svg>
+          </button>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d={ideIcons.problems} /></svg>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d={ideIcons.branch} /></svg>
+        </div>
         <nav class="tree island" aria-label="Projects">
           <p class="tree-head">Project <span class="caret" aria-hidden="true">⌄</span></p>
           <ul>
@@ -537,6 +539,22 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
             </p>
           </article>
         </div>
+        <!-- Terminal: a small pretend shell. Commands live in apps.ts. -->
+        <section class="term island" data-term hidden aria-label="Terminal">
+          <p class="term-bar">
+            <span class="term-tab">Terminal</span><span class="term-tab dim">Local</span>
+            <span class="spacer"></span>
+            <button type="button" data-term-close aria-label="Hide terminal">–</button>
+          </p>
+          <div class="term-log" data-term-log role="log" aria-live="polite"></div>
+          <form class="term-line" data-term-form>
+            <label>
+              <span class="prompt" data-term-prompt></span>
+              <input data-term-input autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Command" />
+            </label>
+          </form>
+        </section>
+        <button type="button" class="term-open-compact" data-term-toggle aria-expanded="false">Open terminal</button>
         <p class="strip strip-right" aria-hidden="true">
           <svg viewBox="0 0 16 16"><path d={ideIcons.bell} /></svg>
           <svg viewBox="0 0 16 16"><path d={ideIcons.database} /></svg>
@@ -817,7 +835,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     backdrop-filter: blur(8px);
     border: 1px solid rgb(128 128 128 / 0.3);
     border-radius: 999px;
-    color: rgb(110 110 110 / 0.95);
+    color: color-mix(in srgb, var(--text) 60%, transparent);
     cursor: pointer;
     padding: 0.35rem 0.85rem;
     transition:
@@ -829,8 +847,8 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   }
   .desk-close:hover,
   .desk-close:focus-visible {
-    background: rgb(255 255 255 / 0.4);
-    color: #3a3a3a;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    color: var(--text);
   }
   .desk-close:focus-visible {
     outline: 2px solid rgb(128 128 128 / 0.6);
@@ -1179,6 +1197,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     grid-template:
       'bar bar bar bar' 2.4rem
       'left tree editor right' minmax(0, 1fr)
+      'left term term right' auto
       'status status status status' 1.7rem
       / 2.4rem minmax(12rem, 30%) minmax(0, 1fr) 2.4rem;
     gap: 0 0.3rem;
@@ -1274,6 +1293,120 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   }
   .strip-left {
     grid-area: left;
+  }
+  .strip-button {
+    display: grid;
+    place-items: center;
+    padding: 0.3rem;
+    margin: -0.3rem;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .strip-button:hover,
+  .strip-button[aria-expanded='true'] {
+    color: var(--ide-text);
+    background: var(--ide-hover);
+  }
+  .strip-button svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  /* Terminal tool window, docked under the tree and the editor. */
+  .term {
+    grid-area: term;
+    display: flex;
+    flex-direction: column;
+    height: 40cqh;
+    margin-top: 0.3rem;
+    background: var(--ide-editor);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+  .term[hidden] {
+    display: none;
+  }
+  .term-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.3rem 0.7rem;
+    border-bottom: 1px solid var(--ide-line);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+    font-size: 0.75rem;
+  }
+  .term-tab.dim {
+    color: var(--ide-dim);
+  }
+  .term-bar button {
+    padding: 0 0.4rem;
+    border: none;
+    background: none;
+    color: var(--ide-dim);
+    font: inherit;
+    cursor: pointer;
+  }
+  .term-log {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 0.5rem 0.8rem 0;
+  }
+  .term-log :global(p) {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .term-log :global(.cmd) {
+    color: var(--ide-text);
+  }
+  .term-log :global(.out) {
+    color: #b9bcc2;
+  }
+  .term-log :global(.err) {
+    color: #f07178;
+  }
+  .term-log :global(.ok) {
+    color: #8fd17a;
+  }
+  .term-log :global(.dim) {
+    color: var(--ide-dim);
+  }
+  .term-log :global(a) {
+    color: var(--ide-link);
+  }
+  .term-line {
+    padding: 0.15rem 0.8rem 0.6rem;
+  }
+  .term-line label {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .prompt {
+    flex: none;
+    color: #8fd17a;
+  }
+  .prompt :global(b) {
+    color: var(--ide-link);
+    font-weight: 400;
+  }
+  .term-line input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--ide-text);
+    font: inherit;
+    caret-color: #dfe1e5;
+  }
+  .term-open-compact {
+    display: none;
   }
   .strip-right {
     grid-area: right;
@@ -1851,6 +1984,25 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     }
     .island + .island {
       margin-top: 0.5rem;
+    }
+    .term {
+      height: 20rem;
+    }
+    .term-open-compact {
+      display: block;
+      width: 100%;
+      margin-top: 0.5rem;
+      padding: 0.5rem;
+      border: 1px solid var(--ide-line);
+      border-radius: 10px;
+      background: var(--ide-bg);
+      color: var(--ide-text);
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      cursor: pointer;
+    }
+    .term-open-compact[aria-expanded='true'] {
+      display: none;
     }
     .md {
       padding: 1.25rem 1rem;

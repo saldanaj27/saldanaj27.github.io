@@ -64,16 +64,20 @@ pen cup, gum, mouse pad). Draw our own screen content.
   data file and compare against today in `America/Los_Angeles`.
 - A visitor's own button choice wins over the automatic setting.
 - Build after the main scene works.
+- Dog jerseys: cardinal mesh, gold stitching, gold "TROJANS" arched over "80"
+  on the back. Same on both dogs.
+- Jacket: cardinal pullover windbreaker, gold piping along the collar,
+  shoulders and sleeves, "TROJANS" in small gold letters on one sleeve.
+- Leave off the interlocking SC mark and the sportswear brand logo.
 
 ## Spotify
 
 - Personal laptop shows the current track, else the last played, else top
   artists, else nothing.
 - Live data needs a small server function (for example a Cloudflare Worker) to
-  hold the secrets. Never put them in the browser. Javier has to approve adding
-  one.
-- `scripts/spotify-auth.mjs` needs the `user-read-currently-playing` and
-  `user-read-recently-played` scopes added.
+  hold the secrets. Never put them in the browser. Javier approved a
+  Cloudflare Worker.
+- `scripts/spotify-auth.mjs` already requests the scopes needed.
 - The existing refresh is not working: `SPOTIFY_REFRESH_TOKEN` is not set and
   GitHub disabled the scheduled workflow for inactivity.
 
@@ -97,8 +101,7 @@ pen cup, gum, mouse pad). Draw our own screen content.
 
 ## Blocked on Javier
 
-- Photos of the USC jacket and the dog jerseys.
-- Decision on the server function for live Spotify.
+- A Cloudflare account and the Spotify refresh token.
 - Rambi screenshots (see rules).
 - Work page rewrite. Those pages are unlinked and `noindex` until reviewed, so
   the work laptop must not link to them on the live site before then.

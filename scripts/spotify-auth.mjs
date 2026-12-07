@@ -19,7 +19,8 @@ import { exec } from 'node:child_process';
 
 const PORT = 8888;
 const REDIRECT_URI = `http://127.0.0.1:${PORT}/callback`;
-const SCOPE = 'user-top-read';
+const SCOPE =
+  'user-top-read user-read-currently-playing user-read-recently-played';
 
 const { SPOTIFY_CLIENT_ID: ID, SPOTIFY_CLIENT_SECRET: SECRET } = process.env;
 

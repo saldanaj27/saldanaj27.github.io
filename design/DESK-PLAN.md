@@ -30,11 +30,30 @@ lead to the existing pages. Status: planning. Nothing is built yet.
 | Monitor | Center | Intro and metric dashboard |
 | Personal laptop | Right | About me |
 | Controller | Beside monitor | Current games |
-| Coffee and banana | Desk | One-line note |
+| Poker chips | On the mouse pad | Chips flip, one-line note |
+| Coffee and banana | In front of monitor | One-line note |
 | USC pennant | Desk or wall | One-line note |
-| Rambi and Coco on their bed | Next to the chair | Note and photos |
+| Rambi and Coco on their bed | Floor, front left of desk | Note and photos |
 
-Confirm positions against the desk photo.
+## Layout from the photos
+
+Reference: `design/reference/converted/`. `IMG_1003.jpg` is the front view and
+the suggested default camera. `IMG_1001.jpg` and `IMG_1002.jpg` are from above.
+
+- White standing desk against a plain gray-green wall, dark carpet.
+- Left: gray laptop raised on a silver stand, angled inward.
+- Center: black monitor split into two windows. Mug and banana in front.
+- Right of monitor: black controller, colorful pen cup behind it.
+- Far right: smaller dark laptop, flat on the desk, angled inward.
+- Front: white compact keyboard. White mouse on a black oval pad, blue and
+  white poker chips on the pad.
+- Details: pack of gum, white nightstand at left with a glass, white game
+  console under the desk.
+- Dog bed: round, shaggy tan. One dog is larger, reddish brown with gray ears.
+  The other is smaller, cream and curly.
+
+Do not copy what is on the real screens, or any brand logos or artwork (mug,
+pen cup, gum, mouse pad). Draw our own screen content.
 
 ## Tasks
 
@@ -56,8 +75,8 @@ Confirm positions against the desk photo.
 
 ## Blocked on Javier
 
-- Desk photo and dog photo.
-- Names of current games.
+- Which dog is Rambi and which is Coco.
+- Whether there is a real USC item to copy.
 - Rambi screenshots (see rules).
 - Work page rewrite. Those pages are unlinked and `noindex` until reviewed, so
   the work laptop must not link to them on the live site before then.
@@ -85,7 +104,10 @@ provisioning · 62% cheaper Rambi planning
 York for college. Outside work you'll find me playing Minesweeper or soccer, or
 trying to run more consistently.
 
-**Controller:** What I'm playing right now: [games]
+**Controller:** In rotation: Apex Legends, EA Sports College Football 26,
+Minesweeper, Sudoku, and the occasional Minecraft.
+
+**Poker chips:** What my hands do while my head is working on something.
 
 **Coffee and banana:** Breakfast. Every day.
 

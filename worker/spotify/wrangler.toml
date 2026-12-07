@@ -1,0 +1,12 @@
+# Cloudflare Worker that tells the desk what is playing on Spotify.
+# Deploy:  cd worker/spotify && npx wrangler deploy
+# Secrets: npx wrangler secret put SPOTIFY_CLIENT_ID
+#          npx wrangler secret put SPOTIFY_CLIENT_SECRET
+#          npx wrangler secret put SPOTIFY_REFRESH_TOKEN   (from scripts/spotify-auth.mjs)
+# Then set PUBLIC_SPOTIFY_ENDPOINT to the worker URL when building the site.
+name = "desk-spotify"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://saldanaj27.github.io"

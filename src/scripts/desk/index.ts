@@ -1,0 +1,565 @@
+// The desk homepage (design/DESK-PLAN.md): camera, picking, panels, and the
+// small animations. Models live in ./scene.ts and the panel content in
+// Desk.astro. Clicking a screen zooms the camera in and lays that screen's
+// panel over the display.
+import * as THREE from 'three';
+import { gameDays } from '../../data/gamedays';
+import { BLIND_REST, CHIP_HEIGHT, buildRoom, type Palette } from './scene';
+
+const CAM_POS = new THREE.Vector3(-0.15, 2.15, 3.25);
+const CAM_TARGET = new THREE.Vector3(-0.15, 0.68, 0.1);
+/** Horizontal field of view, held constant so narrow screens keep the room in frame. */
+const HFOV = THREE.MathUtils.degToRad(50);
+/** How much of the view a zoomed screen fills. */
+const SCREEN_FILL = 0.86;
+/** Below this stage width a screen is too small to read, so its panel fills the stage. */
+const COMPACT_WIDTH = 640;
+
+const CHIP_GAP = 0.026;
+const SHUFFLE_MS = 1100;
+const BLIND_MS = 1300;
+const CITY_LABELS = ['New York', 'Los Angeles'];
+const GAME_DAY_KEY = 'desk-gameday';
+
+/** A chip's place in the single resting stack, counted from the bottom. */
+function chipStacked(layer: number, out: THREE.Vector3) {
+  return out.set(0, CHIP_HEIGHT / 2 + layer * CHIP_HEIGHT, 0);
+}
+
+/** A chip's place once the stack is cut: the bottom half left, the top half right. */
+function chipCut(layer: number, out: THREE.Vector3) {
+  return out.set(
+    layer < 3 ? -CHIP_GAP : CHIP_GAP,
+    CHIP_HEIGHT / 2 + (layer % 3) * CHIP_HEIGHT,
+    0,
+  );
+}
+
+const easeInOut = (t: number) => t * t * (3 - 2 * t);
+
+function readPalette(): Palette {
+  const style = getComputedStyle(document.documentElement);
+  const token = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    bg: token('--bg'),
+    subtle: token('--bg-subtle'),
+    text: token('--text'),
+    muted: token('--text-muted'),
+    rule: token('--rule'),
+    accent: token('--accent'),
+  };
+}
+
+function isDarkTheme() {
+  const explicit = document.documentElement.dataset.theme;
+  return (explicit ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+}
+
+/** True when today, in Los Angeles, is a USC game day. */
+function isGameDayToday() {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+  return gameDays.includes(today);
+}
+
+/** The visitor's own game day choice for this visit, if they made one. */
+function storedGameDay(): boolean | null {
+  try {
+    const value = sessionStorage.getItem(GAME_DAY_KEY);
+    return value === null ? null : value === 'on';
+  } catch {
+    return null;
+  }
+}
+
+export function mount(root: HTMLElement) {
+  const stage = root.querySelector<HTMLElement>('.desk-stage')!;
+  const canvas = stage.querySelector('canvas')!;
+  const labelEl = stage.querySelector<HTMLElement>('.desk-label')!;
+  const panelEl = stage.querySelector<HTMLElement>('.desk-panel')!;
+  const closeEl = stage.querySelector<HTMLButtonElement>('.desk-close')!;
+  const panels = [...stage.querySelectorAll<HTMLElement>('[data-panel]')];
+  const buttons = new Map(
+    [...root.querySelectorAll<HTMLButtonElement>('[data-object]')].map((b) => [b.dataset.object!, b]),
+  );
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  } catch {
+    // No WebGL: remove the desk so the plain homepage below is what shows.
+    root.hidden = true;
+    return;
+  }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+
+  const scene = new THREE.Scene();
+  const sky = new THREE.HemisphereLight(0xffffff, 0x555560, 1.6);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  sun.position.set(-1.5, 3, 2.5);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2 });
+  sun.shadow.bias = -0.0005;
+  // The glow of the monitor, only noticeable once the room lights are off.
+  const glow = new THREE.PointLight(0xdfe8ff, 0, 2.5);
+  glow.position.set(0, 1.15, 0.25);
+  scene.add(sky, sun, glow);
+
+  const room = buildRoom(scene);
+  const { screens, chips, cap, gameDayItems, breathers, cities, blind, setNight, toggle } = room;
+  scene.updateMatrixWorld(true);
+  let dirty = true;
+
+  // --- theme -----------------------------------------------------------
+  // The light switch and the site's theme button are the same control. In
+  // the dark theme the room lights go off and the screens carry the scene.
+  function applyTheme() {
+    const dark = isDarkTheme();
+    sky.intensity = dark ? 0.5 : 1.6;
+    sun.intensity = dark ? 0.45 : 1.6;
+    sun.color.set(dark ? 0xa9b8ff : 0xffffff);
+    glow.intensity = dark ? 1.2 : 0;
+    toggle.position.y = dark ? -0.015 : 0.015;
+    setNight(dark);
+    const palette = readPalette();
+    for (const screen of screens.values()) screen.repaint(palette);
+    dirty = true;
+  }
+  applyTheme();
+  new MutationObserver(applyTheme).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+  // --- camera ----------------------------------------------------------
+  const camera = new THREE.PerspectiveCamera(40, 1.6, 0.1, 20);
+  const camPos = CAM_POS.clone();
+  const camTarget = CAM_TARGET.clone();
+  const goalPos = CAM_POS.clone();
+  const goalTarget = CAM_TARGET.clone();
+  const offset = new THREE.Vector2();
+  /** Id of the screen the camera is zoomed into, if any. */
+  let zoomed: string | null = null;
+  let panelShown = false;
+  const isCompact = () => stage.clientWidth < COMPACT_WIDTH;
+
+  /** Aims the camera straight at a screen, close enough to fill the view. */
+  function frameScreen(id: string) {
+    const { anchor, width, height } = screens.get(id)!;
+    const center = anchor.getWorldPosition(new THREE.Vector3());
+    const normal = new THREE.Vector3(0, 0, 1).transformDirection(anchor.matrixWorld);
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const distance = Math.max(height / 2 / tan, width / 2 / (tan * camera.aspect)) / SCREEN_FILL;
+    goalTarget.copy(center);
+    goalPos.copy(center).addScaledVector(normal, distance);
+  }
+
+  /** Where a point in an object's own space lands on the stage, in pixels. */
+  function toStage(object: THREE.Object3D, point: THREE.Vector3) {
+    object.localToWorld(point).project(camera);
+    point.x = ((point.x + 1) / 2) * stage.clientWidth;
+    point.y = ((1 - point.y) / 2) * stage.clientHeight;
+    return point;
+  }
+
+  /** Lays the panel over the zoomed screen's outline. */
+  function placeScreenPanel() {
+    const { anchor, width, height } = screens.get(zoomed!)!;
+    const corner = new THREE.Vector3();
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      toStage(anchor, corner.set((sx * width) / 2, (sy * height) / 2, 0));
+      xs.push(corner.x);
+      ys.push(corner.y);
+    }
+    const left = Math.min(...xs);
+    const top = Math.min(...ys);
+    Object.assign(panelEl.style, {
+      left: `${left}px`,
+      top: `${top}px`,
+      width: `${Math.max(...xs) - left}px`,
+      height: `${Math.max(...ys) - top}px`,
+    });
+  }
+
+  new ResizeObserver(() => {
+    const { clientWidth: w, clientHeight: h } = stage;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(HFOV / 2) / camera.aspect));
+    camera.updateProjectionMatrix();
+    if (zoomed) frameScreen(zoomed);
+    dirty = true;
+  }).observe(stage);
+
+  // --- picking ---------------------------------------------------------
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let pointerInside = false;
+
+  /** Id of the clickable object under the pointer. Plain objects occlude. */
+  function pick(): string | null {
+    raycaster.setFromCamera(pointer, camera);
+    for (const hit of raycaster.intersectObjects(scene.children, true)) {
+      let id: string | null = null;
+      let visible = true;
+      for (let o: THREE.Object3D | null = hit.object; o; o = o.parent) {
+        if (!o.visible) visible = false;
+        id ??= o.userData.id ?? null;
+      }
+      if (visible) return id;
+    }
+    return null;
+  }
+
+  function findGroup(id: string) {
+    return scene.children.find((o) => o.userData.id === id);
+  }
+
+  // --- hover and labels ------------------------------------------------
+  let hovered: string | null = null;
+  let gameDay = false;
+  let cityIndex = 0;
+
+  function labelFor(id: string) {
+    if (id === 'gameday') return (gameDay ? root.dataset.workdayLabel : root.dataset.gamedayLabel) ?? '';
+    if (id === 'window') return CITY_LABELS[cityIndex];
+    if (id === 'switch') return root.dataset.switchLabel ?? '';
+    return panels.find((p) => p.dataset.panel === id)?.dataset.label ?? '';
+  }
+
+  /** Keeps the visible label and the matching button's name in step. */
+  function refreshLabel(id: string) {
+    if (hovered === id) labelEl.textContent = labelFor(id);
+    const button = buttons.get(id);
+    if (!button) return;
+    if (id === 'window') {
+      button.textContent = `${root.dataset.windowLabel}: ${CITY_LABELS[cityIndex]}`;
+    } else if (id === 'gameday') {
+      button.setAttribute('aria-pressed', String(gameDay));
+    }
+  }
+
+  function setGlow(id: string, on: boolean) {
+    const accent = readPalette().accent;
+    findGroup(id)?.traverse((o) => {
+      const material = (o as THREE.Mesh).material;
+      if (material instanceof THREE.MeshLambertMaterial) {
+        material.emissive.set(on ? accent : '#000');
+        material.emissiveIntensity = on ? 0.45 : 1;
+      }
+    });
+  }
+
+  function setHover(id: string | null) {
+    if (id === hovered) return;
+    if (hovered) setGlow(hovered, false);
+    hovered = id;
+    if (id) setGlow(id, true);
+    canvas.style.cursor = id ? 'pointer' : '';
+    labelEl.hidden = !id;
+    if (id) labelEl.textContent = labelFor(id);
+    dirty = true;
+  }
+
+  function trackPointer(event: PointerEvent | MouseEvent) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    labelEl.style.left = `${event.clientX - rect.left}px`;
+    labelEl.style.top = `${event.clientY - rect.top}px`;
+  }
+
+  canvas.addEventListener('pointermove', (event) => {
+    trackPointer(event);
+    pointerInside = event.pointerType !== 'touch';
+    setHover(zoomed || !pointerInside ? null : pick());
+  });
+  canvas.addEventListener('pointerleave', () => {
+    pointerInside = false;
+    setHover(null);
+  });
+
+  // --- panels ----------------------------------------------------------
+  /** The button to hand focus back to when a panel opened from the keyboard closes. */
+  let returnFocus: HTMLElement | null = null;
+
+  function showPanel() {
+    panelEl.hidden = false;
+    panelShown = true;
+    closeEl.focus({ preventScroll: true });
+  }
+
+  function openPanel(id: string) {
+    for (const panel of panels) panel.hidden = panel.dataset.panel !== id;
+    panelEl.setAttribute('aria-label', labelFor(id));
+    panelEl.style.cssText = '';
+    if (screens.has(id)) {
+      // The panel appears once the camera arrives (see the render loop).
+      zoomed = id;
+      root.toggleAttribute('data-zoomed', true);
+      frameScreen(id);
+      panelEl.dataset.mode = isCompact() ? 'sheet' : 'screen';
+      panelEl.hidden = true;
+      panelShown = false;
+      closeEl.textContent = root.dataset.backLabel ?? '';
+      setHover(null);
+      dirty = true;
+    } else {
+      panelEl.dataset.mode = 'note';
+      closeEl.textContent = root.dataset.closeLabel ?? '';
+      showPanel();
+    }
+    if (id === 'personal') loadListening();
+  }
+
+  function closePanel() {
+    if (panelEl.hidden && !zoomed) return;
+    panelEl.hidden = true;
+    panelShown = false;
+    if (zoomed) {
+      zoomed = null;
+      root.toggleAttribute('data-zoomed', false);
+      goalPos.copy(CAM_POS);
+      goalTarget.copy(CAM_TARGET);
+      dirty = true;
+    }
+    returnFocus?.focus({ preventScroll: true });
+    returnFocus = null;
+  }
+
+  closeEl.addEventListener('click', closePanel);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closePanel();
+  });
+
+  // --- what I'm listening to --------------------------------------------
+  // Live data comes from the Cloudflare Worker in worker/spotify, when one
+  // is configured. Otherwise the line keeps the top artists rendered at
+  // build time, or stays hidden when there are none.
+  let listeningLoaded = false;
+
+  async function loadListening() {
+    const endpoint = root.dataset.spotifyEndpoint;
+    const line = stage.querySelector<HTMLElement>('[data-listening]');
+    if (listeningLoaded || !endpoint || !line) return;
+    listeningLoaded = true;
+    try {
+      const data = await (await fetch(endpoint)).json();
+      if (data.state !== 'playing' && data.state !== 'recent') return;
+      const label = data.state === 'playing' ? root.dataset.playingLabel : root.dataset.recentLabel;
+      line.querySelector('[data-listening-label]')!.textContent = label ?? '';
+      const text = `${data.track}, ${data.artists}`;
+      const target = line.querySelector<HTMLElement>('[data-listening-text]')!;
+      if (typeof data.url === 'string' && data.url.startsWith('https://open.spotify.com/')) {
+        const link = document.createElement('a');
+        link.href = data.url;
+        link.textContent = text;
+        target.replaceChildren(link);
+      } else {
+        target.textContent = text;
+      }
+      line.hidden = false;
+    } catch {
+      // Spotify is a nice-to-have. Keep whatever the page already shows.
+    }
+  }
+
+  // --- chip shuffle ----------------------------------------------------
+  // The stack is cut in two, then the halves are pushed back together so
+  // the chips interleave into one stack again.
+  const from = new THREE.Vector3();
+  const to = new THREE.Vector3();
+  let shuffleStart = 0;
+  chips.forEach((chip, layer) => chipStacked(layer, chip.position));
+
+  /** Layer a chip lands on: the left half takes the even layers, the right the odd. */
+  const riffle = (layer: number) => (layer < 3 ? layer * 2 : (layer - 3) * 2 + 1);
+
+  function stepShuffle(now: number) {
+    const t = Math.min((now - shuffleStart) / SHUFFLE_MS, 1);
+    chips.forEach((chip, layer) => {
+      if (t < 0.4) {
+        const u = easeInOut(t / 0.4);
+        chip.position.lerpVectors(chipStacked(layer, from), chipCut(layer, to), u);
+        // The top half lifts clear of the bottom half on its way over.
+        if (layer >= 3) chip.position.y += Math.sin(u * Math.PI) * 0.02;
+      } else {
+        const u = easeInOut(Math.max(0, (t - 0.5) / 0.5));
+        chip.position.lerpVectors(chipCut(layer, from), chipStacked(riffle(layer), to), u);
+      }
+    });
+    if (t === 1) {
+      const next = chips.slice();
+      chips.forEach((chip, layer) => (next[riffle(layer)] = chip));
+      chips.splice(0, chips.length, ...next);
+      shuffleStart = 0;
+    }
+  }
+
+  // --- window blind ----------------------------------------------------
+  // The blind drops, the city behind it changes, and it rolls back up.
+  let blindStart = 0;
+  let blindSwapped = false;
+
+  function swapCity() {
+    cityIndex = 1 - cityIndex;
+    cities.forEach((city, i) => (city.visible = i === cityIndex));
+    refreshLabel('window');
+    dirty = true;
+  }
+
+  function stepBlind(now: number) {
+    const t = Math.min((now - blindStart) / BLIND_MS, 1);
+    const closed = easeInOut(Math.min(1, (t < 0.5 ? t : 1 - t) / 0.42));
+    blind.scale.y = BLIND_REST + (1 - BLIND_REST) * closed;
+    if (t >= 0.5 && !blindSwapped) {
+      blindSwapped = true;
+      swapCity();
+    }
+    if (t === 1) {
+      blindSwapped = false;
+      blindStart = 0;
+    }
+  }
+
+  // --- game day --------------------------------------------------------
+  // On by default on USC game days. A visitor's own choice wins for the
+  // rest of their visit.
+  function setGameDay(on: boolean) {
+    gameDay = on;
+    for (const item of gameDayItems) item.visible = on;
+    (cap.material as THREE.MeshLambertMaterial).color.set(on ? 0x990000 : 0x8c8c8c);
+    root.toggleAttribute('data-gameday', on);
+    const jacketButton = buttons.get('jacket');
+    if (jacketButton) jacketButton.hidden = !on;
+    if (!on && !panelEl.hidden && !panels.find((p) => p.dataset.panel === 'jacket')?.hidden) {
+      closePanel();
+    }
+    refreshLabel('gameday');
+    dirty = true;
+  }
+  setGameDay(storedGameDay() ?? isGameDayToday());
+  refreshLabel('window');
+
+  // --- activation ------------------------------------------------------
+  /** What happens when an object is clicked, tapped, or chosen from the keyboard. */
+  function activate(id: string) {
+    switch (id) {
+      case 'gameday':
+        setGameDay(!gameDay);
+        try {
+          sessionStorage.setItem(GAME_DAY_KEY, gameDay ? 'on' : 'off');
+        } catch {
+          // The choice just won't outlast this page.
+        }
+        return;
+      case 'window':
+        if (reducedMotion.matches) swapCity();
+        else if (!blindStart) blindStart = performance.now();
+        dirty = true;
+        return;
+      case 'switch':
+        document.getElementById('theme-toggle')?.click();
+        return;
+      case 'chips':
+        if (!shuffleStart && !reducedMotion.matches) shuffleStart = performance.now();
+    }
+    openPanel(id);
+  }
+
+  canvas.addEventListener('click', (event) => {
+    if (zoomed) return closePanel();
+    trackPointer(event);
+    const id = pick();
+    if (id) activate(id);
+    else closePanel();
+  });
+
+  // Every object is also a real button, for keyboards, screen readers, and
+  // small screens where the objects are hard to hit.
+  for (const [id, button] of buttons) {
+    button.addEventListener('click', () => {
+      if (zoomed) closePanel();
+      returnFocus = button;
+      activate(id);
+      if (panelEl.hidden && !zoomed) returnFocus = null;
+    });
+    button.addEventListener('focus', () => {
+      if (zoomed || !button.matches(':focus-visible')) return;
+      const target = findGroup(id);
+      if (!target) return;
+      // Show the label beside the object, as hovering it would.
+      const center = new THREE.Box3().setFromObject(target).getCenter(new THREE.Vector3());
+      toStage(scene, center);
+      labelEl.style.left = `${center.x}px`;
+      labelEl.style.top = `${center.y}px`;
+      setHover(id);
+    });
+    button.addEventListener('blur', () => setHover(null));
+  }
+
+  // --- render loop -----------------------------------------------------
+  // Draws only when something changed. The dogs' breathing is the one
+  // constant motion, and it stops when the desk is off screen.
+  let onScreen = true;
+  new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting)).observe(stage);
+
+  renderer.setAnimationLoop((now) => {
+    if (!onScreen) return;
+    const still = reducedMotion.matches;
+    const follow = pointerInside && !zoomed && !still;
+    const goalX = follow ? pointer.x * 0.14 : 0;
+    const goalY = follow ? pointer.y * 0.07 : 0;
+    if (Math.abs(goalX - offset.x) + Math.abs(goalY - offset.y) > 0.0005) {
+      offset.x += (goalX - offset.x) * 0.06;
+      offset.y += (goalY - offset.y) * 0.06;
+      dirty = true;
+    }
+
+    const travel = camPos.distanceTo(goalPos) + camTarget.distanceTo(goalTarget);
+    if (travel > 0.0005) {
+      const ease = still ? 1 : 0.1;
+      camPos.lerp(goalPos, ease);
+      camTarget.lerp(goalTarget, ease);
+      dirty = true;
+    }
+
+    if (shuffleStart) {
+      stepShuffle(now);
+      dirty = true;
+    }
+    if (blindStart) {
+      stepBlind(now);
+      dirty = true;
+    }
+    if (!still && !zoomed) {
+      // Slow, sleeping breaths, slightly out of step with each other.
+      breathers.forEach((torso, i) => {
+        const breath = 1 + 0.035 * Math.sin(now / 1000 / (1.4 + i * 0.25) + i * 2);
+        torso.scale.set(1, breath, 1 + (breath - 1) / 2);
+      });
+      dirty = true;
+    }
+
+    if (!dirty) return;
+    dirty = false;
+    camera.position.set(camPos.x + offset.x, camPos.y + offset.y, camPos.z);
+    camera.lookAt(camTarget);
+    renderer.render(scene, camera);
+
+    if (zoomed) {
+      if (panelEl.dataset.mode === 'screen') placeScreenPanel();
+      if (!panelShown && camPos.distanceTo(goalPos) < 0.03) showPanel();
+    }
+  });
+
+  root.toggleAttribute('data-ready', true);
+}

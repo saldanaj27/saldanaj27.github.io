@@ -1,13 +1,45 @@
 ---
-// The desk scene for the homepage (design/DESK-PLAN.md). Greybox stage.
-// The section starts hidden and src/scripts/desk.ts reveals it once WebGL is
-// running, so without JavaScript or WebGL the plain homepage is what shows.
-// Panel copy is the draft from the plan and is not yet approved.
+// The desk scene for the homepage (design/DESK-PLAN.md).
+// Without JavaScript or WebGL the desk is removed and the plain homepage
+// below it is what shows. Panel copy is the draft from the plan and is not
+// yet approved. The work laptop must not link to the work pages until they
+// are reviewed.
+import spotify from '../data/spotify.json';
+
 interface Props {
   metrics: { value: string; label: string }[];
 }
 const { metrics } = Astro.props;
+
+// Fallback for the listening line: top artists from the scheduled fetch.
+// A live "now playing" replaces it when PUBLIC_SPOTIFY_ENDPOINT points at
+// the worker in worker/spotify.
+const artists = (spotify.artists ?? []).slice(0, 3) as { name: string }[];
+const spotifyEndpoint = import.meta.env.PUBLIC_SPOTIFY_ENDPOINT;
+
+// Keyboard and small-screen access to every object, in reading order.
+const objects = [
+  { id: 'monitor', label: 'Monitor' },
+  { id: 'work', label: 'Work laptop' },
+  { id: 'personal', label: 'Personal laptop' },
+  { id: 'controller', label: 'Controller' },
+  { id: 'chips', label: 'Poker chips' },
+  { id: 'coffee', label: 'Coffee and banana' },
+  { id: 'dogs', label: 'Rambi and Coco' },
+  { id: 'window', label: 'Window' },
+  { id: 'switch', label: 'Light switch' },
+  { id: 'gameday', label: 'Game day' },
+  { id: 'jacket', label: 'USC jacket' },
+];
 ---
+
+<noscript>
+  <style is:inline>
+    [data-desk] {
+      display: none;
+    }
+  </style>
+</noscript>
 
 <section
   class="desk"
@@ -16,117 +48,158 @@ const { metrics } = Astro.props;
   data-gameday-label="Game day"
   data-workday-label="Back to work"
   data-switch-label="Light switch"
-  hidden
+  data-window-label="Window"
+  data-close-label="Close"
+  data-back-label="Back to desk"
+  data-playing-label="Listening now"
+  data-recent-label="Last played"
+  data-spotify-endpoint={spotifyEndpoint}
 >
-  <canvas></canvas>
-  <p class="desk-hint">This is my desk. Click around.</p>
-  <div class="desk-label" hidden></div>
+  <div class="desk-stage">
+    <canvas aria-hidden="true"></canvas>
+    <p class="desk-hint">This is my desk. Click around.</p>
+    <div class="desk-label" aria-hidden="true" hidden></div>
 
-  <aside class="desk-panel" hidden>
-    <button type="button" class="desk-close">Close</button>
+    <div class="desk-panel" role="dialog" hidden>
+      <button type="button" class="desk-close">Close</button>
 
-    <div data-panel="work" data-label="Work laptop" hidden>
-      <p class="label">Work laptop</p>
-      <dl>
-        <dt>Rambi</dt>
-        <dd>
-          An agent harness I built that takes a ticket from plan to reviewed
-          pull request, with human approval along the way.
-        </dd>
-        <dt>Kubernetes RBAC operator</dt>
-        <dd>
-          I designed and built it so teams declare permissions in YAML.
-          Provisioning went from 2 hours to about 8 minutes.
-        </dd>
-        <dt>Authorization platform</dt>
-        <dd>
-          A team system that lets services make authorization decisions
-          locally. I built the shared Java client library and contributed to
-          the bundle pipeline.
-        </dd>
-      </dl>
+      <div data-panel="work" data-label="Work laptop" hidden>
+        <p class="label">Work laptop</p>
+        <div class="cards">
+          <article>
+            <h3>Rambi</h3>
+            <p>
+              An agent harness I built that takes a ticket from plan to
+              reviewed pull request, with human approval along the way.
+            </p>
+          </article>
+          <article>
+            <h3>Kubernetes RBAC operator</h3>
+            <p>
+              I designed and built it so teams declare permissions in YAML.
+              Provisioning went from 2 hours to about 8 minutes.
+            </p>
+          </article>
+          <article>
+            <h3>Authorization platform</h3>
+            <p>
+              A team system that lets services make authorization decisions
+              locally. I built the shared Java client library and contributed
+              to the bundle pipeline.
+            </p>
+          </article>
+        </div>
+      </div>
+
+      <div data-panel="monitor" data-label="Monitor" hidden>
+        <div class="split">
+          <div>
+            <p class="label">Monitor</p>
+            <p class="lead">
+              I build identity and authorization infrastructure, and the AI
+              agent tooling my team ships with.
+            </p>
+          </div>
+          <ul class="tiles">
+            {
+              metrics.map((m) => (
+                <li>
+                  <span class="value">{m.value}</span>
+                  <span class="label">{m.label}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+
+      <div data-panel="personal" data-label="Personal laptop" hidden>
+        <p class="label">Personal laptop</p>
+        <p class="lead">
+          I'm Peruvian-American, from Los Angeles, and moved to New York for
+          college. Outside work you'll find me playing Minesweeper or soccer,
+          or trying to run more consistently.
+        </p>
+        <p class="listening" data-listening hidden={artists.length === 0}>
+          <span class="label" data-listening-label>On repeat lately</span>
+          <span data-listening-text>{artists.map((a) => a.name).join(' · ')}</span>
+        </p>
+      </div>
+
+      <div data-panel="controller" data-label="Controller" hidden>
+        <p class="label">Controller</p>
+        <p>
+          In rotation: Apex Legends, EA Sports College Football 26,
+          Minesweeper, Sudoku, and the occasional Minecraft.
+        </p>
+      </div>
+
+      <div data-panel="chips" data-label="Poker chips" hidden>
+        <p class="label">Poker chips</p>
+        <p>What my hands do while my head is working on something.</p>
+      </div>
+
+      <div data-panel="coffee" data-label="Coffee and banana" hidden>
+        <p class="label">Coffee and banana</p>
+        <p>Breakfast. Every day.</p>
+      </div>
+
+      <div data-panel="jacket" data-label="USC jacket" hidden>
+        <p class="label">USC jacket</p>
+        <p>
+          I didn't go to USC. I grew up in LA cheering for them, which is
+          explanation enough.
+        </p>
+      </div>
+
+      <div data-panel="dogs" data-label="Rambi and Coco" hidden>
+        <p class="label">Rambi and Coco</p>
+        <p>
+          Rambi (cream) and Coco (brown), both past sixteen. Yes, I named an
+          agent harness after Rambi.
+        </p>
+      </div>
     </div>
+  </div>
 
-    <div data-panel="monitor" data-label="Monitor" hidden>
-      <p class="label">Monitor</p>
-      <p>
-        I build identity and authorization infrastructure, and the AI agent
-        tooling my team ships with.
-      </p>
-      <ul class="tiles">
-        {
-          metrics.map((m) => (
-            <li>
-              <span class="value">{m.value}</span>
-              <span class="label">{m.label}</span>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-
-    <div data-panel="personal" data-label="Personal laptop" hidden>
-      <p class="label">Personal laptop</p>
-      <p>
-        I'm Peruvian-American, from Los Angeles, and moved to New York for
-        college. Outside work you'll find me playing Minesweeper or soccer, or
-        trying to run more consistently.
-      </p>
-    </div>
-
-    <div data-panel="controller" data-label="Controller" hidden>
-      <p class="label">Controller</p>
-      <p>
-        In rotation: Apex Legends, EA Sports College Football 26, Minesweeper,
-        Sudoku, and the occasional Minecraft.
-      </p>
-    </div>
-
-    <div data-panel="chips" data-label="Poker chips" hidden>
-      <p class="label">Poker chips</p>
-      <p>What my hands do while my head is working on something.</p>
-    </div>
-
-    <div data-panel="coffee" data-label="Coffee and banana" hidden>
-      <p class="label">Coffee and banana</p>
-      <p>Breakfast. Every day.</p>
-    </div>
-
-    <div data-panel="jacket" data-label="USC jacket" hidden>
-      <p class="label">USC jacket</p>
-      <p>
-        I didn't go to USC. I grew up in LA cheering for them, which is
-        explanation enough.
-      </p>
-    </div>
-
-    <div data-panel="dogs" data-label="Rambi and Coco" hidden>
-      <p class="label">Rambi and Coco</p>
-      <p>
-        Rambi (cream) and Coco (brown), both past sixteen. Yes, I named an
-        agent harness after Rambi.
-      </p>
-    </div>
-  </aside>
+  <ul class="desk-objects" aria-label="Things on the desk">
+    {
+      objects.map((o) => (
+        <li>
+          <button type="button" data-object={o.id} hidden={o.id === 'jacket'}>
+            {o.label}
+          </button>
+        </li>
+      ))
+    }
+  </ul>
 </section>
 
 <script>
-  const stage = document.querySelector<HTMLElement>('[data-desk]');
+  const desk = document.querySelector<HTMLElement>('[data-desk]');
   // Loaded on demand so three.js never blocks the text and nav.
-  if (stage) import('../scripts/desk').then((m) => m.mount(stage));
+  if (desk) {
+    import('../scripts/desk/index').then(
+      (m) => m.mount(desk),
+      () => (desk.hidden = true),
+    );
+  }
 </script>
 
 <style>
   .desk {
     --desk-width: min(72rem, calc(100vw - 2.5rem));
-    position: relative;
     width: var(--desk-width);
     margin-inline: calc(50% - var(--desk-width) / 2);
-    aspect-ratio: 16 / 10;
-    max-height: 78vh;
   }
   .desk[hidden] {
     display: none;
+  }
+  .desk-stage {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    max-height: 78vh;
+    margin-inline: auto;
   }
   canvas {
     display: block;
@@ -147,10 +220,20 @@ const { metrics } = Astro.props;
     width: 100%;
     max-width: none;
     text-align: center;
-    color: var(--text-muted);
+    /* It sits on the room's wall, which is dark only when the lights are off. */
+    color: #3d3f39;
   }
+  :global(:root[data-theme='dark']) .desk-hint {
+    color: #b9bbb3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .desk-hint {
+      color: #b9bbb3;
+    }
+  }
+  .desk:not([data-ready]) .desk-hint,
   .desk[data-zoomed] .desk-hint {
-    display: none;
+    visibility: hidden;
   }
   .desk-label {
     transform: translate(0.9rem, 0.9rem);
@@ -161,6 +244,8 @@ const { metrics } = Astro.props;
     border-radius: 4px;
     white-space: nowrap;
   }
+
+  /* ---- panels ---- */
   .desk-panel {
     position: absolute;
     /* Docked over the floor, the one area with nothing clickable. */
@@ -175,8 +260,9 @@ const { metrics } = Astro.props;
     border-radius: 6px;
     font-size: 1.0625rem;
     line-height: 1.55;
+    container-type: inline-size;
   }
-  /* Zoomed into a screen: desk.ts sizes the panel to cover the display. */
+  /* Zoomed into a screen: desk/index.ts sizes the panel to cover the display. */
   .desk-panel[data-mode='screen'] {
     right: auto;
     bottom: auto;
@@ -184,11 +270,19 @@ const { metrics } = Astro.props;
     padding: clamp(1rem, 4%, 2.5rem);
     border: none;
     border-radius: 0;
-    font-size: var(--size-body);
+    font-size: 1.1875rem;
+  }
+  .desk-panel[data-mode='screen'] .lead {
+    font-size: 1.5rem;
+  }
+  /* Small screens: the display is too small to read, so the panel fills the stage. */
+  .desk-panel[data-mode='sheet'] {
+    inset: 0.5rem;
+    width: auto;
+    max-height: none;
   }
   .desk-panel p + p,
-  .desk-panel p + dl,
-  .desk-panel p + ul {
+  .desk-panel .label + * {
     margin-top: 0.75rem;
   }
   .desk-close {
@@ -200,16 +294,37 @@ const { metrics } = Astro.props;
     color: var(--text-muted);
     cursor: pointer;
     padding: 0.25rem;
-    margin: -0.25rem -0.5rem 0 0;
+    margin: -0.25rem -0.5rem 0.5rem 1rem;
   }
   .desk-close:hover {
     color: var(--accent);
   }
-  dt {
-    font-weight: 600;
+  .lead {
+    font-size: 1.25rem;
+    line-height: 1.5;
   }
-  dd + dt {
-    margin-top: 0.9rem;
+  .cards,
+  .split {
+    display: grid;
+    gap: 1.5rem;
+    clear: both;
+  }
+  .cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .split {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  .cards article {
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1rem 1.1rem 1.2rem;
+    font-size: 1rem;
+  }
+  .cards h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1.125rem;
   }
   .tiles {
     list-style: none;
@@ -222,10 +337,89 @@ const { metrics } = Astro.props;
     margin: 0;
     display: flex;
     flex-direction: column;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 0.9rem 1rem;
   }
   .tiles .value {
     font-family: var(--font-mono);
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     color: var(--accent);
+  }
+  .listening {
+    margin-top: 1.5rem !important;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .listening[hidden] {
+    display: none;
+  }
+  .listening .label::after {
+    content: ' ♫';
+  }
+  @container (max-width: 44rem) {
+    .cards,
+    .split {
+      grid-template-columns: 1fr;
+    }
+    .lead {
+      font-size: 1.125rem;
+    }
+  }
+
+  /* ---- object buttons ----
+     Hidden from sight on large screens but still focusable: focusing one
+     lights up its object in the scene. On small screens they are shown,
+     because the objects themselves are too small to tap reliably. */
+  .desk-objects {
+    list-style: none;
+    padding: 0;
+    max-width: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .desk-objects li {
+    margin: 0;
+  }
+  .desk-objects button {
+    font-family: var(--font-mono);
+    font-size: var(--size-label);
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 0.35rem 0.75rem;
+    cursor: pointer;
+  }
+  .desk-objects button[aria-pressed='true'] {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  @media (max-width: 640px) {
+    .desk-stage {
+      aspect-ratio: 1 / 1;
+    }
+    .desk-objects {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+    .desk-objects li:has(button[hidden]) {
+      display: none;
+    }
   }
 </style>

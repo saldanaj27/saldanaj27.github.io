@@ -1,8 +1,12 @@
 # Desk homepage: handoff plan
 
 The homepage becomes a 3D replica of Javier's desk. Objects are clickable and
-lead to the existing pages. Status: greybox built on `desk-3d` (tasks 1 and
-most of 2), waiting on Javier's review.
+lead to the existing pages. Status: tasks 1 to 7 are built on `desk-3d`.
+What is left is under "Blocked on Javier", then his review and the merge.
+
+Code: `src/components/Desk.astro` (markup, panel copy, styles),
+`src/scripts/desk/scene.ts` (models), `src/scripts/desk/index.ts` (camera,
+input, animations), `src/data/gamedays.ts`, `worker/spotify/`.
 
 ## Decisions
 
@@ -67,7 +71,9 @@ pen cup, gum, mouse pad). Draw our own screen content.
 - On USC football game days it turns on automatically. Keep the game dates in a
   data file and compare against today in `America/Los_Angeles`.
 - A visitor's own button choice wins over the automatic setting.
-- Build after the main scene works.
+- Built. Dates live in `src/data/gamedays.ts`. Only one confirmed date is in
+  there (2027-09-04, UNLV); add the rest when the schedule is announced.
+- The visitor's choice is kept in `sessionStorage`, so it lasts one visit.
 - Dog jerseys: cardinal mesh, gold stitching, gold "TROJANS" arched over "80"
   on the back. Same on both dogs.
 - Jacket: cardinal pullover windbreaker, gold piping along the collar,
@@ -82,31 +88,42 @@ pen cup, gum, mouse pad). Draw our own screen content.
   hold the secrets. Never put them in the browser. Javier approved a
   Cloudflare Worker.
 - `scripts/spotify-auth.mjs` already requests the scopes needed.
+- The worker is written (`worker/spotify/`, setup steps in its
+  `wrangler.toml`) but not deployed. The site reads its URL from
+  `PUBLIC_SPOTIFY_ENDPOINT` at build time. Without it the laptop falls back
+  to the top artists in `src/data/spotify.json`, then to nothing.
 - The existing refresh is not working: `SPOTIFY_REFRESH_TOKEN` is not set and
   GitHub disabled the scheduled workflow for inactivity.
 
 ## Tasks
 
-1. **Greybox.** three.js scene with plain boxes in the right places, fixed
-   camera with slight pointer movement, hover highlight, click opens a panel.
-   Stop here for review.
-2. **Camera and panels.** Zoom to the clicked object. Escape and a back button
-   return to the desk.
-3. **Models.** Low-poly style, one palette from `src/styles/global.css`. Dogs
-   breathe slowly. Check the license of any downloaded model and credit it.
-4. **Content.** Wire in the copy below.
-5. **Fallbacks.** Without WebGL or JavaScript, show the current homepage. On
-   phones, try a simplified view, or a still image with a list of links.
-6. **Accessibility.** Every object is also a keyboard-reachable button with a
-   label. Respect `prefers-reduced-motion`. Light and dark themes both work.
-7. **Performance.** Text and nav render first, 3D loads after. Aim for under
-   2 MB of 3D assets.
-8. **Review and ship.** Test desktop and phone, then Javier approves the merge.
+1. **Greybox.** Done.
+2. **Camera and panels.** Done. Screens zoom in and show their panel on the
+   display. Escape, the back button, or a click outside returns.
+3. **Models.** Done, all built from three.js primitives in `scene.ts`, so
+   there is nothing downloaded to license or credit. The dogs breathe. Screen
+   drawings and the hover glow use the tokens in `src/styles/global.css`.
+4. **Content.** The draft copy below is wired in. Not yet approved.
+5. **Fallbacks.** Done. Without WebGL or JavaScript the desk is removed and
+   the plain homepage shows. On phones the scene is square, screen panels
+   fill the stage, and every object is also a button under the scene.
+6. **Accessibility.** Done. Every object is a labeled button (hidden from
+   sight on large screens, focusing one highlights its object).
+   `prefers-reduced-motion` stops the camera drift, breathing, shuffle and
+   blind. In the dark theme the room lights go off and night falls outside.
+7. **Performance.** Text and nav render first and three.js loads on demand
+   (about 560 KB of script, 143 KB gzipped, no 3D asset files). Rendering stops when nothing
+   moves or the desk is off screen.
+8. **Review and ship.** Checked in headless Chrome at desktop and phone
+   sizes. Still to do: a real phone, then Javier approves the merge.
 
 ## Blocked on Javier
 
 - A Cloudflare account and the Spotify refresh token.
 - Rambi screenshots (see rules).
+- Photos of Rambi and Coco for the dogs' panel. It shows the note only.
+- Approval of the draft copy below.
+- USC game dates for `src/data/gamedays.ts`.
 - Work page rewrite. Those pages are unlinked and `noindex` until reviewed, so
   the work laptop must not link to them on the live site before then.
 

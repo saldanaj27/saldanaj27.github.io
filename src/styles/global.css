@@ -22,7 +22,7 @@
 
 :root {
   --font-prose: 'Source Serif 4', Charter, 'Iowan Old Style', Georgia, serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: 'JetBrains Mono Variable',ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --size-body: 1.1875rem;
   --size-small: 0.9375rem;

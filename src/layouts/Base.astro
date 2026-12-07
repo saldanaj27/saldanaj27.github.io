@@ -1,4 +1,5 @@
 ---
+import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
 import spotify from '../data/spotify.json';
 
@@ -14,15 +15,12 @@ const { title, description, noindex = false } = Astro.props;
 const nav = [
   { href: '/projects/', label: 'Projects' },
   { href: '/about/', label: 'About' },
+  { href: '/Javier_Saldana_Resume.pdf', label: 'Resume' },
 ];
 // Populated by scripts/fetch-spotify.mjs on a schedule. Empty until the
 // workflow has credentials, in which case the strip is simply not rendered.
 const artists = (spotify.artists ?? []).slice(0, 3);
 const path = Astro.url.pathname;
-const lastUpdated = new Date().toLocaleDateString('en-US', {
-  year: 'numeric',
-  month: 'long',
-});
 ---
 
 <!doctype html>
@@ -77,9 +75,7 @@ const lastUpdated = new Date().toLocaleDateString('en-US', {
             ))
           }
         </nav>
-        <button id="theme-toggle" type="button" aria-label="Toggle color theme">
-          ◐
-        </button>
+        <button id="theme-toggle" type="button">◐ Theme</button>
       </div>
     </header>
 
@@ -110,24 +106,36 @@ const lastUpdated = new Date().toLocaleDateString('en-US', {
             </span>
           )
         }
-        <span class="meta">Last updated {lastUpdated}</span>
       </div>
     </footer>
 
     <script is:inline>
-      document.getElementById('theme-toggle').addEventListener('click', () => {
+      (() => {
         const root = document.documentElement;
-        const current =
-          root.dataset.theme ||
-          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        const next = current === 'dark' ? 'light' : 'dark';
-        root.dataset.theme = next;
-        try {
-          localStorage.setItem('theme', next);
-        } catch (e) {
-          /* preference just won't persist */
-        }
-      });
+        const button = document.getElementById('theme-toggle');
+        const system = matchMedia('(prefers-color-scheme: dark)');
+        const other = () =>
+          (root.dataset.theme || (system.matches ? 'dark' : 'light')) === 'dark'
+            ? 'light'
+            : 'dark';
+        // The label names the theme a click switches to.
+        const render = () => {
+          button.textContent = other() === 'dark' ? '◐ Dark' : '◐ Light';
+          button.setAttribute('aria-label', `Switch to ${other()} theme`);
+        };
+        button.addEventListener('click', () => {
+          const next = other();
+          root.dataset.theme = next;
+          try {
+            localStorage.setItem('theme', next);
+          } catch (e) {
+            /* preference just won't persist */
+          }
+          render();
+        });
+        system.addEventListener('change', render);
+        render();
+      })();
     </script>
 
     <style>
@@ -190,7 +198,7 @@ const lastUpdated = new Date().toLocaleDateString('en-US', {
       }
       #theme-toggle {
         font-family: var(--font-mono);
-        font-size: 1rem;
+        font-size: var(--size-small);
         line-height: 1;
         background: none;
         border: none;

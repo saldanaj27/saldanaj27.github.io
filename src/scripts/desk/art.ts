@@ -782,3 +782,51 @@ export function paintKeyboard(ctx: Ctx, well: string, key: string, ink: string) 
     y += h;
   }
 }
+
+/**
+ * Fur: short strands of lighter and darker coat over a base. `patch` darkens
+ * the last part of the length (u near 1), for grizzled shoulders and head.
+ */
+export function paintFur(
+  ctx: Ctx,
+  w: number,
+  h: number,
+  coat: { base: string; light: string; dark: string; patch?: string },
+  seed: number,
+) {
+  const rand = seeded(seed);
+  px(ctx, coat.base, 0, 0, w, h);
+  if (coat.patch) {
+    for (let x = Math.floor(w * 0.78); x < w; x++) {
+      for (let y = 0; y < h; y++) if (rand() < (x - w * 0.78) / (w * 0.22)) px(ctx, coat.patch, x, y);
+    }
+  }
+  for (let i = 0; i < (w * h) / 6; i++) {
+    const x = Math.floor(rand() * w);
+    const y = Math.floor(rand() * h);
+    // Strands lie along the body (u), not round it.
+    const len = 2 + Math.floor(rand() * 3);
+    px(ctx, rand() > 0.45 ? coat.light : coat.dark, x, y, len, 1);
+  }
+}
+
+/** Game day jersey for a dog's body: cardinal mesh, gold hems, "80" on both sides. */
+export function paintDogJersey(ctx: Ctx, w: number, h: number) {
+  px(ctx, '#990000', 0, 0, w, h);
+  for (let y = 0; y < h; y += 2) for (let x = (y / 2) % 2; x < w; x += 2) px(ctx, '#7a0000', x, y);
+  px(ctx, '#ffcc00', 0, 0, 2, h);
+  px(ctx, '#ffcc00', w - 2, 0, 2, h);
+  // Numbers read across the back, so they run around the body (along v).
+  for (const v of [0.25, 0.75]) {
+    const cx = Math.round(w / 2) - 3;
+    const cy = Math.round(h * v) - 4;
+    for (const [i, ch] of [...'80'].entries()) {
+      const bits = GLYPHS[ch].replace(/ /g, '');
+      for (let b = 0; b < 15; b++) {
+        if (bits[b] !== '#') continue;
+        // Turned a quarter: glyph rows run along x, columns along y.
+        px(ctx, '#ffcc00', cx + (4 - Math.floor(b / 3)) * 1, cy + i * 4 + (b % 3), 1, 1);
+      }
+    }
+  }
+}

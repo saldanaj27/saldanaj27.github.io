@@ -291,6 +291,19 @@ and the frame drawn at low resolution, scaled up with hard pixels. The
 comparison, with the voxel sample kept for later, is in
 `design/style-samples/`.
 
+Style A, first pass (2026-12-07): the frame is drawn at a third of the page's
+resolution (`PIXEL_SIZE` in index.ts). Pixel textures (painters at the end of
+art.ts) on the mug (stripe, crack, drips, puddle), banana, desk top, the
+laptops' keyboards (real row layout, 3x5 legends) and the dogs. Laptops have
+black bezels and darker trays. Dogs rebuilt from the bed photo
+(`public/photos/family-5.jpg`): each body is one tapered tube along a curve,
+Coco in a C along the front with a red collar, Rambi inside it, heads
+together. Game day jersey is a sleeve over the middle of each body with
+"80" on both sides; "TROJANS" was dropped for now. Still to convert:
+jacket, cities, controller, chips, pen cup, keyboard, mouse, window.
+Better dogs would come from a model made offline (see the reply to Javier
+on 2026-12-07: Blockbench, low poly with pixel textures, exported as .glb).
+
 Wanted details:
 - Coffee mug: cracks, and coffee spilled or dripping.
 - Laptops: more color and contrast between screen bezel, lid and body.

@@ -9,13 +9,14 @@ import {
   KEYBOARD_UNITS,
   paintCity,
   paintCoffeeTop,
+  paintDogJersey,
+  paintFur,
   paintGrain,
   paintKeyboard,
   paintMugWall,
   paintPeel,
   paintSpill,
   paintJacket,
-  paintJersey,
   paintMonitor,
   paintPersonal,
   paintWork,
@@ -179,111 +180,146 @@ function laptop(parent: THREE.Object3D, width: number, depth: number, colors: La
 }
 
 // --- dogs ----------------------------------------------------------------
+// After the photo of Rambi and Coco asleep in their bed: Coco curled in a C
+// along the front of the bed, Rambi smaller and inside the curl, their
+// heads together in the middle. Each body is one tube that swells and
+// tapers along a curve, covered in a pixel fur texture.
 
-let jerseyMaterial: THREE.MeshLambertMaterial | undefined;
+type Coat = { base: string; light: string; dark: string; patch?: string };
 
-/** One shared jersey fabric: cardinal mesh with the lettering on the back. */
-function jerseyFabric() {
-  if (!jerseyMaterial) {
-    const { ctx, texture } = canvasTexture(512, 256);
-    paintJersey(ctx, 512, 256);
-    jerseyMaterial = new THREE.MeshLambertMaterial({ map: texture, side: THREE.DoubleSide });
+/** Part of a curve, from `from` to `to`, as a curve of its own. */
+class Span extends THREE.Curve<THREE.Vector3> {
+  constructor(
+    private curve: THREE.Curve<THREE.Vector3>,
+    private from: number,
+    private to: number,
+  ) {
+    super();
   }
-  return jerseyMaterial;
+  getPoint(t: number, out = new THREE.Vector3()) {
+    return out.copy(this.curve.getPointAt(this.from + t * (this.to - this.from)));
+  }
 }
 
 /**
- * A shaggy dog curled up asleep, head toward +x. Returns the part that rises
- * and falls with its breathing, and a way to dress it for game day.
+ * A body along `curve`, `radius(u)` thick at each point, a little flatter
+ * than it is wide. `from` and `to` take a slice of it (for the jersey).
  */
-function dog(parent: THREE.Object3D, pos: V3, rotY: number, size: number, coat: number, earColor: number, seed: number) {
-  const rand = seeded(seed);
-  const g = group(parent, pos, rotY);
-  g.scale.setScalar(size);
-  // Half-length, half-height and half-width of the torso.
-  const L = 0.17;
-  const H = 0.085;
-  const W = 0.105;
-  /** A clump of fur: a small ball in a slightly varied shade of the coat. */
-  const tuft = (target: THREE.Object3D, at: V3, radius: number, color = coat) => {
-    const m = blob(target, [radius, radius * 0.8, radius], at, color);
-    m.material.color.offsetHSL(0, 0, (rand() - 0.5) * 0.07);
-    m.rotation.set(rand() * 3, rand() * 3, 0);
-    return m;
-  };
+function bodyTube(curve: THREE.Curve<THREE.Vector3>, radius: (u: number) => number, from = 0, to = 1, grow = 1) {
+  const segments = 18;
+  const sides = 8;
+  const geometry = new THREE.TubeGeometry(new Span(curve, from, to), segments, 1, sides, false);
+  const position = geometry.attributes.position;
+  const center = new THREE.Vector3();
+  const p = new THREE.Vector3();
+  for (let i = 0; i <= segments; i++) {
+    const u = from + (i / segments) * (to - from);
+    curve.getPointAt(u, center);
+    for (let j = 0; j <= sides; j++) {
+      const k = i * (sides + 1) + j;
+      p.fromBufferAttribute(position, k).sub(center).multiplyScalar(radius(u) * grow);
+      p.y *= 0.8;
+      p.add(center);
+      position.setXYZ(k, p.x, p.y, p.z);
+    }
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
+const jerseyTexture = () => pixelTexture(64, 32, (ctx) => paintDogJersey(ctx, 64, 32));
+let sharedJersey: THREE.Texture | undefined;
+
+/**
+ * One sleeping dog. `path` runs from the rump to the neck. Returns the part
+ * that breathes and a way to dress it for game day.
+ */
+function curledDog(
+  parent: THREE.Object3D,
+  path: V3[],
+  thickness: number,
+  coat: Coat,
+  head: { color: number; muzzle: number; ear: number; paw: number },
+  seed: number,
+  collar?: number,
+) {
+  const curve = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(...p)));
+  const radius = (u: number) => thickness * (0.82 + 0.28 * Math.sin(Math.PI * Math.min(1, u * 1.15)) - (u > 0.86 ? (u - 0.86) * 2.2 : 0));
+  const fur = pixelTexture(64, 16, (ctx) => paintFur(ctx, 64, 16, coat, seed));
+  fur.repeat.set(6, 2);
   const torso = new THREE.Group();
-  g.add(torso);
-  mesh(torso, new THREE.SphereGeometry(1, 10, 7).rotateZ(Math.PI / 2), coat, [0, H, 0]).scale.set(L, H, W);
-  blob(torso, [0.085, 0.07, 0.07], [-L * 0.55, H * 0.8, W * 0.45], coat);
+  parent.add(torso);
+  textured(torso, bodyTube(curve, radius), fur, [0, 0, 0]);
 
-  // Shaggy coat. The clumps under the jersey are hidden while it is worn.
-  const jerseyFrom = -0.37;
-  const fur = new THREE.Group();
-  const coveredFur = new THREE.Group();
-  torso.add(fur, coveredFur);
-  for (let i = 0; i < 26; i++) {
-    const along = rand() * 1.8 - 0.9;
-    const around = (rand() - 0.5) * Math.PI * 1.15;
-    const girth = Math.sqrt(1 - along * along * 0.8);
-    const at: V3 = [along * L, H + Math.cos(around) * H * girth, Math.sin(around) * W * girth];
-    tuft(along > jerseyFrom && along < 0.9 ? coveredFur : fur, at, 0.02 + rand() * 0.012);
+  // Rounded rump and a tail tucked along it.
+  const rump = curve.getPointAt(0);
+  const rumpFur = pixelTexture(16, 16, (ctx) => paintFur(ctx, 16, 16, coat, seed + 1));
+  textured(torso, new THREE.IcosahedronGeometry(radius(0) * 1.02, 1), rumpFur, [rump.x, rump.y, rump.z]).scale.y = 0.8;
+  const tailAt = curve.getPointAt(0.08);
+  const tail = textured(torso, new THREE.IcosahedronGeometry(1, 0), rumpFur, [tailAt.x + 0.02, tailAt.y + thickness * 0.5, tailAt.z + 0.03]);
+  tail.scale.set(thickness * 0.9, thickness * 0.35, thickness * 0.4);
+  tail.rotation.y = 0.8;
+
+  // Front paws, tucked by the head.
+  const neck = curve.getPointAt(1);
+  const tangent = curve.getTangentAt(1);
+  const side = new THREE.Vector3(-tangent.z, 0, tangent.x);
+  for (const s of [-0.5, 0.5]) {
+    const paw = blob(torso, [thickness * 0.5, thickness * 0.28, thickness * 0.3], [0, 0, 0], head.paw);
+    paw.position.copy(neck).addScaledVector(tangent, thickness * 0.4).addScaledVector(side, s * thickness);
+    paw.position.y = thickness * 0.25;
   }
 
-  // Jersey: a shell that follows the torso from the shoulders to mid-back,
-  // gold hems at both ends, and short sleeves over the front legs.
-  const jersey = new THREE.Group();
-  const shell = (radius: number, from: number, length: number, material: THREE.Material) => {
-    const m = new THREE.Mesh(
-      new THREE.SphereGeometry(radius, 16, 5, 0, Math.PI * 2, Math.PI * from, Math.PI * length).rotateZ(Math.PI / 2),
-      material,
-    );
-    m.position.set(0, H, 0);
-    m.scale.set(L, H, W);
-    m.castShadow = true;
-    jersey.add(m);
-  };
-  const gold = new THREE.MeshLambertMaterial({ color: GOLD, side: THREE.DoubleSide });
-  shell(1.1, 0.38, 0.46, jerseyFabric());
-  shell(1.12, 0.36, 0.035, gold);
-  shell(1.12, 0.825, 0.035, gold);
-  for (const side of [-1, 1]) {
-    cyl(jersey, 0.033, 0.06, [L * 0.72, 0.035, side * 0.06], CARDINAL, 8).rotation.z = Math.PI / 2;
-    cyl(jersey, 0.035, 0.012, [L * 0.72 + 0.034, 0.035, side * 0.06], GOLD, 8).rotation.z = Math.PI / 2;
+  // Head: skull, muzzle, nose, closed eyes, floppy ears.
+  const h = new THREE.Group();
+  h.position.copy(neck).addScaledVector(tangent, thickness * 0.55);
+  h.position.y = thickness * 0.75;
+  h.rotation.y = Math.atan2(-tangent.z, tangent.x);
+  h.rotation.z = -0.25;
+  torso.add(h);
+  const s = thickness / 0.08;
+  blob(h, [0.072 * s, 0.062 * s, 0.066 * s], [0, 0, 0], head.color, 1);
+  blob(h, [0.05 * s, 0.034 * s, 0.04 * s], [0.07 * s, -0.022 * s, 0], head.muzzle);
+  blob(h, [0.014 * s, 0.012 * s, 0.016 * s], [0.118 * s, -0.016 * s, 0], 0x241d1b);
+  for (const e of [-1, 1]) {
+    box(h, [0.005 * s, 0.004 * s, 0.018 * s], [0.048 * s, 0.014 * s, e * 0.032 * s], 0x241d1b).rotation.y = e * 0.5;
+    const ear = blob(h, [0.03 * s, 0.058 * s, 0.018 * s], [-0.012 * s, -0.022 * s, e * 0.066 * s], head.ear);
+    ear.rotation.x = e * 0.4;
   }
+  // A few shaggy tufts on top.
+  const rand = seeded(seed);
+  for (let i = 0; i < 5; i++) {
+    blob(h, [0.02 * s, 0.016 * s, 0.02 * s], [(-0.03 + rand() * 0.05) * s, 0.05 * s, (rand() - 0.5) * 0.07 * s], head.color).rotation.set(rand() * 3, rand() * 3, 0);
+  }
+
+  if (collar) {
+    const ring = mesh(torso, new THREE.TorusGeometry(radius(0.93) * 1.02, thickness * 0.09, 4, 10), collar, [0, 0, 0]);
+    ring.position.copy(curve.getPointAt(0.93));
+    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), curve.getTangentAt(0.93));
+    ring.scale.y = 0.8;
+  }
+
+  // Game day jersey: a slightly larger sleeve over the middle of the body.
+  sharedJersey ??= jerseyTexture();
+  const jersey = textured(torso, bodyTube(curve, radius, 0.3, 0.86, 1.08), sharedJersey, [0, 0, 0], { side: THREE.DoubleSide });
   jersey.visible = false;
-  torso.add(jersey);
 
-  // Legs tucked in, tail curled round.
-  for (const side of [-1, 1]) {
-    cyl(g, 0.024, 0.13, [L * 0.95, 0.026, side * 0.06], coat, 6).rotation.z = Math.PI / 2;
-    blob(g, [0.032, 0.022, 0.03], [L * 0.95 + 0.07, 0.022, side * 0.06], coat);
+  return { torso, dress: (on: boolean) => (jersey.visible = on) };
+}
+
+/** Round, deep, shaggy bed. */
+function dogBed(parent: THREE.Object3D) {
+  const shag = pixelTexture(32, 32, (ctx) => paintFur(ctx, 32, 32, { base: '#cdb092', light: '#e2c9ad', dark: '#b39579' }, 3));
+  shag.repeat.set(4, 2);
+  textured(parent, new THREE.CylinderGeometry(0.37, 0.38, 0.05, 14), shag, [0, 0.025, 0]);
+  textured(parent, new THREE.TorusGeometry(0.33, 0.06, 6, 16).rotateX(Math.PI / 2), shag, [0, 0.06, 0]);
+  const rand = seeded(4);
+  for (let i = 0; i < 16; i++) {
+    const angle = (i / 16) * Math.PI * 2;
+    const puff = textured(parent, new THREE.IcosahedronGeometry(1, 1), shag, [Math.cos(angle) * 0.35, 0.075 + rand() * 0.01, Math.sin(angle) * 0.35]);
+    puff.scale.set(0.085, 0.045 + rand() * 0.012, 0.075);
+    puff.rotation.y = -angle;
   }
-  blob(g, [0.05, 0.022, 0.03], [-L * 0.1, 0.022, W + 0.02], coat);
-  [[-L - 0.02, 0.055, 0.03], [-L - 0.02, 0.04, 0.075], [-L + 0.02, 0.035, 0.11]].forEach((at, i) =>
-    tuft(g, at as V3, 0.03 - i * 0.004),
-  );
-
-  // Head resting on the front paws: muzzle, nose, closed eyes, floppy ears.
-  const head = new THREE.Group();
-  head.position.set(L * 0.98, H * 1.0, 0.02);
-  head.rotation.set(0, -0.2, -0.22);
-  blob(head, [0.078, 0.068, 0.072], [0, 0, 0], coat, 1);
-  blob(head, [0.056, 0.038, 0.044], [0.075, -0.022, 0], coat);
-  blob(head, [0.015, 0.013, 0.017], [0.128, -0.014, 0], 0x241d1b);
-  for (const side of [-1, 1]) {
-    box(head, [0.005, 0.005, 0.02], [0.052, 0.012, side * 0.036], 0x241d1b).rotation.y = side * 0.5;
-    const ear = blob(head, [0.034, 0.062, 0.02], [-0.012, -0.02, side * 0.072], earColor);
-    ear.rotation.x = side * 0.45;
-  }
-  for (let i = 0; i < 5; i++) tuft(head, [-0.03 + rand() * 0.05, 0.05 + rand() * 0.012, (rand() - 0.5) * 0.08], 0.022);
-  g.add(head);
-
-  const dress = (on: boolean) => {
-    jersey.visible = on;
-    coveredFur.visible = !on;
-  };
-  return { torso, dress };
 }
 
 // --- jacket --------------------------------------------------------------
@@ -499,19 +535,31 @@ export function buildRoom(scene: THREE.Scene) {
   hitArea(chipGroup, [0.13, 0.07, 0.08], [0, 0.035, 0]);
 
   // Round shaggy bed beside the desk, with the two dogs curled into each
-  // other. Coco is larger, reddish brown with gray ears. Rambi is smaller
-  // and cream.
+  // other as in the photo: Coco larger, golden with grizzled gray-brown
+  // ears and a red collar, her back to the room; Rambi smaller, cream,
+  // inside her curl. Coordinates are on the bed, +z toward the room.
   const dogs = group(scene, [-1.08, 0, 0.02], 0.25, 'dogs');
-  cyl(dogs, 0.37, 0.07, [0, 0.035, 0], 0xcdb394, 14);
-  mesh(dogs, new THREE.TorusGeometry(0.33, 0.08, 6, 14).rotateX(Math.PI / 2), 0xc2a583, [0, 0.08, 0]);
-  // Puffy cushion segments round the rim.
-  for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2;
-    blob(dogs, [0.11, 0.07, 0.1], [Math.cos(angle) * 0.33, 0.09, Math.sin(angle) * 0.33], i % 2 ? 0xc9ad8b : 0xbfa27f, 1).rotation.y = -angle;
-  }
-  // Both lie with their backs to the room, so the jerseys can be read.
-  const coco = dog(dogs, [-0.11, 0.07, 0.04], 1.2, 1.08, 0x9a5a36, 0x7d7873, 11);
-  const rambi = dog(dogs, [0.12, 0.07, 0.08], 1.55, 0.84, 0xead9b8, 0xd6c29c, 23);
+  dogBed(dogs);
+  const bed = new THREE.Group();
+  bed.position.y = 0.045;
+  dogs.add(bed);
+  const coco = curledDog(
+    bed,
+    [[0.14, 0.07, 0.13], [0.0, 0.075, 0.18], [-0.15, 0.075, 0.11], [-0.2, 0.075, -0.03], [-0.11, 0.07, -0.12]],
+    0.1,
+    { base: '#b98a4f', light: '#c99b60', dark: '#a57944' },
+    { color: 0xa5804f, muzzle: 0xc8a06a, ear: 0x6f5d4b, paw: 0xc79660 },
+    11,
+    0xc0282d,
+  );
+  const rambi = curledDog(
+    bed,
+    [[0.05, 0.08, 0.03], [0.17, 0.08, 0.0], [0.17, 0.08, -0.12], [0.06, 0.075, -0.18]],
+    0.075,
+    { base: '#e4c992', light: '#eed6a6', dark: '#d4b57f' },
+    { color: 0xe6cc98, muzzle: 0xeedcb4, ear: 0xd7b47a, paw: 0xe9d3a6 },
+    23,
+  );
 
   // Light switch, low on the wall to the right of the desk. It is wired to
   // the site's light and dark themes.

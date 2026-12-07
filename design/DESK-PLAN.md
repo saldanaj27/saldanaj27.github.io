@@ -29,7 +29,7 @@ cities, jersey, jacket), `index.ts` (camera, input, animations), `apps.ts`
   data, with no ticket text, repo names or coworkers, and Javier must confirm
   they are allowed to be posted.
 - Copy: first person, no em-dashes, honest about scope. No mention of patents.
-- Content is hand-written. Never generate it from the career directory.
+- Content is hand-written. On 2026-12-07 Javier asked for the desk's copy to be drafted from his career directory (see "Next sessions", stream B). That is a one-time, by-hand pull that still goes through the scrub rules. No automatic sync.
 - No USC logos. Jacket and dog jerseys use plain cardinal and gold.
 
 ## Objects
@@ -197,3 +197,101 @@ agent harness after Rambi.
 - Open: better models for the dogs, the bed and the jacket, and the two city
   pictures. Likely real 3D models (.glb) and illustrated images in place of
   the shapes and drawings made in code.
+
+## Next sessions (handoff, 2026-12-07)
+
+State: everything above is built and committed on `desk-3d` through
+`36adf79`. The branch has never been pushed (the push was blocked in the
+session that built it; Javier runs `git push -u origin desk-3d` himself).
+Nothing is merged to `main`. Javier wants the rest done in later sessions,
+by several agents. The streams below touch different files so they can run
+in parallel; each should work in its own worktree and commit small.
+
+How to test: `npm run build` (includes the scrub check), `npx tsc --noEmit
+-p .`, then `npx astro preview` and look at it in a browser at desktop and
+phone widths, in both themes, with game day on and off.
+
+### A. Screens: layout (Desk.astro, apps.ts, index.ts, art.ts painters)
+
+1. Move "Back to desk" out of the screens. One clear button at the top
+   right of the page itself, the same for all three screens. Keep Escape.
+2. Monitor: the about window becomes the right half of the screen, fixed
+   (not draggable, no traffic-light behavior), and holds the full "about me".
+   Smaller type, laid out so it mostly fits without scrolling. Smaller
+   desktop icons so the page gets more room.
+3. Monitor: nothing on it should leave the desk. Projects and About open
+   inside the screen (as windows or views), not as separate pages. That
+   means redesigning the content of `/about/` and `/projects/` for the
+   screen. Resume PDF, LinkedIn, GitHub and Email may still open outside.
+   Keep the standalone pages for the no-WebGL fallback and for search.
+4. Personal laptop: keep the draggable windows and dock (Javier likes
+   them). Redesign `me.txt` to be more fun and more designed.
+5. Work laptop: keep the IDE. Javier offered real screenshots of his
+   IntelliJ dark layout for reference; ask for them (no real code or repo
+   names in them). Decide with him whether `authorization-platform` stays
+   as a folder, since it is the umbrella for the other work.
+6. Update the small screen drawings in `art.ts` to match whatever changes.
+
+### B. Screens: copy (Desk.astro text only)
+
+Javier asked for the copy to be filled out from his career directory
+(`~/Documents/career/`), including his interview question bank there, which
+he says is how he actually talks. Use it for voice and for facts. Targets:
+`about.txt` on the monitor, `me.txt` on the personal laptop, and the three
+READMEs in the IDE. Audience: recruiters, and anyone curious about him. It
+can be more playful than the rest of the site.
+
+Limits that still apply, all of them:
+- The career notes are internal. Everything goes through the scrub rules
+  (`scripts/scrub-check.sh`, and the plan it came from). No internal
+  service, vendor or colleague names. No UID generation service. No patent.
+- First person, no em-dashes, honest about what was his and what was the
+  team's, trade-offs stated.
+- Write it by hand, once. Do not build anything that reads the directory.
+- Show Javier the draft before it counts as approved. The employer policy
+  review is still open (see "Blocked on Javier").
+
+### C. Art direction and models (scene.ts, art.ts)
+
+Javier does not want realism. He wants it to look like a game, "very
+noticeably pixelated", with more detail on every object. Our reading: low
+poly shapes with small, hand-drawn pixel textures shown unsmoothed
+(`NearestFilter`), in the spirit of early 3D console games, or full voxel
+models. Confirm which with him using one object done both ways before
+converting the room.
+
+Wanted details:
+- Coffee mug: cracks, and coffee spilled or dripping.
+- Laptops: more color and contrast between screen bezel, lid and body.
+- Laptop keyboards: laid out like a real MacBook keyboard. Key rows of
+  different widths (tab, caps, shift, return, the space bar and modifier
+  row, arrow cluster), with legends drawn on a texture. Function row,
+  trackpad. No Apple logo.
+- Dogs, bed and jacket: Javier is still not happy with these. Rebuild them
+  in the chosen style rather than chasing realism. He has offered to supply
+  material (photos, or models) if told what is needed.
+- City pictures: redo as pixel art in the same style. Window design is
+  undecided; he said it can wait.
+
+Ideas for the room, offered to Javier, none approved yet:
+- Shelf above the desk: books, a plant, a soccer ball, a small Peru flag or
+  alpaca figure.
+- Framed things on the wall: an LA to New York map with a dotted line, a
+  running race bib, a pinned photo strip that opens the Photos window.
+- Rug under the desk and a desk lamp that the light switch also turns on.
+- Sticky notes on the monitor edge that link to projects.
+- Small life: steam off the coffee, a dog's ear twitching, the city
+  window's lights changing with the visitor's time of day.
+- Soccer ball or running shoes on the floor as extra clickable trinkets.
+
+### Shelved
+
+- USC game dates. The wall button is enough; `src/data/gamedays.ts` keeps
+  its one confirmed date.
+- First person mode (see "Ideas not built yet"). Javier may take it on after
+  he is happy with the models.
+
+### Still open from before
+
+Push the branch. Spotify worker deploy and token. Copy approval. A test on a
+real phone. The file names in the IDE tree are placeholders.

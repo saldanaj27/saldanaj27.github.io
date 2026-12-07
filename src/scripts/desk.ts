@@ -1,17 +1,25 @@
-// Greybox of the desk homepage (design/DESK-PLAN.md, task 1).
-// Plain boxes in the right places, a fixed camera with slight pointer
-// movement, hover highlight, and click to open a panel. The panel content
-// lives in Desk.astro; this file only builds the scene and wires the input.
+// Greybox of the desk homepage (design/DESK-PLAN.md).
+// Plain boxes in the right places, a camera with slight pointer movement,
+// hover highlight, and click to open a panel. Clicking a screen zooms the
+// camera in and lays the panel over that screen. The panel content lives in
+// Desk.astro; this file only builds the scene and wires the input.
 import * as THREE from 'three';
 
 type V3 = [number, number, number];
+type Screen = { anchor: THREE.Object3D; width: number; height: number };
 
 /** Height of the desk surface. Units are roughly meters. */
 const T = 0.74;
-const CAM_POS = new THREE.Vector3(-0.2, 2.25, 3.05);
-const CAM_TARGET = new THREE.Vector3(-0.2, 0.52, 0.2);
+const CAM_POS = new THREE.Vector3(-0.15, 2.15, 3.25);
+const CAM_TARGET = new THREE.Vector3(-0.15, 0.68, 0.1);
 /** Horizontal field of view, held constant so narrow screens keep the room in frame. */
 const HFOV = THREE.MathUtils.degToRad(50);
+/** How much of the view a zoomed screen fills. */
+const SCREEN_FILL = 0.86;
+
+const CHIP_HEIGHT = 0.006;
+const CHIP_GAP = 0.026;
+const SHUFFLE_MS = 900;
 
 function solid(color: number) {
   return new THREE.MeshLambertMaterial({ color });
@@ -38,6 +46,17 @@ function cyl(parent: THREE.Object3D, radius: number, height: number, pos: V3, co
   return mesh;
 }
 
+/** Unlit box, for the view through the window. */
+function flat(parent: THREE.Object3D, size: V3, pos: V3, color: number) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(...size),
+    new THREE.MeshBasicMaterial({ color }),
+  );
+  mesh.position.set(...pos);
+  parent.add(mesh);
+  return mesh;
+}
+
 /** A group placed in the scene. Give it an id to make it clickable. */
 function group(parent: THREE.Object3D, pos: V3, rotY = 0, id?: string) {
   const g = new THREE.Group();
@@ -58,6 +77,14 @@ function hitArea(parent: THREE.Object3D, size: V3, pos: V3) {
   parent.add(mesh);
 }
 
+/** Marks the face of a display so the camera can frame it. */
+function screenAnchor(parent: THREE.Object3D, pos: V3, width: number, height: number): Screen {
+  const anchor = new THREE.Object3D();
+  anchor.position.set(...pos);
+  parent.add(anchor);
+  return { anchor, width, height };
+}
+
 /** Base slab with a screen hinged at the back edge. */
 function laptop(parent: THREE.Object3D, width: number, depth: number, body: number) {
   const g = new THREE.Group();
@@ -68,30 +95,81 @@ function laptop(parent: THREE.Object3D, width: number, depth: number, body: numb
   const height = depth * 0.95;
   box(lid, [width, height, 0.01], [0, height / 2, 0], body);
   box(lid, [width * 0.94, height * 0.9, 0.002], [0, height / 2, 0.006], 0xf2f5f7);
+  const screen = screenAnchor(lid, [0, height / 2, 0.008], width * 0.94, height * 0.9);
   g.add(lid);
   parent.add(g);
-  return g;
+  return { body: g, screen };
+}
+
+/** New York in the left pane, Los Angeles in the right. */
+function buildWindow(scene: THREE.Scene) {
+  const win = group(scene, [-1.2, 1.04, -0.44], 0, 'window');
+  const ground = -0.3;
+  const tower = (x: number, w: number, h: number, color: number) =>
+    flat(win, [w, h, 0.004], [x, ground + h / 2, 0.02], color);
+
+  // New York: tall, dense, blue sky.
+  const ny = -0.19;
+  flat(win, [0.36, 0.6, 0.004], [ny, 0, 0.012], 0x9cc4e4);
+  tower(ny - 0.14, 0.06, 0.25, 0x4a5568);
+  tower(ny - 0.08, 0.05, 0.38, 0x2d3748);
+  tower(ny - 0.02, 0.07, 0.3, 0x4a5568);
+  tower(ny + 0.045, 0.05, 0.46, 0x2d3748);
+  flat(win, [0.012, 0.08, 0.004], [ny + 0.045, ground + 0.5, 0.02], 0x2d3748);
+  tower(ny + 0.1, 0.06, 0.33, 0x4a5568);
+  tower(ny + 0.15, 0.05, 0.22, 0x2d3748);
+
+  // Los Angeles: low skyline, palms, sunset.
+  const la = 0.19;
+  flat(win, [0.36, 0.6, 0.004], [la, 0, 0.012], 0xf4b183);
+  const sun = new THREE.Mesh(
+    new THREE.CircleGeometry(0.055, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffe08a }),
+  );
+  sun.position.set(la + 0.09, 0.1, 0.016);
+  win.add(sun);
+  flat(win, [0.36, 0.07, 0.004], [la, ground + 0.035, 0.018], 0x8b6f5a);
+  tower(la - 0.02, 0.05, 0.2, 0x5b4b6b);
+  tower(la + 0.03, 0.045, 0.27, 0x4b3d5c);
+  tower(la + 0.075, 0.05, 0.17, 0x5b4b6b);
+  tower(la + 0.125, 0.04, 0.12, 0x4b3d5c);
+  for (const [x, h] of [
+    [la - 0.13, 0.32],
+    [la - 0.08, 0.24],
+  ]) {
+    flat(win, [0.012, h, 0.004], [x, ground + h / 2, 0.022], 0x3d2f2a);
+    flat(win, [0.09, 0.03, 0.004], [x, ground + h, 0.022], 0x2f4a36);
+  }
+
+  // Frame, with a mullion between the two cities.
+  const frame = 0xf4f4f2;
+  box(win, [0.8, 0.04, 0.04], [0, 0.32, 0.03], frame);
+  box(win, [0.86, 0.04, 0.07], [0, -0.32, 0.045], frame);
+  box(win, [0.04, 0.68, 0.04], [-0.39, 0, 0.03], frame);
+  box(win, [0.04, 0.68, 0.04], [0.39, 0, 0.03], frame);
+  box(win, [0.03, 0.6, 0.04], [0, 0, 0.03], frame);
 }
 
 function buildRoom(scene: THREE.Scene) {
-  // Room shell: gray-green wall, dark carpet.
-  box(scene, [2.9, 0.02, 1.9], [-0.2, -0.01, 0.5], 0x3b3c42).castShadow = false;
-  box(scene, [2.9, 1.9, 0.02], [-0.2, 0.95, -0.45], 0xb7bcae).castShadow = false;
+  const screens = new Map<string, Screen>();
 
-  // Standing desk, nightstand at left, console underneath.
+  // Room shell: gray-green wall, dark carpet.
+  box(scene, [3.1, 0.02, 1.7], [-0.1, -0.01, 0.4], 0x3b3c42).castShadow = false;
+  box(scene, [3.1, 1.6, 0.02], [-0.1, 0.8, -0.45], 0xb7bcae).castShadow = false;
+  buildWindow(scene);
+
+  // Standing desk.
   box(scene, [1.5, 0.03, 0.75], [0, T - 0.015, 0], 0xf1efea);
   box(scene, [0.07, T - 0.03, 0.6], [-0.6, (T - 0.03) / 2, 0], 0xe6e4df);
   box(scene, [0.07, T - 0.03, 0.6], [0.6, (T - 0.03) / 2, 0], 0xe6e4df);
-  box(scene, [0.5, 0.6, 0.45], [-1.1, 0.3, -0.2], 0xecebe6);
-  cyl(scene, 0.035, 0.11, [-1.0, 0.655, -0.12], 0xcfd8dc);
-  box(scene, [0.07, 0.28, 0.15], [0.42, 0.14, -0.05], 0xf4f4f2);
 
   // Work laptop, raised on a stand, angled inward.
   const work = group(scene, [-0.5, T, -0.1], 0.35, 'work');
   box(work, [0.26, 0.11, 0.2], [0, 0.055, -0.01], 0xc4c6c8);
   const workLaptop = laptop(work, 0.36, 0.25, 0x8d8f93);
-  workLaptop.position.y = 0.125;
-  workLaptop.rotation.x = 0.14;
+  workLaptop.body.position.y = 0.125;
+  workLaptop.body.rotation.x = 0.14;
+  screens.set('work', workLaptop.screen);
 
   // Monitor, split into two windows.
   const monitor = group(scene, [0.03, T, -0.22], 0, 'monitor');
@@ -100,10 +178,11 @@ function buildRoom(scene: THREE.Scene) {
   box(monitor, [0.62, 0.37, 0.03], [0, 0.33, 0], 0x1c1c1f);
   box(monitor, [0.29, 0.33, 0.002], [-0.148, 0.335, 0.016], 0xf2f5f7);
   box(monitor, [0.29, 0.33, 0.002], [0.148, 0.335, 0.016], 0xdde3e8);
+  screens.set('monitor', screenAnchor(monitor, [0, 0.335, 0.018], 0.586, 0.33));
 
   // Personal laptop, flat on the desk, angled inward.
   const personal = group(scene, [0.55, T, 0], -0.35, 'personal');
-  laptop(personal, 0.31, 0.21, 0x2c2b33);
+  screens.set('personal', laptop(personal, 0.31, 0.21, 0x2c2b33).screen);
 
   // Controller, with the pen cup behind it.
   const controller = group(scene, [0.29, T, -0.02], 0.25, 'controller');
@@ -125,17 +204,16 @@ function buildRoom(scene: THREE.Scene) {
   pad.scale.z = 1.3;
   box(scene, [0.055, 0.025, 0.1], [0.47, T + 0.0185, 0.27], 0xfafafa);
 
-  // Poker chips on the pad.
-  const chips = group(scene, [0.37, T + 0.006, 0.17], 0, 'chips');
-  const stack = new THREE.Group();
-  for (let i = 0; i < 5; i++) {
-    cyl(stack, 0.02, 0.004, [0, 0.002 + i * 0.004, 0], i % 2 ? 0xf5f5f5 : 0x2b4fa8);
+  // Poker chips on the pad: a blue stack and a white stack, ready to shuffle.
+  const chipGroup = group(scene, [0.37, T + 0.006, 0.17], 0, 'chips');
+  const chips: THREE.Mesh[] = [];
+  for (let i = 0; i < 6; i++) {
+    chips.push(cyl(chipGroup, 0.022, CHIP_HEIGHT, [0, 0, 0], i < 3 ? 0x2b4fa8 : 0xf5f5f5));
   }
-  chips.add(stack);
-  hitArea(chips, [0.08, 0.06, 0.08], [0, 0.03, 0]);
+  hitArea(chipGroup, [0.13, 0.07, 0.08], [0, 0.035, 0]);
 
-  // Dog bed, front left of the desk. Coco is the larger one.
-  const dogs = group(scene, [-1.05, 0, 0.6], 0.3, 'dogs');
+  // Dog bed, tucked beside the desk. Coco is the larger one.
+  const dogs = group(scene, [-1.14, 0, 0.22], 0.3, 'dogs');
   cyl(dogs, 0.38, 0.1, [0, 0.05, 0], 0xc8a682);
   box(dogs, [0.36, 0.16, 0.2], [-0.06, 0.18, -0.08], 0x8a4a2e);
   box(dogs, [0.12, 0.12, 0.12], [0.19, 0.21, -0.08], 0x7d7873);
@@ -143,17 +221,26 @@ function buildRoom(scene: THREE.Scene) {
   box(dogs, [0.09, 0.09, 0.09], [0.225, 0.18, 0.14], 0xeadbbd);
 
   // Game day button on the wall, and the jacket it reveals.
-  const gameday = group(scene, [0.9, 1.2, -0.44], 0, 'gameday');
+  const gameday = group(scene, [0.68, 1.3, -0.44], 0, 'gameday');
   box(gameday, [0.16, 0.16, 0.02], [0, 0, 0.01], 0xe6e4df);
   const cap = cyl(gameday, 0.05, 0.03, [0, 0, 0.035], 0x8c8c8c);
   cap.rotation.x = Math.PI / 2;
 
-  const jacket = group(scene, [-0.95, 1.15, -0.44], 0, 'jacket');
+  const jacket = group(scene, [1.08, 1.05, -0.44], 0, 'jacket');
   box(jacket, [0.5, 0.55, 0.05], [0, 0, 0.035], 0x990000);
   box(jacket, [0.5, 0.03, 0.052], [0, 0.18, 0.035], 0xffcc00);
   jacket.visible = false;
 
-  return { stack, cap, jacket };
+  return { screens, chips, cap, jacket };
+}
+
+/** Where chip number `slot` rests: slots 0-2 are the left stack, 3-5 the right. */
+function chipRest(slot: number, out: THREE.Vector3) {
+  return out.set(
+    slot < 3 ? -CHIP_GAP : CHIP_GAP,
+    CHIP_HEIGHT / 2 + (slot % 3) * CHIP_HEIGHT,
+    0,
+  );
 }
 
 export function mount(stage: HTMLElement) {
@@ -185,10 +272,54 @@ export function mount(stage: HTMLElement) {
   sun.shadow.bias = -0.0005;
   scene.add(sun);
 
-  const { stack, cap, jacket } = buildRoom(scene);
+  const { screens, chips, cap, jacket } = buildRoom(scene);
+  scene.updateMatrixWorld(true);
+
+  // --- camera ----------------------------------------------------------
   const camera = new THREE.PerspectiveCamera(40, 1.6, 0.1, 20);
+  const camPos = CAM_POS.clone();
+  const camTarget = CAM_TARGET.clone();
+  const goalPos = CAM_POS.clone();
+  const goalTarget = CAM_TARGET.clone();
   const offset = new THREE.Vector2();
+  /** Id of the screen the camera is zoomed into, if any. */
+  let zoomed: string | null = null;
+  let panelShown = false;
   let dirty = true;
+
+  /** Aims the camera straight at a screen, close enough to fill the view. */
+  function frameScreen(id: string) {
+    const { anchor, width, height } = screens.get(id)!;
+    const center = anchor.getWorldPosition(new THREE.Vector3());
+    const normal = new THREE.Vector3(0, 0, 1).transformDirection(anchor.matrixWorld);
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const distance = Math.max(height / 2 / tan, width / 2 / (tan * camera.aspect)) / SCREEN_FILL;
+    goalTarget.copy(center);
+    goalPos.copy(center).addScaledVector(normal, distance);
+  }
+
+  /** Lays the panel over the zoomed screen's outline. */
+  function placeScreenPanel() {
+    const { anchor, width, height } = screens.get(zoomed!)!;
+    const { clientWidth: w, clientHeight: h } = stage;
+    const corner = new THREE.Vector3();
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      corner.set((sx * width) / 2, (sy * height) / 2, 0);
+      anchor.localToWorld(corner).project(camera);
+      xs.push(((corner.x + 1) / 2) * w);
+      ys.push(((1 - corner.y) / 2) * h);
+    }
+    const left = Math.min(...xs);
+    const top = Math.min(...ys);
+    Object.assign(panelEl.style, {
+      left: `${left}px`,
+      top: `${top}px`,
+      width: `${Math.max(...xs) - left}px`,
+      height: `${Math.max(...ys) - top}px`,
+    });
+  }
 
   new ResizeObserver(() => {
     const { clientWidth: w, clientHeight: h } = stage;
@@ -197,6 +328,7 @@ export function mount(stage: HTMLElement) {
     camera.aspect = w / h;
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(HFOV / 2) / camera.aspect));
     camera.updateProjectionMatrix();
+    if (zoomed) frameScreen(zoomed);
     dirty = true;
   }).observe(stage);
 
@@ -270,7 +402,7 @@ export function mount(stage: HTMLElement) {
   canvas.addEventListener('pointermove', (event) => {
     trackPointer(event);
     pointerInside = event.pointerType !== 'touch';
-    setHover(pick());
+    setHover(zoomed ? null : pick());
   });
   canvas.addEventListener('pointerleave', () => {
     pointerInside = false;
@@ -278,14 +410,43 @@ export function mount(stage: HTMLElement) {
   });
 
   // --- panels ----------------------------------------------------------
+  function showPanel() {
+    panelEl.hidden = false;
+    panelShown = true;
+    closeEl.focus({ preventScroll: true });
+  }
+
   function openPanel(id: string) {
     for (const panel of panels) panel.hidden = panel.dataset.panel !== id;
-    panelEl.hidden = false;
-    closeEl.focus({ preventScroll: true });
+    panelEl.style.cssText = '';
+    if (screens.has(id)) {
+      // The panel appears once the camera arrives (see the render loop).
+      zoomed = id;
+      stage.toggleAttribute('data-zoomed', true);
+      frameScreen(id);
+      panelEl.dataset.mode = 'screen';
+      panelEl.hidden = true;
+      panelShown = false;
+      closeEl.textContent = 'Back to desk';
+      setHover(null);
+      dirty = true;
+    } else {
+      panelEl.dataset.mode = 'note';
+      closeEl.textContent = 'Close';
+      showPanel();
+    }
   }
 
   function closePanel() {
     panelEl.hidden = true;
+    panelShown = false;
+    if (zoomed) {
+      zoomed = null;
+      stage.toggleAttribute('data-zoomed', false);
+      goalPos.copy(CAM_POS);
+      goalTarget.copy(CAM_TARGET);
+      dirty = true;
+    }
   }
 
   closeEl.addEventListener('click', closePanel);
@@ -293,9 +454,39 @@ export function mount(stage: HTMLElement) {
     if (event.key === 'Escape') closePanel();
   });
 
-  let flipStart = 0;
+  // --- chip shuffle ----------------------------------------------------
+  // Two stacks are pushed together so the chips interleave into one tall
+  // stack, then the top half is cut back off to the right.
+  const from = new THREE.Vector3();
+  const to = new THREE.Vector3();
+  let shuffleStart = 0;
+  chips.forEach((chip, slot) => chipRest(slot, chip.position));
+
+  /** Slot a chip moves to: left chips take the even layers, right the odd. */
+  const riffle = (slot: number) => (slot < 3 ? slot * 2 : (slot - 3) * 2 + 1);
+
+  function stepShuffle(now: number) {
+    const t = Math.min((now - shuffleStart) / SHUFFLE_MS, 1);
+    chips.forEach((chip, slot) => {
+      const layer = riffle(slot);
+      const merged = to.set(0, CHIP_HEIGHT / 2 + layer * CHIP_HEIGHT, 0);
+      if (t < 0.5) {
+        chip.position.lerpVectors(chipRest(slot, from), merged, t * 2);
+      } else {
+        from.copy(merged);
+        chip.position.lerpVectors(from, chipRest(layer, to), (t - 0.5) * 2);
+      }
+    });
+    if (t === 1) {
+      const next = chips.slice();
+      chips.forEach((chip, slot) => (next[riffle(slot)] = chip));
+      chips.splice(0, chips.length, ...next);
+      shuffleStart = 0;
+    }
+  }
 
   canvas.addEventListener('click', (event) => {
+    if (zoomed) return closePanel();
     trackPointer(event);
     const id = pick();
     if (!id) return closePanel();
@@ -308,14 +499,17 @@ export function mount(stage: HTMLElement) {
       dirty = true;
       return;
     }
-    if (id === 'chips' && !reducedMotion.matches) flipStart = performance.now();
+    if (id === 'chips' && !shuffleStart && !reducedMotion.matches) {
+      shuffleStart = performance.now();
+    }
     openPanel(id);
   });
 
   // --- render loop -----------------------------------------------------
   // Only draws when something changed, so an idle desk costs nothing.
   renderer.setAnimationLoop((now) => {
-    const follow = pointerInside && !reducedMotion.matches;
+    const still = reducedMotion.matches;
+    const follow = pointerInside && !zoomed && !still;
     const goalX = follow ? pointer.x * 0.14 : 0;
     const goalY = follow ? pointer.y * 0.07 : 0;
     if (Math.abs(goalX - offset.x) + Math.abs(goalY - offset.y) > 0.0005) {
@@ -324,18 +518,28 @@ export function mount(stage: HTMLElement) {
       dirty = true;
     }
 
-    if (flipStart) {
-      const t = Math.min((now - flipStart) / 600, 1);
-      stack.rotation.x = t * Math.PI * 2;
-      stack.position.y = Math.sin(t * Math.PI) * 0.09;
-      if (t === 1) flipStart = 0;
+    const travel = camPos.distanceTo(goalPos) + camTarget.distanceTo(goalTarget);
+    if (travel > 0.0005) {
+      const ease = still ? 1 : 0.1;
+      camPos.lerp(goalPos, ease);
+      camTarget.lerp(goalTarget, ease);
+      dirty = true;
+    }
+
+    if (shuffleStart) {
+      stepShuffle(now);
       dirty = true;
     }
 
     if (!dirty) return;
     dirty = false;
-    camera.position.set(CAM_POS.x + offset.x, CAM_POS.y + offset.y, CAM_POS.z);
-    camera.lookAt(CAM_TARGET);
+    camera.position.set(camPos.x + offset.x, camPos.y + offset.y, camPos.z);
+    camera.lookAt(camTarget);
     renderer.render(scene, camera);
+
+    if (zoomed) {
+      placeScreenPanel();
+      if (!panelShown && camPos.distanceTo(goalPos) < 0.03) showPanel();
+    }
   });
 }

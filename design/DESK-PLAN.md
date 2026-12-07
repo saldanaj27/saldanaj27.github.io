@@ -1,7 +1,8 @@
 # Desk homepage: handoff plan
 
 The homepage becomes a 3D replica of Javier's desk. Objects are clickable and
-lead to the existing pages. Status: planning. Nothing is built yet.
+lead to the existing pages. Status: greybox built on `desk-3d` (tasks 1 and
+most of 2), waiting on Javier's review.
 
 ## Decisions
 
@@ -26,15 +27,16 @@ lead to the existing pages. Status: planning. Nothing is built yet.
 
 | Object | Position | Click result |
 |---|---|---|
-| Work laptop | Left | Panel with three projects |
-| Monitor | Center | Intro and metric dashboard |
-| Personal laptop | Right | About me and what I'm listening to |
+| Work laptop | Left | Zooms in, three projects on the screen |
+| Monitor | Center | Zooms in, intro and metric dashboard |
+| Personal laptop | Right | Zooms in, about me and what I'm listening to |
 | Controller | Beside monitor | Current games |
-| Poker chips | On the mouse pad | Chips flip, one-line note |
+| Poker chips | On the mouse pad | Two stacks do a chip shuffle, one-line note |
 | Coffee and banana | In front of monitor | One-line note |
 | Game day button | Wall or corner | Toggles the USC theme |
 | USC jacket (game day only) | Hung on the wall | One-line note |
-| Rambi and Coco on their bed | Floor, front left of desk | Note and photos |
+| Window | Wall, left of the desk | New York in one pane, Los Angeles in the other, one-line note |
+| Rambi and Coco on their bed | Floor, close beside the desk on the left | Note and photos |
 
 ## Layout from the photos
 
@@ -48,8 +50,9 @@ the suggested default camera. `IMG_1001.jpg` and `IMG_1002.jpg` are from above.
 - Far right: smaller dark laptop, flat on the desk, angled inward.
 - Front: white compact keyboard. White mouse on a black oval pad, blue and
   white poker chips on the pad.
-- Details: pack of gum, white nightstand at left with a glass, white game
-  console under the desk.
+- Details: pack of gum. The nightstand and the game console under the desk
+  are left out of the scene on purpose.
+- Room colors stay light in both site themes.
 - Dog bed: round, shaggy tan. Coco is larger, reddish brown with gray ears.
   Rambi is smaller, cream and curly.
 
@@ -142,6 +145,9 @@ is explanation enough.
 **Game day button:** Game day / Back to work
 
 **Spotify:** Listening now / Last played
+
+**Window:** New York on the left, Los Angeles on the right. I live in one and
+grew up in the other.
 
 **Dogs:** Rambi (cream) and Coco (brown), both past sixteen. Yes, I named an
 agent harness after Rambi.

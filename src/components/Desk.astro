@@ -99,6 +99,14 @@ const { metrics } = Astro.props;
       </p>
     </div>
 
+    <div data-panel="window" data-label="Window" hidden>
+      <p class="label">Window</p>
+      <p>
+        New York on the left, Los Angeles on the right. I live in one and grew
+        up in the other.
+      </p>
+    </div>
+
     <div data-panel="dogs" data-label="Rambi and Coco" hidden>
       <p class="label">Rambi and Coco</p>
       <p>
@@ -148,6 +156,9 @@ const { metrics } = Astro.props;
     text-align: center;
     color: var(--text-muted);
   }
+  .desk[data-zoomed] .desk-hint {
+    display: none;
+  }
   .desk-label {
     transform: translate(0.9rem, 0.9rem);
     padding: 0.2rem 0.55rem;
@@ -171,6 +182,16 @@ const { metrics } = Astro.props;
     border-radius: 6px;
     font-size: 1.0625rem;
     line-height: 1.55;
+  }
+  /* Zoomed into a screen: desk.ts sizes the panel to cover the display. */
+  .desk-panel[data-mode='screen'] {
+    right: auto;
+    bottom: auto;
+    max-height: none;
+    padding: clamp(1rem, 4%, 2.5rem);
+    border: none;
+    border-radius: 0;
+    font-size: var(--size-body);
   }
   .desk-panel p + p,
   .desk-panel p + dl,

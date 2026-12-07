@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import MetricStrip from '../components/MetricStrip.astro';
+import Desk from '../components/Desk.astro';
 
 // Work and Writing are both temporarily unlinked while their copy is
 // revised.
@@ -16,6 +17,8 @@ const metrics = [
   title="Javier Saldana · Platform Infrastructure Engineer"
   description="Platform engineer working on identity and authorization infrastructure and an AI agent harness, with distributed-systems depth."
 >
+  <Desk metrics={metrics} />
+
   <p class="label">Lead Software Engineer · New York, NY</p>
   <h1>Javier Saldana</h1>
   <p class="positioning">

@@ -1,0 +1,217 @@
+---
+// The desk scene for the homepage (design/DESK-PLAN.md). Greybox stage.
+// The section starts hidden and src/scripts/desk.ts reveals it once WebGL is
+// running, so without JavaScript or WebGL the plain homepage is what shows.
+// Panel copy is the draft from the plan and is not yet approved.
+interface Props {
+  metrics: { value: string; label: string }[];
+}
+const { metrics } = Astro.props;
+---
+
+<section
+  class="desk"
+  aria-label="My desk"
+  data-desk
+  data-gameday-label="Game day"
+  data-workday-label="Back to work"
+  hidden
+>
+  <canvas></canvas>
+  <p class="desk-hint">This is my desk. Click around.</p>
+  <div class="desk-label" hidden></div>
+
+  <aside class="desk-panel" hidden>
+    <button type="button" class="desk-close">Close</button>
+
+    <div data-panel="work" data-label="Work laptop" hidden>
+      <p class="label">Work laptop</p>
+      <dl>
+        <dt>Rambi</dt>
+        <dd>
+          An agent harness I built that takes a ticket from plan to reviewed
+          pull request, with human approval along the way.
+        </dd>
+        <dt>Kubernetes RBAC operator</dt>
+        <dd>
+          I designed and built it so teams declare permissions in YAML.
+          Provisioning went from 2 hours to about 8 minutes.
+        </dd>
+        <dt>Authorization platform</dt>
+        <dd>
+          A team system that lets services make authorization decisions
+          locally. I built the shared Java client library and contributed to
+          the bundle pipeline.
+        </dd>
+      </dl>
+    </div>
+
+    <div data-panel="monitor" data-label="Monitor" hidden>
+      <p class="label">Monitor</p>
+      <p>
+        I build identity and authorization infrastructure, and the AI agent
+        tooling my team ships with.
+      </p>
+      <ul class="tiles">
+        {
+          metrics.map((m) => (
+            <li>
+              <span class="value">{m.value}</span>
+              <span class="label">{m.label}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div data-panel="personal" data-label="Personal laptop" hidden>
+      <p class="label">Personal laptop</p>
+      <p>
+        I'm Peruvian-American, from Los Angeles, and moved to New York for
+        college. Outside work you'll find me playing Minesweeper or soccer, or
+        trying to run more consistently.
+      </p>
+    </div>
+
+    <div data-panel="controller" data-label="Controller" hidden>
+      <p class="label">Controller</p>
+      <p>
+        In rotation: Apex Legends, EA Sports College Football 26, Minesweeper,
+        Sudoku, and the occasional Minecraft.
+      </p>
+    </div>
+
+    <div data-panel="chips" data-label="Poker chips" hidden>
+      <p class="label">Poker chips</p>
+      <p>What my hands do while my head is working on something.</p>
+    </div>
+
+    <div data-panel="coffee" data-label="Coffee and banana" hidden>
+      <p class="label">Coffee and banana</p>
+      <p>Breakfast. Every day.</p>
+    </div>
+
+    <div data-panel="jacket" data-label="USC jacket" hidden>
+      <p class="label">USC jacket</p>
+      <p>
+        I didn't go to USC. I grew up in LA cheering for them, which is
+        explanation enough.
+      </p>
+    </div>
+
+    <div data-panel="dogs" data-label="Rambi and Coco" hidden>
+      <p class="label">Rambi and Coco</p>
+      <p>
+        Rambi (cream) and Coco (brown), both past sixteen. Yes, I named an
+        agent harness after Rambi.
+      </p>
+    </div>
+  </aside>
+</section>
+
+<script>
+  const stage = document.querySelector<HTMLElement>('[data-desk]');
+  // Loaded on demand so three.js never blocks the text and nav.
+  if (stage) import('../scripts/desk').then((m) => m.mount(stage));
+</script>
+
+<style>
+  .desk {
+    --desk-width: min(72rem, calc(100vw - 2.5rem));
+    position: relative;
+    width: var(--desk-width);
+    margin-inline: calc(50% - var(--desk-width) / 2);
+    aspect-ratio: 16 / 10;
+    max-height: 78vh;
+  }
+  .desk[hidden] {
+    display: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;
+  }
+  .desk-hint,
+  .desk-label {
+    position: absolute;
+    font-family: var(--font-mono);
+    font-size: var(--size-small);
+    pointer-events: none;
+  }
+  .desk-hint {
+    top: 0.5rem;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    text-align: center;
+    color: var(--text-muted);
+  }
+  .desk-label {
+    transform: translate(0.9rem, 0.9rem);
+    padding: 0.2rem 0.55rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .desk-panel {
+    position: absolute;
+    /* Docked over the floor, the one area with nothing clickable. */
+    bottom: 1rem;
+    right: 1rem;
+    width: min(32rem, calc(100% - 2rem));
+    max-height: 40%;
+    overflow-y: auto;
+    padding: 1.25rem 1.5rem 1.5rem;
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+  .desk-panel p + p,
+  .desk-panel p + dl,
+  .desk-panel p + ul {
+    margin-top: 0.75rem;
+  }
+  .desk-close {
+    float: right;
+    font-family: var(--font-mono);
+    font-size: var(--size-label);
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.25rem;
+    margin: -0.25rem -0.5rem 0 0;
+  }
+  .desk-close:hover {
+    color: var(--accent);
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd + dt {
+    margin-top: 0.9rem;
+  }
+  .tiles {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .tiles li {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .tiles .value {
+    font-family: var(--font-mono);
+    font-size: 1.25rem;
+    color: var(--accent);
+  }
+</style>

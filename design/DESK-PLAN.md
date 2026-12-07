@@ -20,7 +20,7 @@ lead to the existing pages. Status: planning. Nothing is built yet.
   they are allowed to be posted.
 - Copy: first person, no em-dashes, honest about scope. No mention of patents.
 - Content is hand-written. Never generate it from the career directory.
-- No USC logo. Use a plain cardinal and gold pennant.
+- No USC logos. Jacket and dog jerseys use plain cardinal and gold.
 
 ## Objects
 
@@ -28,11 +28,12 @@ lead to the existing pages. Status: planning. Nothing is built yet.
 |---|---|---|
 | Work laptop | Left | Panel with three projects |
 | Monitor | Center | Intro and metric dashboard |
-| Personal laptop | Right | About me |
+| Personal laptop | Right | About me and what I'm listening to |
 | Controller | Beside monitor | Current games |
 | Poker chips | On the mouse pad | Chips flip, one-line note |
 | Coffee and banana | In front of monitor | One-line note |
-| USC pennant | Desk or wall | One-line note |
+| Game day button | Wall or corner | Toggles the USC theme |
+| USC jacket (game day only) | Hung on the wall | One-line note |
 | Rambi and Coco on their bed | Floor, front left of desk | Note and photos |
 
 ## Layout from the photos
@@ -49,11 +50,32 @@ the suggested default camera. `IMG_1001.jpg` and `IMG_1002.jpg` are from above.
   white poker chips on the pad.
 - Details: pack of gum, white nightstand at left with a glass, white game
   console under the desk.
-- Dog bed: round, shaggy tan. One dog is larger, reddish brown with gray ears.
-  The other is smaller, cream and curly.
+- Dog bed: round, shaggy tan. Coco is larger, reddish brown with gray ears.
+  Rambi is smaller, cream and curly.
 
 Do not copy what is on the real screens, or any brand logos or artwork (mug,
 pen cup, gum, mouse pad). Draw our own screen content.
+
+## Game day theme
+
+- A button switches the room: jacket hung on the wall, dogs in their jerseys,
+  cardinal and gold accents. A second click switches back.
+- On USC football game days it turns on automatically. Keep the game dates in a
+  data file and compare against today in `America/Los_Angeles`.
+- A visitor's own button choice wins over the automatic setting.
+- Build after the main scene works.
+
+## Spotify
+
+- Personal laptop shows the current track, else the last played, else top
+  artists, else nothing.
+- Live data needs a small server function (for example a Cloudflare Worker) to
+  hold the secrets. Never put them in the browser. Javier has to approve adding
+  one.
+- `scripts/spotify-auth.mjs` needs the `user-read-currently-playing` and
+  `user-read-recently-played` scopes added.
+- The existing refresh is not working: `SPOTIFY_REFRESH_TOKEN` is not set and
+  GitHub disabled the scheduled workflow for inactivity.
 
 ## Tasks
 
@@ -75,8 +97,8 @@ pen cup, gum, mouse pad). Draw our own screen content.
 
 ## Blocked on Javier
 
-- Which dog is Rambi and which is Coco.
-- Whether there is a real USC item to copy.
+- Photos of the USC jacket and the dog jerseys.
+- Decision on the server function for live Spotify.
 - Rambi screenshots (see rules).
 - Work page rewrite. Those pages are unlinked and `noindex` until reviewed, so
   the work laptop must not link to them on the live site before then.
@@ -111,8 +133,12 @@ Minesweeper, Sudoku, and the occasional Minecraft.
 
 **Coffee and banana:** Breakfast. Every day.
 
-**USC pennant:** I didn't go to USC. I grew up in LA cheering for them, which
+**USC jacket:** I didn't go to USC. I grew up in LA cheering for them, which
 is explanation enough.
 
-**Dogs:** Rambi and Coco, both past sixteen. Yes, I named an agent harness
-after one of them.
+**Game day button:** Game day / Back to work
+
+**Spotify:** Listening now / Last played
+
+**Dogs:** Rambi (cream) and Coco (brown), both past sixteen. Yes, I named an
+agent harness after Rambi.

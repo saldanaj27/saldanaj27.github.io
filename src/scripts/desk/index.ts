@@ -357,6 +357,7 @@ export function mount(root: HTMLElement) {
 
   function showPanel() {
     panelEl.hidden = false;
+    closeEl.hidden = false;
     panelShown = true;
     closeEl.focus({ preventScroll: true });
   }
@@ -381,6 +382,7 @@ export function mount(root: HTMLElement) {
   function closeScreen() {
     if (!zoomed) return;
     panelEl.hidden = true;
+    closeEl.hidden = true;
     panelShown = false;
     zoomed = null;
     root.toggleAttribute('data-zoomed', false);

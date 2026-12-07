@@ -232,6 +232,14 @@ phone widths, in both themes, with game day on and off.
    as a folder, since it is the umbrella for the other work.
 6. Update the small screen drawings in `art.ts` to match whatever changes.
 
+Status (2026-12-07, branch `desk-screens-layout`): 1, 2, 3, 4 and 6 done.
+The monitor's right half is a fixed reader with two views, `about.txt` and
+`projects`, switched by its tabs or the desktop icons. Its copy is the
+published About and Projects pages, condensed; stream B may rewrite it.
+`me.txt` is a character sheet on a legal pad, every fact from the About
+page. Mines moved to the right so it no longer covers `me.txt`. Still open:
+5 (IntelliJ screenshots, and whether `authorization-platform` stays).
+
 ### B. Screens: copy (Desk.astro text only)
 
 Javier asked for the copy to be filled out from his career directory

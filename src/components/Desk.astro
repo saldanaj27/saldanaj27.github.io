@@ -34,10 +34,13 @@ const objects = [
 ];
 
 // The monitor's desktop icons. These replace the header and footer links.
-const icons = [
+// About and Projects open in the monitor's reader pane (`view`), so they
+// never leave the desk. The rest may. /about/ and /projects/ stay as pages
+// for the no-WebGL fallback and for search.
+const icons: { label: string; href: string; icon: string; view?: string }[] = [
+  { label: 'About', href: '/about/', icon: 'person', view: 'about' },
+  { label: 'Projects', href: '/projects/', icon: 'folder', view: 'projects' },
   { label: 'Resume', href: '/Javier_Saldana_Resume.pdf', icon: 'file' },
-  { label: 'Projects', href: '/projects/', icon: 'folder' },
-  { label: 'About', href: '/about/', icon: 'person' },
   { label: 'LinkedIn', href: 'https://linkedin.com/in/javier-saldana27', icon: 'linkedin' },
   { label: 'GitHub', href: 'https://github.com/saldanaj27', icon: 'github' },
   { label: 'Email', href: 'mailto:saldanaj27@gmail.com', icon: 'mail' },
@@ -106,10 +109,14 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
       </p>
     </div>
 
-    <div class="desk-panel" role="dialog" hidden>
-      <button type="button" class="desk-close">Back to desk</button>
+    <button type="button" class="desk-close" hidden>
+      <span aria-hidden="true">←</span> Back to desk
+    </button>
 
-      <!-- Monitor: a desktop. Link icons on the left, an "about" window. -->
+    <div class="desk-panel" role="dialog" hidden>
+
+      <!-- Monitor: a desktop. Link icons on the left, a reader pane docked
+           on the right half that shows About or Projects. -->
       <div data-panel="monitor" class="os" hidden>
         <p class="menubar" aria-hidden="true">
           <b>Javier Saldana</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span>
@@ -119,7 +126,12 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
           {
             icons.map((item) => (
               <li>
-                <a href={item.href} rel={item.href.startsWith('http') ? 'noopener' : undefined}>
+                <a
+                  href={item.href}
+                  rel={item.href.startsWith('http') ? 'noopener' : undefined}
+                  data-view={item.view}
+                  aria-controls={item.view ? 'reader' : undefined}
+                >
                   <svg viewBox="0 0 48 48" aria-hidden="true" class="icon">
                     {item.icon === 'file' && (
                       <>
@@ -169,20 +181,29 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
             ))
           }
         </ul>
-        <section class="win w-bio" data-window="bio">
-          <p class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>about.txt</p>
-          <div class="body" tabindex="0">
-            <p class="label">Lead Software Engineer · New York, NY</p>
-            <h2>Javier Saldana</h2>
-            <p class="lead">
-              I build identity and authorization infrastructure, and the AI
-              agent tooling my team ships with.
-            </p>
+        <!-- The reader: fixed to the right half, not a window to drag. Its
+             copy is the About and Projects pages, laid out for the screen. -->
+        <section class="reader" id="reader" aria-label="About and projects">
+          <p class="reader-bar">
+            <button type="button" data-view="about" aria-pressed="true">about.txt</button>
+            <button type="button" data-view="projects" aria-pressed="false">projects</button>
+          </p>
+
+          <div class="body" data-view-pane="about" tabindex="0">
+            <header class="hero">
+              <p class="label">Lead Software Engineer · New York, NY</p>
+              <h2>Javier Saldana</h2>
+              <p class="lead">
+                I build identity and authorization infrastructure, and the AI
+                agent tooling my team ships with.
+              </p>
+            </header>
             <p>
               I'm four years into the FICO Platform, working on services,
               policy engines, and Kubernetes operators that other teams depend
               on. I also built Rambi, an agent harness that takes a ticket
-              from plan to reviewed pull request.
+              from plan to reviewed pull request. My users are other
+              engineers, which is the part of the job I like most.
             </p>
             <ul class="tiles">
               {
@@ -194,10 +215,97 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
                 ))
               }
             </ul>
+
+            <div class="cols">
+              <section>
+                <h3>Outside work</h3>
+                <p>
+                  I'm Peruvian-American, from Los Angeles, and moved to New
+                  York for college in 2018. Home is my parents, my sister, and
+                  two dogs, Rambi and Coco, both past sixteen and both still in
+                  LA.
+                </p>
+                <p>
+                  I grew up cheering for USC. I didn't go there. That's the
+                  whole explanation, and I'd argue it's enough of one.
+                </p>
+              </section>
+              <section>
+                <h3>Mostly Minesweeper</h3>
+                <p>
+                  A constrained board, incomplete information, and a solution
+                  that yields to reasoning. Same thing that pulled me into
+                  computer science. Time to beat on 16×30: 69.12 seconds.
+                </p>
+                <p>
+                  Also soccer, and running, which I'm trying to do more
+                  consistently.
+                </p>
+              </section>
+            </div>
+
+            <section class="looking">
+              <h3>What I'm looking for</h3>
+              <p>
+                Platform services, distributed systems, and infrastructure other
+                engineers build on: internal developer platforms,
+                orchestration, AI infrastructure. I'm open to domains beyond
+                identity. If that sounds like your team,
+                <a href="mailto:saldanaj27@gmail.com">say hello</a>.
+              </p>
+            </section>
             <p class="links">
               <a href="/Javier_Saldana_Resume.pdf">Resume (PDF)</a>
-              <a href="/projects/">Projects</a>
-              <a href="/about/">More about me</a>
+              <button type="button" data-view="projects">Side projects →</button>
+            </p>
+          </div>
+
+          <div class="body" data-view-pane="projects" tabindex="0" hidden>
+            <header class="hero">
+              <p class="label">Side projects</p>
+              <h2>StatStack</h2>
+              <p class="lead">
+                A data-first NFL decision engine. One page per matchup with
+                every signal that matters, and none of the hot takes or ads.
+              </p>
+            </header>
+            <ul class="tiles">
+              <li><span class="value">100K+</span><span class="label">records ingested</span></li>
+              <li><span class="value">1,600+</span><span class="label">games, six seasons</span></li>
+              <li><span class="value">3</span><span class="label">model ensemble</span></li>
+              <li><span class="value">44</span><span class="label">features per game</span></li>
+            </ul>
+            <div class="cols">
+              <section>
+                <h3>Why</h3>
+                <p>
+                  Weekly fantasy and betting decisions meant piecing data
+                  together from four or five ad-heavy sites. I wanted one page.
+                </p>
+                <h3>Honestly</h3>
+                <p>
+                  It reached production and real personal use in the 2025
+                  season. It is not a product with traction, and parts are
+                  over-engineered on purpose, because learning what production
+                  systems need was the point.
+                </p>
+              </section>
+              <section>
+                <h3>How</h3>
+                <p>
+                  React over a Django REST backend, PostgreSQL and Redis.
+                  RandomForest picks winners, GradientBoosting spreads, Ridge
+                  totals, with model versions in the database so new features
+                  were measured, not guessed at. N+1 queries removed,
+                  aggregation in the database, Redis caching per endpoint, and
+                  CI-gated deploys.
+                </p>
+              </section>
+            </div>
+            <p class="tags">python · django · react · postgresql · redis · scikit-learn · docker</p>
+            <p class="links">
+              <a href="https://github.com/saldanaj27/StatStack" rel="noopener">Code on GitHub</a>
+              <span class="muted">Demo offline while it's reworked</span>
             </p>
           </div>
         </section>
@@ -296,12 +404,30 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
           <p class="bar">
             <span class="dots"><button type="button" data-win-close aria-label="Close Notes"></button><i></i><i></i></span>me.txt
           </p>
-          <div class="body">
-            <p>
-              I'm Peruvian-American, from Los Angeles, and moved to New York
-              for college. Outside work you'll find me playing Minesweeper or
-              soccer, or trying to run more consistently.
-            </p>
+          <!-- A character sheet. Every fact is already on the About page. -->
+          <div class="body sheet">
+            <header>
+              <span class="avatar" aria-hidden="true">JS</span>
+              <div>
+                <h2>Javier</h2>
+                <p class="route"><span>LA</span><i aria-hidden="true"></i><span>NYC</span></p>
+              </div>
+            </header>
+            <dl class="stats">
+              <div><dt>Class</dt><dd>Platform engineer</dd></div>
+              <div><dt>Origin</dt><dd>Los Angeles, Peruvian-American</dd></div>
+              <div><dt>Base</dt><dd>New York, since 2018</dd></div>
+              <div><dt>Party</dt><dd>Rambi and Coco, dogs, 16+</dd></div>
+              <div><dt>Main</dt><dd>Minesweeper. 16×30 in 69.12s</dd></div>
+              <div><dt>Side</dt><dd>Soccer, and running more often</dd></div>
+              <div><dt>Team</dt><dd>USC, without the diploma</dd></div>
+            </dl>
+            <p class="label">Achievements</p>
+            <ul class="badges">
+              <li>Seven wonders, all visited</li>
+              <li>Scuba license (the deep ocean won)</li>
+              <li>Agent named after a dog</li>
+            </ul>
           </div>
         </section>
 
@@ -520,21 +646,31 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     border-radius: 8px;
     container-type: inline-size;
   }
+  /* One way back, the same for every screen: top right of the page, above
+     whatever the screen shows. Escape and a click outside also work. */
   .desk-close {
     position: absolute;
     z-index: 100;
-    top: 0.5rem;
-    right: 0.6rem;
+    top: 0.9rem;
+    right: 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
     font-family: var(--font-mono);
-    font-size: var(--size-label);
+    font-size: var(--size-small);
     background: var(--bg);
     border: 1px solid var(--rule);
     border-radius: 999px;
-    color: var(--text-muted);
+    color: var(--text);
     cursor: pointer;
-    padding: 0.3rem 0.7rem;
+    padding: 0.45rem 0.95rem;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
   }
-  .desk-close:hover {
+  .desk-close[hidden] {
+    display: none;
+  }
+  .desk-close:hover,
+  .desk-close:focus-visible {
     color: var(--accent);
     border-color: var(--accent);
   }
@@ -549,11 +685,6 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     position: relative;
     height: 100%;
     overflow: hidden;
-  }
-  .desk-panel[data-mode='screen'] .desk-close {
-    top: 0.2rem;
-    right: 0.4rem;
-    padding: 0.05rem 0.6rem;
   }
   [data-panel][hidden] {
     display: none;
@@ -648,7 +779,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     gap: 1.1rem;
     height: 1.75rem;
     max-width: none;
-    padding: 0 8.5rem 0 1rem;
+    padding: 0 1rem;
     background: rgb(16 16 28 / 0.4);
     backdrop-filter: blur(12px);
     color: #fff;
@@ -670,13 +801,13 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   }
   .icons {
     position: absolute;
-    left: 1.25rem;
-    top: 3rem;
+    left: 1rem;
+    top: 2.6rem;
     list-style: none;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(2, 6.5rem);
-    gap: 1rem 0.5rem;
+    grid-template-columns: repeat(2, 4.75rem);
+    gap: 0.5rem 0.25rem;
   }
   .icons li {
     margin: 0;
@@ -685,11 +816,11 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.3rem;
-    padding: 0.5rem 0.25rem;
-    border-radius: 8px;
+    gap: 0.2rem;
+    padding: 0.4rem 0.2rem;
+    border-radius: 6px;
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.8125rem;
+    font-size: 0.6875rem;
     font-weight: 500;
     color: #fff;
     text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
@@ -699,25 +830,120 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   .icons a:focus-visible {
     background: rgb(255 255 255 / 0.18);
   }
+  .icons a[aria-current='true'] {
+    background: rgb(255 255 255 / 0.24);
+  }
   .icon {
-    width: 3.5rem;
-    height: 3.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
     filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.3));
   }
-  .w-bio {
+  /* The reader: docked to the right half, under the menu bar. Not a
+     window: it does not move or close. Type scales with the screen so the
+     About view mostly fits without scrolling. */
+  .reader {
     position: absolute;
-    left: 41%;
-    top: 11%;
-    width: 54%;
-    height: 70%;
+    top: 1.75rem;
+    right: 0;
+    bottom: 0;
+    width: 50%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    border-left: 1px solid var(--rule);
+    box-shadow: -10px 0 30px rgb(0 0 0 / 0.25);
+    font-size: clamp(0.6875rem, min(1.3cqw, 2.2cqh), 0.875rem);
+    line-height: 1.45;
+  }
+  .reader-bar {
+    display: flex;
+    gap: 0.25rem;
+    max-width: none;
+    padding: 0.3rem 0.5rem 0;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--rule);
+  }
+  .reader-bar button {
+    padding: 0.25rem 0.8rem 0.3rem;
+    font-family: var(--font-mono);
+    font-size: var(--size-label);
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    margin-bottom: -1px;
+    cursor: pointer;
+  }
+  .reader-bar button:hover {
+    color: var(--text);
+  }
+  .reader-bar button[aria-pressed='true'] {
+    color: var(--text);
+    background: var(--bg);
+    border-color: var(--rule);
+  }
+  .reader .body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 1.1em 1.5em 1.3em;
+  }
+  .reader .body[hidden] {
+    display: none;
+  }
+  .reader p,
+  .reader ul {
+    max-width: none;
+  }
+  .reader .body > * + * {
+    margin-top: 0.8em;
+  }
+  .reader h2 {
+    font-size: 2em;
+    line-height: 1.1;
+  }
+  .reader h3 {
+    margin: 0 0 0.25em;
+    font-family: var(--font-mono);
+    font-size: 0.8em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .reader .label {
+    font-size: 0.8em;
+  }
+  .reader .lead {
+    font-size: 1.2em;
+    line-height: 1.4;
+    margin-top: 0.4em;
+  }
+  .reader .value {
+    font-size: 1.35em;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25em;
+  }
+  .cols p + p,
+  .cols p + h3 {
+    margin-top: 0.6em;
+  }
+  .tags,
+  .muted {
+    font-family: var(--font-mono);
+    font-size: 0.8em;
+    color: var(--text-muted);
   }
   .tiles {
     list-style: none;
     padding: 0;
-    margin-top: 1rem;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5em;
   }
   .tiles li {
     margin: 0;
@@ -725,18 +951,29 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     flex-direction: column;
     border: 1px solid var(--rule);
     border-radius: 4px;
-    padding: 0.6rem 0.75rem;
+    padding: 0.45em 0.6em;
   }
   .tiles .label {
-    font-size: 0.6875rem;
+    font-size: 0.75em;
+    line-height: 1.3;
   }
   .links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem 1.25rem;
-    margin-top: 1.25rem !important;
+    align-items: baseline;
+    gap: 0.4em 1.25em;
+    padding-top: 0.2em;
     font-family: var(--font-mono);
-    font-size: var(--size-small);
+    font-size: 0.85em;
+  }
+  .links button {
+    padding: 0;
+    font: inherit;
+    color: var(--accent);
+    background: none;
+    border: none;
+    text-decoration: underline;
+    cursor: pointer;
   }
 
   /* Work laptop: an IDE, dark in both themes. */
@@ -768,7 +1005,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     display: flex;
     align-items: center;
     gap: 0.9rem;
-    padding: 0 8.5rem 0 0.8rem;
+    padding: 0 0.8rem;
     background: var(--ide-panel);
     color: var(--ide-dim);
     font-size: 0.75rem;
@@ -952,23 +1189,143 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   }
   .w-about {
     left: 3%;
-    top: 10%;
-    width: 35%;
+    top: 9%;
+    width: 36%;
+    max-height: 78%;
   }
-  .w-mines {
-    left: 12%;
-    top: 31%;
-    width: 25%;
+
+  /* me.txt: a character sheet on a yellow legal pad. Light in both themes,
+     like paper. */
+  .sheet {
+    --ink: #2c2a24;
+    --pencil: #8a826c;
+    --line: #d9e4ef;
+    --margin: #f0a3a3;
+    padding: 0.9rem 1rem 1rem 1.6rem !important;
+    color: var(--ink);
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+    background:
+      linear-gradient(90deg, transparent 1.05rem, var(--margin) 1.05rem 1.15rem, transparent 1.15rem),
+      repeating-linear-gradient(transparent 0 calc(1.5rem - 1px), var(--line) calc(1.5rem - 1px) 1.5rem),
+      #fffbea;
+    background-attachment: local;
+  }
+  .w-about .bar {
+    background: #f7d54a;
+    border-bottom-color: #e2bd2c;
+    color: #5c4a07;
+  }
+  .sheet header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background:
+      linear-gradient(135deg, #f7d54a 0 50%, #e07a5f 50%);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .sheet h2 {
+    font-size: 1.35rem !important;
+    line-height: 1.6rem;
+    color: var(--ink);
+  }
+  .route {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 !important;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    color: var(--pencil);
+  }
+  .route i {
+    width: 3.5rem;
+    border-top: 2px dotted var(--pencil);
+    position: relative;
+  }
+  .route i::after {
+    content: '';
+    position: absolute;
+    right: -2px;
+    top: -5px;
+    border: 4px solid transparent;
+    border-left-color: var(--pencil);
+  }
+  .stats {
+    margin: 0.75rem 0 0;
+  }
+  .stats div {
+    display: grid;
+    grid-template-columns: 3.75rem 1fr;
+    gap: 0.5rem;
+  }
+  .stats dt {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--pencil);
+  }
+  .stats dd {
+    margin: 0;
+  }
+  .sheet .label {
+    margin-top: 0.75rem !important;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--pencil);
+  }
+  .badges {
+    list-style: none;
+    padding: 0;
+    margin: 0.25rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .badges li {
+    margin: 0;
+    padding: 0 0.55rem;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 0.75rem;
+    line-height: 1.35rem;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .badges li::before {
+    content: '★ ';
+    color: #d9a400;
   }
   .w-photos {
-    left: 43%;
+    left: 42%;
     top: 7%;
-    width: 26%;
+    width: 25%;
   }
   .w-music {
+    left: 71%;
+    top: 8%;
+    width: 26%;
+  }
+  .w-mines {
     left: 72%;
-    top: 18%;
-    width: 25%;
+    top: 30%;
+    width: 24%;
   }
   .dock {
     position: absolute;
@@ -1097,11 +1454,25 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
-      padding: 3rem 0.75rem 0.75rem;
+      padding: 3.9rem 0.75rem 0.75rem;
     }
     .icons {
       position: static;
       grid-template-columns: repeat(3, 1fr);
+    }
+    .reader {
+      position: static;
+      width: auto;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 0.9375rem;
+    }
+    .tiles {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .cols {
+      grid-template-columns: 1fr;
     }
     .os .win,
     .pc .win {
@@ -1115,7 +1486,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     }
     .ide {
       display: block;
-      padding-top: 2.5rem;
+      padding-top: 3.9rem;
     }
     .tree {
       border-right: none;

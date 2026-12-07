@@ -76,32 +76,51 @@ function tile(ctx: Ctx, color: string, x: number, y: number, s: number) {
   ctx.fill();
 }
 
-/** A desktop: wallpaper, link icons down the left, the "about" window. */
+/** A desktop: wallpaper, small link icons down the left, and the reader
+ * pane docked on the right half (tabs, title, tiles, two text columns). */
 export const paintMonitor: ScreenPainter = (ctx, w, h, p) => {
   desktop(ctx, w, h, ['#2b2d6e', '#7a3b69'], [
     ['#5b6ee1', 0.6, 0, 0.55],
     ['#c8553d', 0.1, 1, 0.5],
     ['#f2a65a', 0.85, 1.1, 0.5],
   ]);
-  ['#ffffff', '#62b5f5', '#8e8e96', '#0a66c2', '#ffffff', '#2f8cf0'].forEach((color, i) => {
-    const x = 28 + (i % 2) * 70;
-    const y = 30 + Math.floor(i / 2) * 68;
-    tile(ctx, color, x, y, 34);
-    rect(ctx, 'rgba(255,255,255,0.9)', x - 3, y + 41, 40, 4);
+  ['#8e8e96', '#62b5f5', '#ffffff', '#0a66c2', '#ffffff', '#2f8cf0'].forEach((color, i) => {
+    const x = 18 + (i % 2) * 46;
+    const y = 24 + Math.floor(i / 2) * 46;
+    tile(ctx, color, x, y, 24);
+    rect(ctx, 'rgba(255,255,255,0.9)', x - 1, y + 29, 26, 3);
   });
-  const x = w * 0.4;
-  const ww = w * 0.55;
-  appWindow(ctx, p, x, 34, ww, h * 0.72);
-  rect(ctx, p.muted, x + 16, 62, 80, 5);
-  rect(ctx, p.text, x + 16, 76, 140, 13);
-  [0.85, 0.75, 0.55].forEach((f, i) => rect(ctx, p.muted, x + 16, 104 + i * 12, (ww - 32) * f, 5));
-  const tw = (ww - 32 - 10) / 2;
-  for (let i = 0; i < 2; i++) {
-    const tx = x + 16 + i * (tw + 10);
-    outline(ctx, p.rule, tx, 150, tw, 42);
-    rect(ctx, p.accent, tx + 8, 159, tw * 0.45, 11);
-    rect(ctx, p.muted, tx + 8, 178, tw * 0.7, 4);
+  const x = w / 2;
+  const pw = w - x;
+  rect(ctx, 'rgba(0,0,0,0.18)', x - 6, 12, 6, h);
+  rect(ctx, p.bg, x, 12, pw, h - 12);
+  rect(ctx, p.subtle, x, 12, pw, 14);
+  rect(ctx, p.rule, x, 25, pw, 1);
+  rect(ctx, p.bg, x + 6, 15, 44, 11);
+  outline(ctx, p.rule, x + 6, 15, 44, 12);
+  rect(ctx, p.text, x + 12, 19, 30, 3);
+  rect(ctx, p.muted, x + 58, 19, 30, 3);
+  const left = x + 14;
+  const inner = pw - 28;
+  rect(ctx, p.muted, left, 36, 70, 4);
+  rect(ctx, p.text, left, 46, 110, 12);
+  [0.92, 0.6].forEach((f, i) => rect(ctx, p.text, left, 66 + i * 9, inner * f, 5));
+  [0.95, 0.9, 0.7].forEach((f, i) => rect(ctx, p.muted, left, 90 + i * 8, inner * f, 3));
+  const tw = (inner - 15) / 4;
+  for (let i = 0; i < 4; i++) {
+    const tx = left + i * (tw + 5);
+    outline(ctx, p.rule, tx, 120, tw, 26);
+    rect(ctx, p.accent, tx + 5, 126, tw * 0.55, 7);
+    rect(ctx, p.muted, tx + 5, 138, tw * 0.7, 3);
   }
+  const cw = (inner - 12) / 2;
+  for (let c = 0; c < 2; c++) {
+    const cx = left + c * (cw + 12);
+    rect(ctx, p.accent, cx, 158, 40, 4);
+    for (let i = 0; i < 6; i++) rect(ctx, p.muted, cx, 168 + i * 8, cw * (i === 5 ? 0.5 : 0.94), 3);
+  }
+  rect(ctx, p.accent, left, 226, 60, 4);
+  [0.95, 0.8].forEach((f, i) => rect(ctx, p.muted, left, 236 + i * 8, inner * f, 3));
 };
 
 /** An IDE, always dark: project tree on the left, nothing open yet. */
@@ -131,19 +150,37 @@ export const paintPersonal: ScreenPainter = (ctx, w, h, p) => {
     ['#e07a5f', 0.9, 0.9, 0.5],
     ['#3d5a80', 0.5, 1.1, 0.5],
   ]);
-  // About
-  appWindow(ctx, p, 18, 26, w * 0.36, h * 0.3);
-  [0.8, 0.7, 0.78, 0.45].forEach((f, i) => rect(ctx, p.text, 28, 52 + i * 13, w * 0.36 * f - 16, 5));
+  // me.txt: a yellow legal pad with an avatar and a list of stats.
+  const nw = w * 0.36;
+  const nh = h * 0.4;
+  rect(ctx, '#fffbea', 18, 26, nw, nh);
+  rect(ctx, '#f7d54a', 18, 26, nw, 14);
+  outline(ctx, '#e2bd2c', 18, 26, nw, nh);
+  for (let y = 52; y < 26 + nh - 4; y += 9) rect(ctx, '#d9e4ef', 19, y, nw - 2, 1);
+  rect(ctx, '#f0a3a3', 27, 41, 1, nh - 16);
+  rect(ctx, '#2c2a24', 33, 46, 18, 18);
+  rect(ctx, '#f7d54a', 35, 48, 14, 7);
+  rect(ctx, '#e07a5f', 35, 55, 14, 7);
+  rect(ctx, '#2c2a24', 57, 49, 40, 6);
+  rect(ctx, '#8a826c', 57, 59, 30, 2);
+  for (let i = 0; i < 5; i++) {
+    const y = 72 + i * 9;
+    rect(ctx, '#8a826c', 33, y, 14, 3);
+    rect(ctx, '#2c2a24', 52, y, nw * [0.5, 0.62, 0.45, 0.55, 0.4][i], 3);
+  }
   // Photos
-  appWindow(ctx, p, w * 0.43, 22, w * 0.28, h * 0.62);
-  rect(ctx, '#c8a682', w * 0.43 + 8, 44, w * 0.28 - 16, h * 0.62 - 44);
-  rect(ctx, '#8a4a2e', w * 0.43 + 30, 90, 56, 40);
-  rect(ctx, '#eadbbd', w * 0.43 + 66, 112, 46, 30);
+  appWindow(ctx, p, w * 0.42, 22, w * 0.25, h * 0.62);
+  rect(ctx, '#c8a682', w * 0.42 + 8, 44, w * 0.25 - 16, h * 0.62 - 44);
+  rect(ctx, '#8a4a2e', w * 0.42 + 22, 90, 50, 40);
+  rect(ctx, '#eadbbd', w * 0.42 + 54, 112, 40, 30);
   // Mines
-  appWindow(ctx, p, 60, h * 0.34, w * 0.27, h * 0.48);
+  const mx = w * 0.72;
+  const mw = w * 0.24;
+  const cell = (mw - 16) / 5;
+  appWindow(ctx, p, mx, h * 0.3, mw, 22 + cell * 5 + 8);
   for (let i = 0; i < 25; i++) {
     const open = [2, 3, 7, 8, 12, 13, 14].includes(i);
-    rect(ctx, open ? p.subtle : p.rule, 72 + (i % 5) * 23, h * 0.34 + 26 + Math.floor(i / 5) * 21, 20, 18);
+    rect(ctx, open ? p.subtle : p.rule, mx + 8 + (i % 5) * cell, h * 0.3 + 22 + Math.floor(i / 5) * cell, cell - 2, cell - 2);
   }
   // Dock
   ctx.fillStyle = 'rgba(255,255,255,0.3)';

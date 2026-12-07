@@ -92,6 +92,41 @@ function initWindows(root: HTMLElement) {
   }
 }
 
+/**
+ * Monitor: the reader pane docked on the right half shows About or
+ * Projects. The tabs on the pane, the desktop icons and any in-text button
+ * with a `data-view` switch it, so neither leaves the desk.
+ */
+function initReader(root: HTMLElement) {
+  const panes = [...root.querySelectorAll<HTMLElement>('[data-view-pane]')];
+  if (!panes.length) return;
+  const triggers = [...root.querySelectorAll<HTMLElement>('[data-view]')];
+
+  const show = (view: string) => {
+    for (const pane of panes) {
+      const on = pane.dataset.viewPane === view;
+      if (on && pane.hidden) pane.scrollTop = 0;
+      pane.hidden = !on;
+    }
+    for (const trigger of triggers) {
+      const on = trigger.dataset.view === view;
+      // Tabs say which is pressed, desktop icons which is current. In-text
+      // buttons are plain links in effect and say neither.
+      if (trigger.hasAttribute('aria-pressed')) trigger.setAttribute('aria-pressed', String(on));
+      else if (trigger.matches('a') && on) trigger.setAttribute('aria-current', 'true');
+      else trigger.removeAttribute('aria-current');
+    }
+  };
+
+  for (const trigger of triggers) {
+    trigger.addEventListener('click', (event) => {
+      event.preventDefault();
+      show(trigger.dataset.view!);
+    });
+  }
+  show('about');
+}
+
 /** The menu bar clocks show the visitor's own time. */
 function initClock(root: HTMLElement) {
   const clocks = [...root.querySelectorAll<HTMLElement>('[data-clock]')];
@@ -220,6 +255,7 @@ function initMines(root: HTMLElement) {
 
 export function initApps(root: HTMLElement) {
   initTree(root);
+  initReader(root);
   initWindows(root);
   initClock(root);
   initPhotos(root);

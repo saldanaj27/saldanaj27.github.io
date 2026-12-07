@@ -18,6 +18,10 @@ const FRAME = { halfWidth: 1.45, halfHeight: 0.92, compactHalfWidth: 1.25 };
 const SCREEN_FILL = 0.9;
 /** Below this stage width a screen is too small to read, so its panel fills the stage. */
 const COMPACT_WIDTH = 700;
+/** Style A: the scene is drawn this many page pixels to a pixel, then scaled
+ * up with hard edges (Desk.astro sets `image-rendering: pixelated`). */
+const PIXEL_SIZE = 3;
+const COMPACT_PIXEL_SIZE = 2;
 
 const CHIP_GAP = 0.026;
 const SHUFFLE_MS = 1100;
@@ -99,13 +103,12 @@ export function mount(root: HTMLElement) {
 
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
   } catch {
     // No WebGL after all: fall back to the plain homepage.
     document.documentElement.classList.remove('desk-on');
     return;
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
 
   const scene = new THREE.Scene();
@@ -223,6 +226,7 @@ export function mount(root: HTMLElement) {
   new ResizeObserver(() => {
     const { clientWidth: w, clientHeight: h } = stage;
     if (!w || !h) return;
+    renderer.setPixelRatio(1 / (w < COMPACT_WIDTH ? COMPACT_PIXEL_SIZE : PIXEL_SIZE));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();

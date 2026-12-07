@@ -594,3 +594,191 @@ export function paintJacket(ctx: Ctx, size: number) {
   ctx.fillText('TROJANS', 0, 0);
   ctx.restore();
 }
+
+// --- pixel textures (style A) ------------------------------------------------
+// Small textures, drawn a pixel at a time and shown unsmoothed, that carry
+// the detail the low-poly shapes leave out. See design/style-samples/.
+
+/** Sets one pixel. */
+function px(ctx: Ctx, color: string, x: number, y: number, w = 1, h = 1) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+}
+
+/** Mug wall: u wraps around the mug (u = 0 faces the room), rim at the top. */
+export function paintMugWall(ctx: Ctx, w: number, h: number) {
+  px(ctx, '#fbfaf7', 0, 0, w, h);
+  for (let x = 0; x < w; x++) {
+    px(ctx, '#e4e1da', x, 0);
+    px(ctx, '#d6d3cc', x, h - 1);
+    if (x % 3 === 0) px(ctx, '#ecE9e2', x, h - 2);
+    px(ctx, '#4f7cc4', x, 8, 1, 2);
+  }
+  // A crack running down from the rim, right of the front.
+  let cx = 10;
+  for (let y = 0; y < 12; y++) {
+    px(ctx, '#55524c', cx, y);
+    if (y % 3 === 1) {
+      cx += y % 2 ? 1 : -1;
+      px(ctx, '#55524c', cx, y);
+    }
+    px(ctx, '#bdb9b1', cx + 1, y);
+  }
+  // Coffee that ran down the front.
+  for (const [x, len] of [[2, 9], [3, 12], [4, 7], [6, 4], [46, 5], [47, 3]]) {
+    for (let y = 0; y < len; y++) px(ctx, y === len - 1 ? '#5a3e2b' : '#6b4a33', x, y);
+  }
+  px(ctx, '#4a3020', 3, 12, 1, 2);
+}
+
+/** The top of the coffee, with a little crema. */
+export function paintCoffeeTop(ctx: Ctx, w: number, h: number) {
+  const rand = seeded(5);
+  px(ctx, '#3b2a20', 0, 0, w, h);
+  for (let i = 0; i < 18; i++) px(ctx, rand() > 0.5 ? '#7a5638' : '#5a3e2b', 4 + Math.floor(rand() * 8), 4 + Math.floor(rand() * 8));
+  px(ctx, '#c9a27a', 10, 5, 2, 1);
+}
+
+/** A coffee puddle with a couple of drops. Transparent around it. */
+export function paintSpill(ctx: Ctx, w: number, h: number) {
+  ctx.clearRect(0, 0, w, h);
+  const blobs = [[12, 12, 7], [7, 9, 4], [17, 15, 4], [9, 16, 3]];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (blobs.some(([bx, by, r]) => (x - bx) ** 2 + (y - by) ** 2 < r * r)) px(ctx, (x + y) % 7 ? '#5a3e2b' : '#7a5638', x, y);
+    }
+  }
+  px(ctx, '#5a3e2b', 21, 5, 2, 1);
+  px(ctx, '#5a3e2b', 3, 20);
+  px(ctx, '#a07a55', 10, 10, 2, 1);
+}
+
+/** Banana peel: speckles, a darker seam, dark tips. */
+export function paintPeel(ctx: Ctx, w: number, h: number) {
+  const rand = seeded(9);
+  px(ctx, '#e6c84a', 0, 0, w, h);
+  for (let x = 0; x < w; x++) px(ctx, '#c9a92e', x, 0);
+  for (let i = 0; i < 16; i++) px(ctx, '#8a6a2a', 3 + Math.floor(rand() * (w - 6)), Math.floor(rand() * h));
+  for (let y = 0; y < h; y++) {
+    px(ctx, '#3d2f1a', 0, y);
+    px(ctx, '#6b5523', 1, y);
+    px(ctx, '#3d2f1a', w - 1, y);
+  }
+}
+
+/** Fine grain for a painted surface, like the desk top. */
+export function paintGrain(ctx: Ctx, w: number, h: number, base: string, light: string, dark: string) {
+  const rand = seeded(7);
+  px(ctx, base, 0, 0, w, h);
+  for (let i = 0; i < (w * h) / 16; i++) px(ctx, rand() > 0.5 ? dark : light, Math.floor(rand() * w), Math.floor(rand() * h));
+}
+
+// A 3 by 5 pixel font for key legends, one row of three per group.
+// `<` `>` `^` `v` are arrows.
+const GLYPHS: Record<string, string> = {
+  A: '.#. #.# ### #.# #.#',
+  B: '##. #.# ##. #.# ##.',
+  C: '.## #.. #.. #.. .##',
+  D: '##. #.# #.# #.# ##.',
+  E: '### #.. ##. #.. ###',
+  F: '### #.. ##. #.. #..',
+  G: '.## #.. #.# #.# .##',
+  H: '#.# #.# ### #.# #.#',
+  I: '### .#. .#. .#. ###',
+  J: '..# ..# ..# #.# .#.',
+  K: '#.# #.# ##. #.# #.#',
+  L: '#.. #.. #.. #.. ###',
+  M: '#.# ### ### #.# #.#',
+  N: '##. #.# #.# #.# #.#',
+  O: '.#. #.# #.# #.# .#.',
+  P: '##. #.# ##. #.. #..',
+  Q: '.#. #.# #.# ##. .##',
+  R: '##. #.# ##. #.# #.#',
+  S: '.## #.. .#. ..# ##.',
+  T: '### .#. .#. .#. .#.',
+  U: '#.# #.# #.# #.# ###',
+  V: '#.# #.# #.# #.# .#.',
+  W: '#.# #.# ### ### #.#',
+  X: '#.# #.# .#. #.# #.#',
+  Y: '#.# #.# .#. .#. .#.',
+  Z: '### ..# .#. #.. ###',
+  '0': '### #.# #.# #.# ###',
+  '1': '.#. ##. .#. .#. ###',
+  '2': '##. ..# .#. #.. ###',
+  '3': '##. ..# .#. ..# ##.',
+  '4': '#.# #.# ### ..# ..#',
+  '5': '### #.. ##. ..# ##.',
+  '6': '.## #.. ### #.# ###',
+  '7': '### ..# .#. .#. .#.',
+  '8': '### #.# ### #.# ###',
+  '9': '### #.# ### ..# ##.',
+  '`': '#.. .#. ... ... ...',
+  '-': '... ... ### ... ...',
+  '=': '... ### ... ### ...',
+  '[': '##. #.. #.. #.. ##.',
+  ']': '.## ..# ..# ..# .##',
+  '\\': '#.. #.. .#. ..# ..#',
+  ';': '... .#. ... .#. #..',
+  '\'': '.#. .#. ... ... ...',
+  ',': '... ... ... .#. #..',
+  '.': '... ... ... ... .#.',
+  '/': '..# ..# .#. #.. #..',
+  '<': '..# .## ### .## ..#',
+  '>': '#.. ##. ### ##. #..',
+  '^': '... .#. ### ... ...',
+  v: '... ... ### .#. ...',
+};
+
+function legend(ctx: Ctx, text: string, x: number, y: number, color: string) {
+  ctx.fillStyle = color;
+  [...text].forEach((ch, i) => {
+    const glyph = GLYPHS[ch];
+    if (!glyph) return;
+    const bits = glyph.replace(/ /g, '');
+    for (let b = 0; b < 15; b++) if (bits[b] === '#') ctx.fillRect(x + i * 4 + (b % 3), y + Math.floor(b / 3), 1, 1);
+  });
+}
+
+/** Key widths in units, row by row, as on a laptop keyboard. */
+const KEY_ROWS: { h: number; keys: [string, number][] }[] = [
+  { h: 0.6, keys: [['ESC', 1.5], ...Array.from({ length: 12 }, (_, i) => [`F${i + 1}`, 1] as [string, number]), ['', 1.5]] },
+  { h: 1, keys: [...'`1234567890-='].map((k) => [k, 1] as [string, number]).concat([['DEL', 2]]) },
+  { h: 1, keys: [['TAB', 1.5], ...[...'QWERTYUIOP[]'].map((k) => [k, 1] as [string, number]), ['\\', 1.5]] },
+  { h: 1, keys: [['CAPS', 1.8], ...[...'ASDFGHJKL;\''].map((k) => [k, 1] as [string, number]), ['RETURN', 2.2]] },
+  { h: 1, keys: [['SHIFT', 2.3], ...[...'ZXCVBNM,./'].map((k) => [k, 1] as [string, number]), ['SHIFT', 2.7]] },
+  { h: 1, keys: [['FN', 1], ['CTL', 1], ['OPT', 1], ['CMD', 1.25], ['', 5.5], ['CMD', 1.25], ['OPT', 1], ['arrows', 3]] },
+];
+/** Units across and down; the texture is `KEY_UNIT` pixels per unit. */
+export const KEYBOARD_UNITS = { w: 15, h: KEY_ROWS.reduce((sum, r) => sum + r.h, 0) };
+export const KEY_UNIT = 16;
+
+/** A laptop keyboard: every row, real key widths, small legends. No logos. */
+export function paintKeyboard(ctx: Ctx, well: string, key: string, ink: string) {
+  const U = KEY_UNIT;
+  px(ctx, well, 0, 0, KEYBOARD_UNITS.w * U, Math.ceil(KEYBOARD_UNITS.h * U));
+  const cap = (label: string, x: number, y: number, w: number, h: number) => {
+    px(ctx, key, x + 1, y + 1, w - 2, h - 2);
+    px(ctx, 'rgba(255,255,255,0.08)', x + 1, y + 1, w - 2, 1);
+    if (label && h >= 7) legend(ctx, label, x + 3, y + 2, ink);
+  };
+  let y = 0;
+  for (const row of KEY_ROWS) {
+    const h = Math.round(row.h * U);
+    let x = 0;
+    for (const [label, units] of row.keys) {
+      const w = Math.round(units * U);
+      if (label === 'arrows') {
+        const k = Math.round(w / 3);
+        const half = Math.round(h / 2);
+        cap('<', x, y + half, k, h - half);
+        cap('^', x + k, y, k, half);
+        cap('v', x + k, y + half, k, h - half);
+        cap('>', x + 2 * k, y + half, w - 2 * k, h - half);
+      } else {
+        cap(label, x, y, w, h);
+      }
+      x += w;
+    }
+    y += h;
+  }
+}

@@ -739,6 +739,8 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     width: 100%;
     height: 100%;
     touch-action: pan-y;
+    /* Style A: drawn small, scaled up with hard pixels (see index.ts). */
+    image-rendering: pixelated;
   }
   .desk-hint,
   .desk-label {

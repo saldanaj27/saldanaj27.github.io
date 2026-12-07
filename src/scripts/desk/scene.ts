@@ -5,7 +5,15 @@ import * as THREE from 'three';
 import {
   JACKET_OUTLINE,
   JACKET_SPAN,
+  KEY_UNIT,
+  KEYBOARD_UNITS,
   paintCity,
+  paintCoffeeTop,
+  paintGrain,
+  paintKeyboard,
+  paintMugWall,
+  paintPeel,
+  paintSpill,
   paintJacket,
   paintJersey,
   paintMonitor,
@@ -91,6 +99,29 @@ function canvasTexture(width: number, height: number) {
   return { ctx: canvas.getContext('2d')!, texture };
 }
 
+/** A small texture drawn a pixel at a time and shown unsmoothed (style A). */
+function pixelTexture(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
+  const { ctx, texture } = canvasTexture(width, height);
+  draw(ctx);
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  texture.anisotropy = 1;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  return texture;
+}
+
+/** A mesh with a texture, shaded flat like the rest. */
+function textured(parent: THREE.Object3D, geometry: THREE.BufferGeometry, map: THREE.Texture, pos: V3, extra: THREE.MeshLambertMaterialParameters = {}) {
+  const m = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ map, flatShading: true, ...extra }));
+  m.position.set(...pos);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
 // --- screens -------------------------------------------------------------
 
 function display(parent: THREE.Object3D, width: number, height: number, pos: V3, paint: ScreenPainter): Screen {
@@ -112,44 +143,36 @@ function display(parent: THREE.Object3D, width: number, height: number, pos: V3,
   return { anchor, width, height, repaint };
 }
 
-/** Base with keys and trackpad, and a screen hinged at the back edge. */
-function laptop(parent: THREE.Object3D, width: number, depth: number, body: number, paint: ScreenPainter) {
+type LaptopColors = { body: number; edge: number; well: string; key: string; ink: string; pad: number };
+
+/**
+ * Base with a keyboard and trackpad, and a screen hinged at the back edge.
+ * The keyboard is one texture laid out like a laptop's (see paintKeyboard).
+ * The black bezel, darker keyboard tray and lighter trackpad keep the parts
+ * apart at a glance.
+ */
+function laptop(parent: THREE.Object3D, width: number, depth: number, colors: LaptopColors, paint: ScreenPainter) {
   const g = new THREE.Group();
-  box(g, [width, 0.015, depth], [0, 0.0075, 0], body);
-  box(g, [width * 0.86, 0.002, depth * 0.44], [0, 0.016, -depth * 0.14], 0x1c1c1f);
-  // Keys: five rows, with a space bar in the front one. One instanced mesh.
-  const cols = 13;
-  const rows = 5;
-  const kw = (width * 0.86) / cols;
-  const kd = (depth * 0.44) / rows;
-  const keyColor = 0x3a3a41;
-  const slots: [number, number][] = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      if (r === rows - 1 && c >= 4 && c <= 8) continue;
-      slots.push([r, c]);
-    }
-  }
-  const keys = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(kw * 0.78, 0.003, kd * 0.76),
-    new THREE.MeshLambertMaterial({ color: keyColor, flatShading: true }),
-    slots.length,
+  box(g, [width, 0.015, depth], [0, 0.0075, 0], colors.body);
+  // A darker band round the base's edge.
+  box(g, [width + 0.002, 0.004, depth + 0.002], [0, 0.002, 0], colors.edge).castShadow = false;
+  const kw = width * 0.9;
+  const kd = (kw * KEYBOARD_UNITS.h) / KEYBOARD_UNITS.w;
+  const keys = pixelTexture(KEYBOARD_UNITS.w * KEY_UNIT, Math.ceil(KEYBOARD_UNITS.h * KEY_UNIT), (ctx) =>
+    paintKeyboard(ctx, colors.well, colors.key, colors.ink),
   );
-  const at = new THREE.Matrix4();
-  const keyZ = (r: number) => -depth * 0.14 + (r - (rows - 1) / 2) * kd;
-  slots.forEach(([r, c], i) => {
-    at.makeTranslation((c - (cols - 1) / 2) * kw, 0.0185, keyZ(r));
-    keys.setMatrixAt(i, at);
-  });
-  g.add(keys);
-  box(g, [kw * 4.78, 0.003, kd * 0.76], [0, 0.0185, keyZ(rows - 1)], keyColor).castShadow = false;
-  box(g, [width * 0.32, 0.001, depth * 0.3], [0, 0.0155, depth * 0.3], body).material.color.offsetHSL(0, 0, 0.05);
+  const keyboard = textured(g, new THREE.PlaneGeometry(kw, kd), keys, [0, 0.0153, -depth / 2 + kd / 2 + depth * 0.05]);
+  keyboard.rotation.x = -Math.PI / 2;
+  keyboard.castShadow = false;
+  const padD = depth - kd - depth * 0.14;
+  box(g, [width * 0.4, 0.001, padD], [0, 0.0155, depth / 2 - padD / 2 - depth * 0.04], colors.pad).castShadow = false;
   const lid = new THREE.Group();
   lid.position.set(0, 0.015, -depth / 2);
   lid.rotation.x = -0.3;
   const height = depth * 0.95;
-  box(lid, [width, height, 0.01], [0, height / 2, 0], body);
-  const screen = display(lid, width * 0.94, height * 0.9, [0, height / 2, 0.0056], paint);
+  box(lid, [width, height, 0.01], [0, height / 2, 0], colors.body);
+  box(lid, [width * 0.98, height * 0.97, 0.002], [0, height / 2, 0.0052], 0x0d0d0f).castShadow = false;
+  const screen = display(lid, width * 0.92, height * 0.86, [0, height / 2 + height * 0.01, 0.0064], paint);
   g.add(lid);
   parent.add(g);
   return { body: g, screen };
@@ -356,7 +379,9 @@ export function buildRoom(scene: THREE.Scene) {
   const { blind, setView } = buildWindow(scene);
 
   // Standing desk: top, crossbar, two columns on long feet.
-  box(scene, [1.5, 0.03, 0.75], [0, T - 0.015, 0], 0xf6f4ef);
+  const grain = pixelTexture(32, 32, (ctx) => paintGrain(ctx, 32, 32, '#f6f4ef', '#fbfaf6', '#ebe8e1'));
+  grain.repeat.set(12, 6);
+  textured(scene, new THREE.BoxGeometry(1.5, 0.03, 0.75), grain, [0, T - 0.015, 0]);
   box(scene, [1.2, 0.04, 0.06], [0, T - 0.05, 0], 0xdddbd6);
   for (const x of [-0.6, 0.6]) {
     box(scene, [0.07, T - 0.055, 0.08], [x, (T - 0.055) / 2 + 0.025, 0], 0xe6e4df);
@@ -370,7 +395,13 @@ export function buildRoom(scene: THREE.Scene) {
     box(work, [0.018, 0.105, 0.018], [x, 0.0525, 0.09], 0xc4c6c8);
     box(work, [0.018, 0.14, 0.018], [x, 0.07, -0.09], 0xc4c6c8);
   }
-  const workLaptop = laptop(work, 0.36, 0.25, 0x8d8f93, paintWork);
+  const workLaptop = laptop(
+    work,
+    0.36,
+    0.25,
+    { body: 0xb4b7bc, edge: 0x7d8086, well: '#2b2c30', key: '#17181b', ink: '#c9cbd0', pad: 0xc7cacf },
+    paintWork,
+  );
   workLaptop.body.position.y = 0.125;
   workLaptop.body.rotation.x = 0.14;
   screens.set('work', workLaptop.screen);
@@ -384,7 +415,16 @@ export function buildRoom(scene: THREE.Scene) {
 
   // Personal laptop, flat on the desk toward the back, angled inward.
   const personal = group(scene, [0.55, T, -0.13], -0.35, 'personal');
-  screens.set('personal', laptop(personal, 0.31, 0.21, 0x2c2b33, paintPersonal).screen);
+  screens.set(
+    'personal',
+    laptop(
+      personal,
+      0.31,
+      0.21,
+      { body: 0x4a4658, edge: 0x2a2833, well: '#1d1c23', key: '#0e0e12', ink: '#b7b3c7', pad: 0x5a566a },
+      paintPersonal,
+    ).screen,
+  );
 
   // Controller: body, two grips, two sticks.
   const controller = group(scene, [0.27, T, 0.0], 0.25, 'controller');
@@ -409,9 +449,24 @@ export function buildRoom(scene: THREE.Scene) {
   const coffee = group(scene, [-0.13, T, 0], 0, 'coffee');
   const mug = new THREE.Group();
   coffee.add(mug);
-  cyl(mug, 0.042, 0.085, [0, 0.0425, 0], 0xfbfaf7);
-  cyl(mug, 0.036, 0.002, [0, 0.086, 0], 0x3b2a20);
-  mesh(mug, new THREE.TorusGeometry(0.024, 0.007, 5, 8, Math.PI).rotateZ(Math.PI / 2), 0xfbfaf7, [-0.042, 0.045, 0]);
+  // The mug's crack, stripe and drips are painted on (paintMugWall).
+  const mugWall = pixelTexture(48, 24, (ctx) => paintMugWall(ctx, 48, 24));
+  textured(mug, new THREE.CylinderGeometry(0.042, 0.042, 0.085, 10, 1, true), mugWall, [0, 0.0425, 0], { side: THREE.DoubleSide });
+  cyl(mug, 0.042, 0.004, [0, 0.002, 0], 0xd6d3cc, 10);
+  const crema = pixelTexture(16, 16, (ctx) => paintCoffeeTop(ctx, 16, 16));
+  textured(mug, new THREE.CylinderGeometry(0.039, 0.039, 0.004, 10), crema, [0, 0.078, 0]);
+  mesh(mug, new THREE.TorusGeometry(0.024, 0.008, 4, 6, Math.PI).rotateZ(Math.PI / 2), 0xf1eee8, [-0.042, 0.045, 0]);
+  // Coffee spilled on the desk in front of the mug. It stays put when the
+  // mug lifts.
+  const spill = pixelTexture(24, 24, (ctx) => paintSpill(ctx, 24, 24));
+  const puddle = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.11, 0.11),
+    new THREE.MeshLambertMaterial({ map: spill, transparent: true, alphaTest: 0.5 }),
+  );
+  puddle.rotation.x = -Math.PI / 2;
+  puddle.position.set(0.0, 0.0008, 0.075);
+  puddle.receiveShadow = true;
+  coffee.add(puddle);
   const banana = new THREE.Group();
   banana.position.set(0.14, 0, 0.12);
   coffee.add(banana);
@@ -420,7 +475,8 @@ export function buildRoom(scene: THREE.Scene) {
     new THREE.Vector3(0, 0.018, 0.045),
     new THREE.Vector3(0.09, 0.018, -0.03),
   );
-  mesh(banana, new THREE.TubeGeometry(curve, 6, 0.017, 6), 0xe6c84a, [0, 0, 0]);
+  const peel = pixelTexture(32, 8, (ctx) => paintPeel(ctx, 32, 8));
+  textured(banana, new THREE.TubeGeometry(curve, 6, 0.017, 5), peel, [0, 0, 0]);
   box(banana, [0.016, 0.012, 0.012], [-0.095, 0.02, -0.023], 0x5a4a2a);
   hitArea(coffee, [0.2, 0.05, 0.1], [0.14, 0.025, 0.12]);
 

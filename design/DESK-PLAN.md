@@ -31,11 +31,12 @@ most of 2), waiting on Javier's review.
 | Monitor | Center | Zooms in, intro and metric dashboard |
 | Personal laptop | Right | Zooms in, about me and what I'm listening to |
 | Controller | Beside monitor | Current games |
-| Poker chips | On the mouse pad | Two stacks do a chip shuffle, one-line note |
+| Poker chips | On the mouse pad | One stack is cut in two and shuffled back together, one-line note |
 | Coffee and banana | In front of monitor | One-line note |
 | Game day button | Wall or corner | Toggles the USC theme |
 | USC jacket (game day only) | Hung on the wall | One-line note |
-| Window | Wall, left of the desk | New York in one pane, Los Angeles in the other, one-line note |
+| Window | Wall, left of the desk | Shows New York. Click and the blind drops, then lifts on Los Angeles (and back) |
+| Light switch | Wall, above the work laptop | Toggles the site's light and dark theme. Room colors do not change yet |
 | Rambi and Coco on their bed | Floor, close beside the desk on the left | Note and photos |
 
 ## Layout from the photos
@@ -145,9 +146,6 @@ is explanation enough.
 **Game day button:** Game day / Back to work
 
 **Spotify:** Listening now / Last played
-
-**Window:** New York on the left, Los Angeles on the right. I live in one and
-grew up in the other.
 
 **Dogs:** Rambi (cream) and Coco (brown), both past sixteen. Yes, I named an
 agent harness after Rambi.

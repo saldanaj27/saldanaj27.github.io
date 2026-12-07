@@ -5,7 +5,7 @@ interface Props {
 const { metrics } = Astro.props;
 ---
 
-<div class="metric-strip" role="list">
+<div class="metric-strip" role="list" style={`--cols: ${metrics.length}`}>
   {
     metrics.map((m) => (
       <div class="metric" role="listitem">
@@ -19,7 +19,7 @@ const { metrics } = Astro.props;
 <style>
   .metric-strip {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(var(--cols), 1fr);
     gap: 1.25rem 1rem;
     border-top: 1px solid var(--rule);
     border-bottom: 1px solid var(--rule);

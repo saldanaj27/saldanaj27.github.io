@@ -11,7 +11,6 @@ just not part of the live site.
   reviews the written copy. Pages still exist at their URLs
   (`/work/rambi/`, `/work/authorization-platform/`, etc.), just unlinked and
   unindexed.
-- UID Generation Service callout removed from `/work/` entirely.
 - Homepage metric strip trimmed back to 4 tiles: `1M+ daily auth requests`,
   `30+ services consuming`, `2h → 8m RBAC provisioning`, `62% cheaper Rambi
   planning`. (Dropped the Rambi test-count and bug-count tiles.)

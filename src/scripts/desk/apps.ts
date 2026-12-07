@@ -73,6 +73,9 @@ function initWindows(root: HTMLElement) {
       const y = Math.min(Math.max(event.clientY - grab.y, menu), area.clientHeight - bar.offsetHeight);
       win.style.left = `${left}px`;
       win.style.top = `${y}px`;
+      // Kept as fractions too, so the laptop's small drawing can follow.
+      win.dataset.rx = String(left / area.clientWidth);
+      win.dataset.ry = String(y / area.clientHeight);
     });
     const drop = () => (grab = null);
     bar.addEventListener('pointerup', drop);

@@ -310,6 +310,26 @@ city views are drawn large, then shrunk with `shrinkKeepingLights` so lit
 windows and stars stay as single bright pixels. Chips are larger with edge
 spots. The zoom is 700 ms.
 
+Then (same day): `PIXEL_SIZE` 1.5 (1.25 on phones). Everything else in
+style A: jacket (drawn large and shrunk, keeping the gold), controller top,
+pen cup, gum, desk keyboard (same layout as the laptops'), mouse pad and
+mouse, window frame and blind, carpet. Camera target raised to 0.76 to
+make room on the wall.
+
+Room additions built (Javier approved the ideas): a shelf between the
+window and the monitor (books, plant, soccer ball, Peru flag), a framed LA
+to NYC map, a photo strip right of the monitor that opens the Photos window
+(it uses the published photos), a race bib right of the desk, a rug, and a
+desk lamp on the back right corner that comes on in the dark theme and
+toggles on click. The game day button moved right to make room. New notes
+(ball, flag, map, bib) are draft copy, not yet approved.
+
+Screens: the small drawings on the displays now read the real panels
+(`setScreenSource` in art.ts), so they show the same layout and text, and
+each display is redrawn when its screen closes: the reader's view, the
+open README, the terminal, open and dragged windows, the current photo
+and the Mines board.
+
 Wanted details:
 - Coffee mug: cracks, and coffee spilled or dripping.
 - Laptops: more color and contrast between screen bezel, lid and body.

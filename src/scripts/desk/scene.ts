@@ -8,6 +8,18 @@ import {
   KEY_UNIT,
   KEYBOARD_UNITS,
   paintCity,
+  paintBall,
+  paintBib,
+  paintBlind,
+  paintCarpet,
+  paintControllerTop,
+  paintGum,
+  paintLeaves,
+  paintMap,
+  paintPenCup,
+  paintPeruFlag,
+  paintRug,
+  paintSpine,
   paintCoffeeTop,
   paintDogJersey,
   paintFur,
@@ -113,6 +125,22 @@ function pixelTexture(width: number, height: number, draw: (ctx: CanvasRendering
   return texture;
 }
 
+/** Draws large with `paint`, then shrinks by `factor` keeping bright details (gold piping, lights). */
+function pixelFromLarge(width: number, height: number, factor: number, paint: (ctx: CanvasRenderingContext2D) => void) {
+  const big = document.createElement('canvas');
+  big.width = width;
+  big.height = height;
+  paint(big.getContext('2d')!);
+  return pixelTexture(width / factor, height / factor, (ctx) => shrinkKeepingLights(big, ctx, factor));
+}
+
+/** A grainy pixel surface in one color, for plain painted things. */
+function grainTexture(base: string, light: string, dark: string, repeat: [number, number] = [1, 1]) {
+  const t = pixelTexture(16, 16, (ctx) => paintGrain(ctx, 16, 16, base, light, dark));
+  t.repeat.set(...repeat);
+  return t;
+}
+
 /** A mesh with a texture, shaded flat like the rest. */
 function textured(parent: THREE.Object3D, geometry: THREE.BufferGeometry, map: THREE.Texture, pos: V3, extra: THREE.MeshLambertMaterialParameters = {}) {
   const m = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ map, flatShading: true, ...extra }));
@@ -126,7 +154,7 @@ function textured(parent: THREE.Object3D, geometry: THREE.BufferGeometry, map: T
 // --- screens -------------------------------------------------------------
 
 function display(parent: THREE.Object3D, width: number, height: number, pos: V3, paint: ScreenPainter): Screen {
-  const pw = 512;
+  const pw = 1024;
   const ph = Math.round((pw * height) / width);
   const { ctx, texture } = canvasTexture(pw, ph);
   const anchor = new THREE.Mesh(
@@ -336,8 +364,9 @@ function buildJacket(scene: THREE.Scene) {
   shape.closePath();
 
   const size = 512;
-  const { ctx, texture } = canvasTexture(size, size);
-  paintJacket(ctx, size);
+  const texture = pixelFromLarge(size, size, 4, (ctx) => paintJacket(ctx, size));
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
   // Extruded faces use the outline's own coordinates as UVs, so map the
   // square the texture covers onto them.
   texture.repeat.set(1 / JACKET_SPAN, 1 / JACKET_SPAN);
@@ -441,28 +470,34 @@ function buildWindow(scene: THREE.Scene) {
 
   // Blind, rolled up at the top. Its geometry hangs from the top edge so
   // scaling it in y pulls it down over the glass.
-  const blind = box(win, [0.74, 0.6, 0.006], [0, 0.3, 0.03], 0xf1ece0);
+  const ribs = pixelTexture(8, 24, (ctx) => paintBlind(ctx, 8, 24));
+  ribs.repeat.set(6, 3);
+  const blind = textured(win, new THREE.BoxGeometry(0.74, 0.6, 0.006), ribs, [0, 0.3, 0.03]);
   blind.geometry.translate(0, -0.3, 0);
   blind.scale.y = BLIND_REST;
 
-  const frame = 0xfbfaf7;
-  box(win, [0.8, 0.04, 0.05], [0, 0.32, 0.035], frame);
-  box(win, [0.86, 0.04, 0.07], [0, -0.32, 0.045], frame);
-  box(win, [0.04, 0.68, 0.05], [-0.39, 0, 0.035], frame);
-  box(win, [0.04, 0.68, 0.05], [0.39, 0, 0.035], frame);
-  box(win, [0.016, 0.6, 0.02], [0, 0, 0.022], frame);
+  const paint = grainTexture('#fbfaf7', '#ffffff', '#ecebe6', [4, 1]);
+  const frame = (size: V3, pos: V3) => textured(win, new THREE.BoxGeometry(...size), paint, pos);
+  frame([0.8, 0.04, 0.05], [0, 0.32, 0.035]);
+  frame([0.86, 0.04, 0.07], [0, -0.32, 0.045]);
+  frame([0.04, 0.68, 0.05], [-0.39, 0, 0.035]);
+  frame([0.04, 0.68, 0.05], [0.39, 0, 0.035]);
+  frame([0.016, 0.6, 0.02], [0, 0, 0.022]);
 
   return { blind, setView };
 }
 
 // --- the room ------------------------------------------------------------
 
-export function buildRoom(scene: THREE.Scene) {
+/** `onTexture` is called when a texture finishes loading late (the photos). */
+export function buildRoom(scene: THREE.Scene, onTexture?: () => void) {
   const screens = new Map<string, Screen>();
 
   // The wall and floor run past every edge of the view, so the room is the
   // whole page. Warm, light colors that sit well with the site palette.
-  box(scene, [16, 0.02, 9], [0, -0.01, 4.05], 0x7d756d).castShadow = false;
+  const carpet = pixelTexture(32, 32, (ctx) => paintCarpet(ctx, 32, 32));
+  carpet.repeat.set(80, 45);
+  textured(scene, new THREE.BoxGeometry(16, 0.02, 9), carpet, [0, -0.01, 4.05]).castShadow = false;
   const wall = box(scene, [16, 7, 0.02], [0, 3.5, -0.45], 0xfbf7ee);
   wall.castShadow = false;
   // The wall faces away from the light, so it carries a little glow of its
@@ -523,7 +558,19 @@ export function buildRoom(scene: THREE.Scene) {
   const controller = group(scene, [0.27, T, 0.0], 0.25, 'controller');
   const pad = new THREE.Group();
   controller.add(pad);
-  box(pad, [0.11, 0.032, 0.062], [0, 0.03, 0], 0x18181b);
+  const padTop = pixelTexture(32, 14, (ctx) => paintControllerTop(ctx, 32, 14));
+  const padSide = new THREE.MeshLambertMaterial({ color: 0x18181b, flatShading: true });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.032, 0.062), [
+    padSide,
+    padSide,
+    new THREE.MeshLambertMaterial({ map: padTop, flatShading: true }),
+    padSide,
+    padSide,
+    padSide,
+  ]);
+  body.position.set(0, 0.03, 0);
+  body.castShadow = true;
+  pad.add(body);
   const sticks: THREE.Mesh[] = [];
   for (const x of [-0.05, 0.05]) {
     cyl(pad, 0.021, 0.075, [x, 0.024, 0.03], 0x18181b, 8).rotation.x = Math.PI / 2 - 0.35;
@@ -532,7 +579,8 @@ export function buildRoom(scene: THREE.Scene) {
   hitArea(controller, [0.19, 0.08, 0.15], [0, 0.04, 0.01]);
 
   // Pen cup behind the controller.
-  cyl(scene, 0.038, 0.1, [0.3, T + 0.05, -0.26], 0x6d7f8c, 10);
+  const cup = pixelTexture(32, 16, (ctx) => paintPenCup(ctx, 32, 16));
+  textured(scene, new THREE.CylinderGeometry(0.038, 0.038, 0.1, 10), cup, [0.3, T + 0.05, -0.26]);
   [0x2b4fa8, 0xa8541f, 0x2f4a36, 0xe6c84a].forEach((color, i) => {
     const pen = cyl(scene, 0.004, 0.15, [0.285 + i * 0.011, T + 0.1, -0.265 + (i % 2) * 0.014], color, 6);
     pen.rotation.z = 0.18 - i * 0.12;
@@ -574,14 +622,20 @@ export function buildRoom(scene: THREE.Scene) {
   hitArea(coffee, [0.2, 0.05, 0.1], [0.14, 0.025, 0.12]);
 
   // Gum, keyboard, mouse pad with wrist rest, mouse. All well onto the desk.
-  box(scene, [0.08, 0.015, 0.05], [0.18, T + 0.0075, 0.14], 0xc9dbe0);
+  const gum = pixelTexture(16, 10, (ctx) => paintGum(ctx, 16, 10));
+  textured(scene, new THREE.BoxGeometry(0.08, 0.015, 0.05), gum, [0.18, T + 0.0075, 0.14]);
+  // Desk keyboard: white, the same layout as the laptops'.
   box(scene, [0.28, 0.01, 0.11], [-0.02, T + 0.005, 0.25], 0xfafafa);
-  for (let row = 0; row < 4; row++) {
-    box(scene, [0.262, 0.004, 0.019], [-0.02, T + 0.012, 0.214 + row * 0.024], 0xe6e6e2);
-  }
-  cyl(scene, 0.11, 0.006, [0.47, T + 0.003, 0.2], 0x141416, 16).scale.z = 1.25;
+  const deskKeys = pixelTexture(KEYBOARD_UNITS.w * KEY_UNIT, Math.ceil(KEYBOARD_UNITS.h * KEY_UNIT), (ctx) =>
+    paintKeyboard(ctx, '#dcdcd7', '#fbfbf9', '#8d8d88'),
+  );
+  const deskKeyboard = textured(scene, new THREE.PlaneGeometry(0.264, 0.264 * (KEYBOARD_UNITS.h / KEYBOARD_UNITS.w)), deskKeys, [-0.02, T + 0.0105, 0.25]);
+  deskKeyboard.rotation.x = -Math.PI / 2;
+  deskKeyboard.castShadow = false;
+  textured(scene, new THREE.CylinderGeometry(0.11, 0.11, 0.006, 16), grainTexture('#141416', '#202024', '#0c0c0e', [3, 3]), [0.47, T + 0.003, 0.2]).scale.z = 1.25;
   blob(scene, [0.07, 0.014, 0.026], [0.47, T + 0.007, 0.305], 0x1b1b1e, 1);
-  blob(scene, [0.028, 0.015, 0.048], [0.51, T + 0.016, 0.2], 0xfafafa, 1);
+  const mouse = textured(scene, new THREE.IcosahedronGeometry(1, 1), grainTexture('#fafafa', '#ffffff', '#e4e4e0'), [0.51, T + 0.016, 0.2]);
+  mouse.scale.set(0.028, 0.015, 0.048);
 
   // Poker chips on the pad, kept as one stack until they are shuffled.
   const chipGroup = group(scene, [0.41, T + 0.006, 0.14], 0, 'chips');
@@ -648,10 +702,12 @@ export function buildRoom(scene: THREE.Scene) {
   hitArea(lightSwitch, [0.16, 0.2, 0.04], [0, 0, 0.02]);
 
   // Game day button on the wall. It brings out the jacket and the jerseys.
-  const gameday = group(scene, [0.5, 1.3, -0.44], 0, 'gameday');
+  const gameday = group(scene, [0.64, 1.33, -0.44], 0, 'gameday');
   box(gameday, [0.16, 0.16, 0.02], [0, 0, 0.01], 0xfbfaf7);
   const cap = cyl(gameday, 0.05, 0.03, [0, 0, 0.035], 0x8c8c8c);
   cap.rotation.x = Math.PI / 2;
+  // A gold rim, so the lit button reads as a button and not a flag.
+  mesh(gameday, new THREE.TorusGeometry(0.056, 0.009, 4, 16), GOLD, [0, 0, 0.034]);
 
   const jacket = buildJacket(scene);
   const dressForGameDay = (on: boolean) => {
@@ -661,7 +717,120 @@ export function buildRoom(scene: THREE.Scene) {
     (cap.material as THREE.MeshLambertMaterial).color.set(on ? CARDINAL : 0x8c8c8c);
   };
 
+  // --- room additions ----------------------------------------------------
+  // Rug under the desk.
+  const rug = pixelTexture(96, 56, (ctx) => paintRug(ctx, 96, 56));
+  rug.wrapS = THREE.ClampToEdgeWrapping;
+  rug.wrapT = THREE.ClampToEdgeWrapping;
+  const rugMesh = textured(scene, new THREE.BoxGeometry(1.7, 0.006, 1.0), rug, [0.05, 0.003, 0.12]);
+  rugMesh.castShadow = false;
+
+  // Shelf above the work laptop: books, a plant, a soccer ball, Peru's flag.
+  const SHELF_Y = 1.3;
+  const wood = grainTexture('#c79a6b', '#d6ab7c', '#b5875a', [6, 1]);
+  textured(scene, new THREE.BoxGeometry(0.62, 0.022, 0.15), wood, [-0.36, SHELF_Y, -0.365]);
+  for (const x of [-0.58, -0.14]) box(scene, [0.02, 0.06, 0.1], [x, SHELF_Y - 0.04, -0.39], 0x8e8f93);
+  const onShelf = SHELF_Y + 0.011;
+  const books: [number, number, string, string][] = [
+    [0.028, 0.15, '#2f5f8a', '#e9d8b4'],
+    [0.022, 0.13, '#b4553c', '#f1e6cc'],
+    [0.032, 0.165, '#3f6b4a', '#e9b949'],
+    [0.025, 0.14, '#e9d8b4', '#7a5638'],
+    [0.03, 0.155, '#5b4a7a', '#e9d8b4'],
+  ];
+  let bx = -0.645;
+  books.forEach(([w, h, base, ink], i) => {
+    const spine = pixelTexture(6, 32, (ctx) => paintSpine(ctx, 6, 32, base, ink, i + 1));
+    textured(scene, new THREE.BoxGeometry(w, h, 0.11), spine, [bx + w / 2, onShelf + h / 2, -0.37]);
+    bx += w + 0.002;
+  });
+  // One leaning on the rest.
+  const leaner = textured(scene, new THREE.BoxGeometry(0.026, 0.14, 0.11), pixelTexture(6, 32, (ctx) => paintSpine(ctx, 6, 32, '#d0a43a', '#3b3226', 9)), [bx + 0.03, onShelf + 0.066, -0.37]);
+  leaner.rotation.z = 0.32;
+
+  const plant = group(scene, [-0.39, onShelf, -0.37]);
+  textured(plant, new THREE.CylinderGeometry(0.04, 0.032, 0.06, 8), grainTexture('#c0643f', '#d1764f', '#a5532f'), [0, 0.03, 0]);
+  const leaves = pixelTexture(16, 16, (ctx) => paintLeaves(ctx, 16, 16));
+  [[0, 0.1, 0, 0.05], [-0.035, 0.085, 0.01, 0.035], [0.035, 0.09, -0.01, 0.038], [0.01, 0.13, 0.01, 0.03]].forEach(([x, y, z, r]) => {
+    const leaf = textured(plant, new THREE.IcosahedronGeometry(r, 0), leaves, [x, y, z]);
+    leaf.scale.y = 1.2;
+  });
+  // A trailing vine over the front of the shelf.
+  [0, 1, 2].forEach((i) => textured(plant, new THREE.IcosahedronGeometry(0.014, 0), leaves, [0.03 + i * 0.008, 0.02 - i * 0.03, 0.05]));
+
+  const ball = group(scene, [-0.26, onShelf + 0.055, -0.37], 0, 'ball');
+  textured(ball, new THREE.IcosahedronGeometry(0.055, 1), pixelTexture(24, 24, (ctx) => paintBall(ctx, 24, 24)), [0, 0, 0]);
+
+  const flag = group(scene, [-0.15, onShelf, -0.37], -0.3, 'flag');
+  cyl(flag, 0.022, 0.012, [0, 0.006, 0], 0x3b3226, 8);
+  cyl(flag, 0.003, 0.16, [0, 0.08, 0], 0xc4c6c8, 6);
+  const flagMesh = textured(flag, new THREE.PlaneGeometry(0.09, 0.06), pixelTexture(18, 12, (ctx) => paintPeruFlag(ctx, 18, 12)), [0.047, 0.13, 0], {
+    side: THREE.DoubleSide,
+  });
+  flagMesh.castShadow = false;
+  hitArea(flag, [0.12, 0.18, 0.06], [0.03, 0.09, 0]);
+
+  // Framed map: Los Angeles to New York.
+  const map = group(scene, [0.2, 1.39, -0.44], 0, 'map');
+  box(map, [0.27, 0.19, 0.015], [0, 0, 0.0075], 0x3b3226);
+  textured(map, new THREE.PlaneGeometry(0.24, 0.16), pixelTexture(64, 42, (ctx) => paintMap(ctx, 64, 42)), [0, 0, 0.0155]).castShadow = false;
+
+  // A race bib pinned to the wall.
+  const bib = group(scene, [1.24, 0.74, -0.44], 0, 'bib');
+  const bibMesh = textured(bib, new THREE.PlaneGeometry(0.13, 0.1), pixelTexture(28, 22, (ctx) => paintBib(ctx, 28, 22)), [0, 0, 0.004]);
+  bibMesh.rotation.z = -0.06;
+  bibMesh.castShadow = false;
+
+  // A photo strip, pinned right of the monitor. It opens the Photos window.
+  const strip = group(scene, [0.44, 1.13, -0.44], 0, 'photos');
+  box(strip, [0.066, 0.21, 0.003], [0, 0, 0.0015], 0xfbfbf8);
+  const shots = ['/photos/family-5.jpg', '/photos/family-4.jpg', '/photos/family-2.jpg'];
+  shots.forEach((src, i) => {
+    const texture = pixelTexture(16, 14, (ctx) => {
+      ctx.fillStyle = '#d6d3cc';
+      ctx.fillRect(0, 0, 16, 14);
+    });
+    const photo = textured(strip, new THREE.PlaneGeometry(0.054, 0.054), texture, [0, 0.068 - i * 0.066, 0.004]);
+    photo.castShadow = false;
+    const image = new Image();
+    image.onload = () => {
+      const ctx = (texture.image as HTMLCanvasElement).getContext('2d')!;
+      // Cover-crop the photo into the small square, then let it show as pixels.
+      const side = Math.min(image.width, image.height);
+      ctx.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 16, 14);
+      texture.needsUpdate = true;
+      onTexture?.();
+    };
+    image.src = src;
+  });
+  box(strip, [0.012, 0.012, 0.01], [0, 0.1, 0.006], 0xd91023);
+
+  // Desk lamp, back right corner, leaning over the personal laptop. On in
+  // the dark theme, and a click toggles it.
+  const lamp = group(scene, [0.68, T, -0.3], -0.6, 'lamp');
+  const metal = grainTexture('#2b2d33', '#3a3d45', '#1f2126');
+  textured(lamp, new THREE.CylinderGeometry(0.055, 0.06, 0.014, 10), metal, [0, 0.007, 0]);
+  const arm1 = textured(lamp, new THREE.CylinderGeometry(0.007, 0.007, 0.26, 6), metal, [0, 0.13, 0]);
+  arm1.rotation.z = 0.25;
+  arm1.position.x = -0.032;
+  const arm2 = textured(lamp, new THREE.CylinderGeometry(0.007, 0.007, 0.2, 6), metal, [-0.12, 0.3, 0]);
+  arm2.rotation.z = 1.2;
+  const shade = textured(lamp, new THREE.ConeGeometry(0.05, 0.07, 10, 1, true), metal, [-0.21, 0.29, 0], { side: THREE.DoubleSide });
+  shade.rotation.z = 0.5;
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), new THREE.MeshBasicMaterial({ color: 0x9a9690 }));
+  bulb.position.set(-0.215, 0.27, 0);
+  lamp.add(bulb);
+  const lampLight = new THREE.SpotLight(0xffd9a0, 0, 1.4, 0.8, 0.6, 1.2);
+  lampLight.position.copy(bulb.position);
+  lampLight.target.position.set(-0.32, -0.2, 0.1);
+  lamp.add(lampLight, lampLight.target);
+  const setLamp = (on: boolean) => {
+    lampLight.intensity = on ? 2.4 : 0;
+    bulb.material.color.set(on ? 0xffe6b0 : 0x9a9690);
+  };
+
   return {
+    setLamp,
     screens,
     chips,
     pad,

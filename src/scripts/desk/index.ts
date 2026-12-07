@@ -5,23 +5,23 @@
 // animation and shows a short note that fades on its own.
 import * as THREE from 'three';
 import { gameDays } from '../../data/gamedays';
-import type { Palette } from './art';
+import { setScreenSource, type Palette } from './art';
 import { BLIND_REST, CHIP_HEIGHT, buildRoom } from './scene';
 
 /** Where the camera looks, and the direction it looks from. */
-const CAM_TARGET = new THREE.Vector3(-0.1, 0.7, 0);
+const CAM_TARGET = new THREE.Vector3(-0.1, 0.76, 0);
 const CAM_DIR = new THREE.Vector3(0, 0.42, 1).normalize();
 const VFOV = 30;
 /** Half the width and height of the scene the home view must keep in frame. */
-const FRAME = { halfWidth: 1.45, halfHeight: 0.92, compactHalfWidth: 1.25 };
+const FRAME = { halfWidth: 1.45, halfHeight: 0.98, compactHalfWidth: 1.25 };
 /** How much of the view a zoomed screen fills. */
 const SCREEN_FILL = 0.9;
 /** Below this stage width a screen is too small to read, so its panel fills the stage. */
 const COMPACT_WIDTH = 700;
 /** Style A: the scene is drawn this many page pixels to a pixel, then scaled
  * up with hard edges (Desk.astro sets `image-rendering: pixelated`). */
-const PIXEL_SIZE = 2;
-const COMPACT_PIXEL_SIZE = 1.5;
+const PIXEL_SIZE = 1.5;
+const COMPACT_PIXEL_SIZE = 1.25;
 
 const CHIP_GAP = 0.032;
 const SHUFFLE_MS = 1100;
@@ -124,11 +124,14 @@ export function mount(root: HTMLElement) {
   glow.position.set(0, 1.15, 0.25);
   scene.add(sky, sun, glow);
 
-  const room = buildRoom(scene);
+  setScreenSource(root);
+  const room = buildRoom(scene, () => (dirty = true));
   const { screens, chips, pad, sticks, mug, banana, breathers, blind, toggle } = room;
   scene.updateMatrixWorld(true);
   let dirty = true;
   let cityIndex = 0;
+  /** The desk lamp: on with the room lights off, unless the visitor flips it. */
+  let lampOn = false;
 
   // --- theme -----------------------------------------------------------
   // The light switch and the site's theme button are the same control. In
@@ -143,6 +146,8 @@ export function mount(root: HTMLElement) {
     glow.intensity = dark ? 1.2 : 0;
     toggle.position.y = dark ? -0.015 : 0.015;
     room.setView(cityIndex, dark);
+    lampOn = dark;
+    room.setLamp(lampOn);
     const palette = readPalette();
     for (const screen of screens.values()) screen.repaint(palette);
     dirty = true;
@@ -397,6 +402,8 @@ export function mount(root: HTMLElement) {
 
   function closeScreen() {
     if (!zoomed) return;
+    // Redraw the display with whatever the visitor left open on it.
+    screens.get(zoomed)?.repaint(readPalette());
     panelEl.hidden = true;
     closeEl.hidden = true;
     panelShown = false;
@@ -581,6 +588,16 @@ export function mount(root: HTMLElement) {
         return;
       case 'switch':
         document.getElementById('theme-toggle')?.click();
+        return;
+      case 'lamp':
+        lampOn = !lampOn;
+        room.setLamp(lampOn);
+        dirty = true;
+        return;
+      case 'photos':
+        // The photo strip opens the personal laptop with Photos in front.
+        openScreen('personal');
+        root.querySelector<HTMLButtonElement>('[data-dock="photos"]')?.click();
         return;
       case 'chips':
         if (animate && !shuffleStart) shuffleStart = now;

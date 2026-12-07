@@ -76,148 +76,490 @@ function tile(ctx: Ctx, color: string, x: number, y: number, s: number) {
   ctx.fill();
 }
 
-/** A desktop: wallpaper, small link icons down the left, and the reader
- * pane docked on the right half (tabs, title, tiles, two text columns). */
+// The screens read their content from the real panels in Desk.astro, so the
+// small drawing on each display matches what opens when it is clicked,
+// including what the visitor left open. index.ts redraws a screen when it
+// closes.
+let source: HTMLElement | null = null;
+/** Where the screen drawings read their content from: the desk's root element. */
+export function setScreenSource(root: HTMLElement) {
+  source = root;
+}
+const find = <T extends Element = HTMLElement>(selector: string) => source?.querySelector<T>(selector) ?? null;
+const findAll = <T extends Element = HTMLElement>(selector: string) => [...(source?.querySelectorAll<T>(selector) ?? [])];
+const textOf = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+/** Hidden by itself or a parent, not counting the screen panel being closed. */
+const shut = (el: Element) => Boolean(el.closest('[hidden]:not([data-panel])'));
+
+/** Writes `text` wrapped to `width`, at most `lines` lines. Returns the next y. */
+function wrap(ctx: Ctx, text: string, x: number, y: number, width: number, lineH: number, lines = 99) {
+  const words = text.split(' ');
+  let line = '';
+  let n = 0;
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width > width && line) {
+      ctx.fillText(line, x, y);
+      y += lineH;
+      line = word;
+      if (++n >= lines) return y;
+    } else {
+      line = next;
+    }
+  }
+  if (line) {
+    ctx.fillText(line, x, y);
+    y += lineH;
+  }
+  return y;
+}
+
+function font(ctx: Ctx, size: number, family: 'sans' | 'serif' | 'mono', weight = 400) {
+  const stack = { sans: 'system-ui, sans-serif', serif: 'Georgia, serif', mono: 'ui-monospace, Menlo, monospace' }[family];
+  ctx.font = `${weight} ${size}px ${stack}`;
+  ctx.textBaseline = 'top';
+}
+
+function roundRect(ctx: Ctx, color: string, x: number, y: number, w: number, h: number, r: number) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
+}
+
+/** A macOS-style menu bar with a name and a clock. */
+function menubar(ctx: Ctx, w: number, h: number, name: string) {
+  rect(ctx, 'rgba(16,16,28,0.4)', 0, 0, w, h);
+  font(ctx, h * 0.62, 'sans', 600);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(name, h * 0.5, h * 0.2);
+  font(ctx, h * 0.62, 'sans');
+  let x = h * 0.5 + ctx.measureText(name).width + h;
+  for (const item of ['File', 'Edit', 'View', 'Window']) {
+    ctx.fillText(item, x, h * 0.2);
+    x += ctx.measureText(item).width + h * 0.8;
+  }
+  const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date());
+  ctx.textAlign = 'right';
+  ctx.fillText(clock, w - h * 0.5, h * 0.2);
+  ctx.textAlign = 'left';
+}
+
+const ICON_COLORS: Record<string, string> = {
+  About: '#8e8e96',
+  Projects: '#62b5f5',
+  Resume: '#ffffff',
+  LinkedIn: '#0a66c2',
+  GitHub: '#ffffff',
+  Email: '#2f8cf0',
+};
+
+/** Monitor: wallpaper, icon column, and the reader showing About or Projects. */
 export const paintMonitor: ScreenPainter = (ctx, w, h, p) => {
   desktop(ctx, w, h, ['#2b2d6e', '#7a3b69'], [
     ['#5b6ee1', 0.6, 0, 0.55],
     ['#c8553d', 0.1, 1, 0.5],
     ['#f2a65a', 0.85, 1.1, 0.5],
   ]);
-  ['#8e8e96', '#62b5f5', '#ffffff', '#0a66c2', '#ffffff', '#2f8cf0'].forEach((color, i) => {
-    const y = 20 + i * 40;
-    tile(ctx, color, 10, y, 22);
-    rect(ctx, 'rgba(255,255,255,0.9)', 9, y + 26, 24, 3);
+  const bar = Math.round(h * 0.04);
+  menubar(ctx, w, bar, 'Javier Saldana');
+
+  // Icon column, flush left.
+  const view = find('[data-view-pane]:not([hidden])')?.dataset.viewPane ?? 'about';
+  const icons = findAll('.icons a');
+  const cell = (h - bar) / Math.max(icons.length + 0.5, 6.5);
+  icons.forEach((a, i) => {
+    const label = textOf(a);
+    const y = bar + cell * 0.3 + i * cell;
+    if (a.dataset.view === view) roundRect(ctx, 'rgba(255,255,255,0.22)', 3, y - 2, cell * 0.95, cell * 0.92, 4);
+    tile(ctx, ICON_COLORS[label] ?? '#cccccc', 3 + cell * 0.25, y + 1, cell * 0.45);
+    font(ctx, cell * 0.16, 'sans', 600);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, 3 + cell * 0.47, y + cell * 0.55);
+    ctx.textAlign = 'left';
   });
-  const x = w / 2;
-  const pw = w - x;
-  rect(ctx, 'rgba(0,0,0,0.18)', x - 6, 12, 6, h);
-  rect(ctx, p.bg, x, 12, pw, h - 12);
-  rect(ctx, p.subtle, x, 12, pw, 14);
-  rect(ctx, p.rule, x, 25, pw, 1);
+
+  // Reader, docked on the right half.
+  const x0 = w / 2;
+  const rw = w - x0;
+  rect(ctx, 'rgba(0,0,0,0.2)', x0 - 4, bar, 4, h);
+  rect(ctx, p.bg, x0, bar, rw, h - bar);
+  const rb = Math.round(h * 0.05);
+  rect(ctx, p.subtle, x0, bar, rw, rb);
+  rect(ctx, p.rule, x0, bar + rb, rw, 1);
   ctx.fillStyle = p.accent;
   ctx.beginPath();
-  ctx.arc(x + 12, 19, 4, 0, Math.PI * 2);
+  ctx.arc(x0 + rb * 0.6, bar + rb / 2, rb * 0.28, 0, Math.PI * 2);
   ctx.fill();
-  rect(ctx, p.text, x + 20, 18, 40, 3);
-  rect(ctx, p.rule, pw + x - 78, 15, 70, 9);
-  rect(ctx, p.bg, pw + x - 77, 16, 34, 7);
-  const left = x + 14;
-  const inner = pw - 28;
-  rect(ctx, p.muted, left, 36, 70, 4);
-  rect(ctx, p.text, left, 46, 110, 12);
-  [0.92, 0.6].forEach((f, i) => rect(ctx, p.text, left, 66 + i * 9, inner * f, 5));
-  [0.95, 0.9, 0.7].forEach((f, i) => rect(ctx, p.muted, left, 90 + i * 8, inner * f, 3));
-  const tw = (inner - 15) / 4;
-  for (let i = 0; i < 4; i++) {
-    const tx = left + i * (tw + 5);
-    outline(ctx, p.rule, tx, 120, tw, 26);
-    rect(ctx, p.accent, tx + 5, 126, tw * 0.55, 7);
-    rect(ctx, p.muted, tx + 5, 138, tw * 0.7, 3);
+  font(ctx, rb * 0.42, 'sans', 600);
+  ctx.fillStyle = p.text;
+  ctx.fillText('Javier Saldana', x0 + rb, bar + rb * 0.3);
+  // About | Projects switch.
+  const sw = rw * 0.3;
+  const sx = x0 + rw - sw - rb * 0.4;
+  roundRect(ctx, p.rule, sx, bar + rb * 0.18, sw, rb * 0.64, 4);
+  roundRect(ctx, p.bg, view === 'about' ? sx + 1 : sx + sw / 2, bar + rb * 0.18 + 1, sw / 2 - 1, rb * 0.64 - 2, 3);
+  font(ctx, rb * 0.36, 'sans');
+  ctx.textAlign = 'center';
+  ctx.fillStyle = view === 'about' ? p.text : p.muted;
+  ctx.fillText('About', sx + sw / 4, bar + rb * 0.3);
+  ctx.fillStyle = view === 'projects' ? p.text : p.muted;
+  ctx.fillText('Projects', sx + (sw * 3) / 4, bar + rb * 0.3);
+  ctx.textAlign = 'left';
+
+  // The view's own content, in reading order.
+  const pane = find(`[data-view-pane="${view}"]`);
+  if (!pane) return;
+  const pad = rw * 0.045;
+  const x = x0 + pad;
+  const width = rw - pad * 2;
+  const base = h * 0.024;
+  let y = bar + rb + pad * 0.8;
+  ctx.fillStyle = p.muted;
+  font(ctx, base * 0.72, 'mono');
+  y = wrap(ctx, textOf(pane.querySelector('.hero .label')).toUpperCase(), x, y, width, base, 2) + base * 0.2;
+  ctx.fillStyle = p.text;
+  font(ctx, base * 1.9, 'serif', 700);
+  ctx.fillText(textOf(pane.querySelector('.hero h2')), x, y);
+  y += base * 2.3;
+  font(ctx, base * 1.1, 'serif');
+  y = wrap(ctx, textOf(pane.querySelector('.hero .lead')), x, y, width, base * 1.4, 3) + base * 0.4;
+  const intro = pane.querySelector(':scope > p:not(.links):not(.tags)');
+  if (intro) {
+    font(ctx, base * 0.9, 'serif');
+    y = wrap(ctx, textOf(intro), x, y, width, base * 1.2, 5) + base * 0.5;
   }
-  const cw = (inner - 12) / 2;
-  for (let c = 0; c < 2; c++) {
-    const cx = left + c * (cw + 12);
-    rect(ctx, p.accent, cx, 158, 40, 4);
-    for (let i = 0; i < 6; i++) rect(ctx, p.muted, cx, 168 + i * 8, cw * (i === 5 ? 0.5 : 0.94), 3);
+  const tiles = [...pane.querySelectorAll('.tiles li')];
+  if (tiles.length) {
+    const tw = (width - base * 0.6 * (tiles.length - 1)) / tiles.length;
+    tiles.forEach((li, i) => {
+      const tx = x + i * (tw + base * 0.6);
+      outline(ctx, p.rule, tx, y, tw, base * 3);
+      font(ctx, base * 1.15, 'mono');
+      ctx.fillStyle = p.accent;
+      ctx.fillText(textOf(li.querySelector('.value')), tx + base * 0.4, y + base * 0.35);
+      font(ctx, base * 0.6, 'mono');
+      ctx.fillStyle = p.muted;
+      wrap(ctx, textOf(li.querySelector('.label')).toUpperCase(), tx + base * 0.4, y + base * 1.7, tw - base * 0.8, base * 0.7, 2);
+    });
+    y += base * 3.6;
   }
-  rect(ctx, p.accent, left, 226, 60, 4);
-  [0.95, 0.8].forEach((f, i) => rect(ctx, p.muted, left, 236 + i * 8, inner * f, 3));
+  const columns = [...pane.querySelectorAll('.cols > section')];
+  if (columns.length) {
+    const cw = (width - base) / 2;
+    let bottom = y;
+    columns.forEach((col, i) => {
+      let cy = y;
+      for (const el of col.children) {
+        if (el.tagName === 'H3') {
+          font(ctx, base * 0.7, 'mono', 700);
+          ctx.fillStyle = p.accent;
+          ctx.fillText(textOf(el).toUpperCase(), x + i * (cw + base), cy);
+          cy += base * 1.0;
+        } else {
+          font(ctx, base * 0.85, 'serif');
+          ctx.fillStyle = p.text;
+          cy = wrap(ctx, textOf(el), x + i * (cw + base), cy, cw, base * 1.15, 6) + base * 0.4;
+        }
+      }
+      bottom = Math.max(bottom, cy);
+    });
+    y = bottom;
+  }
+  const looking = pane.querySelector('.looking');
+  if (looking && y < h - base * 4) {
+    font(ctx, base * 0.7, 'mono', 700);
+    ctx.fillStyle = p.accent;
+    ctx.fillText(textOf(looking.querySelector('h3')).toUpperCase(), x, y);
+    font(ctx, base * 0.85, 'serif');
+    ctx.fillStyle = p.text;
+    wrap(ctx, textOf(looking.querySelector('p')), x, y + base, width, base * 1.15, 3);
+  }
 };
 
-/** An IDE, always dark, in the islands layout: a toolbar, tool strips,
- * and the tree and editor as rounded panels. Nothing is open yet. */
+/** Work laptop: the IDE as it stands, with the tree, any README and the terminal. */
 export const paintWork: ScreenPainter = (ctx, w, h) => {
+  const s = h / 300;
   rect(ctx, '#141517', 0, 0, w, h);
   glow(ctx, 'rgba(120,70,170,0.45)', 0, 0, w * 0.3);
-  ['#4a4c51', '#4a4c51', '#4a4c51'].forEach((color, i) => rect(ctx, color, 8 + i * 9, 6, 5, 5));
-  tile(ctx, '#b05ac8', 42, 4, 9);
-  rect(ctx, '#dfe1e5', 55, 7, 20, 3);
-  rect(ctx, '#dfe1e5', 84, 7, 18, 3);
-  rect(ctx, '#5fb865', w - 46, 5, 6, 7);
-  rect(ctx, '#8c9099', w - 32, 6, 6, 6);
-  rect(ctx, '#8c9099', w - 18, 6, 6, 6);
-  const top = 17;
-  const bottom = h - 11;
-  [26, 40, 54].forEach((y, i) => rect(ctx, i ? '#8c9099' : '#dfe1e5', 6, y, 7, 6));
-  [bottom - 36, bottom - 22, bottom - 8].forEach((y) => rect(ctx, '#8c9099', 6, y, 7, 6));
-  rect(ctx, '#8c9099', w - 13, 26, 7, 6);
-  rect(ctx, '#8c9099', w - 13, 40, 7, 6);
-  const panel = (x: number, pw: number, color: string) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.roundRect(x, top, pw, bottom - top, 5);
-    ctx.fill();
-  };
-  const treeW = w * 0.3;
-  panel(19, treeW, '#1e1f22');
-  panel(23 + treeW, w - treeW - 42, '#191a1c');
-  rect(ctx, '#dfe1e5', 26, top + 7, 28, 3);
-  rect(ctx, '#2b2d30', 23, top + 16, treeW - 8, 10);
-  rect(ctx, '#dfe1e5', 30, top + 19, 22, 4);
-  rect(ctx, '#8c9099', 56, top + 19, 40, 4);
+  // Toolbar
+  const tb = 16 * s;
   [0, 1, 2].forEach((i) => {
-    const y = top + 32 + i * 11;
-    rect(ctx, i === 0 ? '#8c9099' : '#548af7', 32, y, 8, 6);
-    rect(ctx, '#dfe1e5', 44, y + 1, [20, 34, 52][i], 4);
+    ctx.fillStyle = '#4a4c51';
+    ctx.beginPath();
+    ctx.arc(8 * s + i * 8 * s, tb / 2, 2.5 * s, 0, Math.PI * 2);
+    ctx.fill();
   });
-  rect(ctx, '#8c9099', 26, top + 68, 50, 4);
-  rect(ctx, '#8c9099', 26, top + 79, 64, 4);
-  const cx = 23 + treeW + (w - treeW - 42) / 2;
-  [0, 1, 2, 3].forEach((i) => {
-    const y = h * 0.4 + i * 12;
-    rect(ctx, '#5a5d63', cx - 52, y, 44, 4);
-    rect(ctx, '#3f5f9a', cx + 4, y, 28, 4);
-  });
-  rect(ctx, '#8c9099', 8, h - 7, 60, 3);
-  rect(ctx, '#8c9099', w - 70, h - 7, 62, 3);
+  tile(ctx, '#b05ac8', 34 * s, tb / 2 - 4 * s, 8 * s);
+  font(ctx, 6.5 * s, 'sans');
+  ctx.fillStyle = '#dfe1e5';
+  ctx.fillText('work', 45 * s, tb / 2 - 3.5 * s);
+  ctx.fillText('main', 72 * s, tb / 2 - 3.5 * s);
+  ctx.textAlign = 'right';
+  ctx.fillText('Application', w - 40 * s, tb / 2 - 3.5 * s);
+  ctx.textAlign = 'left';
+  rect(ctx, '#5fb865', w - 34 * s, tb / 2 - 3 * s, 5 * s, 6 * s);
+
+  const term = find('[data-term]');
+  const termOpen = Boolean(term && !term.hidden);
+  const status = 12 * s;
+  const strip = 16 * s;
+  const bottom = h - status;
+  const termTop = termOpen ? bottom - (bottom - tb) * 0.4 : bottom;
+  const panel = (x: number, y: number, pw: number, ph: number, color: string) => roundRect(ctx, color, x, y, pw, ph, 5 * s);
+  const treeW = Math.max(w * 0.3, 90 * s);
+  panel(strip, tb, treeW, termTop - tb - (termOpen ? 3 * s : 0), '#1e1f22');
+  const ex = strip + treeW + 3 * s;
+  const ew = w - ex - strip;
+  panel(ex, tb, ew, termTop - tb - (termOpen ? 3 * s : 0), '#191a1c');
+  // Strip icons
+  [0, 1, 2].forEach((i) => rect(ctx, i ? '#8c9099' : '#dfe1e5', 5 * s, tb + 6 * s + i * 14 * s, 6 * s, 5 * s));
+  [0, 1].forEach((i) => rect(ctx, '#8c9099', w - 11 * s, tb + 6 * s + i * 14 * s, 6 * s, 5 * s));
+
+  // Tree, from the real one: indentation, open folders, the current README.
+  font(ctx, 6.5 * s, 'sans', 600);
+  ctx.fillStyle = '#dfe1e5';
+  ctx.fillText('Project', strip + 6 * s, tb + 5 * s);
+  let y = tb + 17 * s;
+  font(ctx, 6.5 * s, 'sans');
+  for (const row of findAll('.tree .row')) {
+    if (shut(row) || y > termTop - 10 * s) continue;
+    const depth = (row.closest('.nest')?.parentElement?.closest('.nest') ? 2 : row.closest('.nest') ? 1 : 0) + (row.matches('.plain, .file') ? 0.6 : 0);
+    const x = strip + 6 * s + depth * 8 * s;
+    if (row.matches('.root') || row.getAttribute('aria-current') === 'true') rect(ctx, row.matches('.root') ? '#2b2d30' : '#2e436e', strip + 3 * s, y - 2 * s, treeW - 6 * s, 10.5 * s);
+    const name = textOf(row).replace(/^›\s*/, '').replace(/^M↓/, '');
+    const folder = Boolean(row.querySelector('svg'));
+    if (folder) rect(ctx, row.matches('.dir') ? '#548af7' : '#8c9099', x, y + 1 * s, 6 * s, 5 * s);
+    if (row.matches('.file')) {
+      ctx.fillStyle = '#548af7';
+      ctx.fillText('M↓', x, y);
+    }
+    ctx.fillStyle = row.matches('.deco:not(.root)') ? '#a6a9b0' : '#dfe1e5';
+    ctx.fillText(name, x + (folder || row.matches('.file') ? 10 * s : 0), y);
+    y += 10.5 * s;
+  }
+
+  // Editor: the open README, or the shortcut hints.
+  const pane = find('[data-pane]:not([hidden])');
+  const ey = tb;
+  if (pane) {
+    roundRect(ctx, '#22304d', ex + 4 * s, ey + 3 * s, 50 * s, 10 * s, 3 * s);
+    font(ctx, 6 * s, 'sans');
+    ctx.fillStyle = '#dfe1e5';
+    ctx.fillText('README.md', ex + 10 * s, ey + 5 * s);
+    rect(ctx, '#2b2d30', ex, ey + 15 * s, ew, 1);
+    let ty = ey + 22 * s;
+    const tx = ex + 12 * s;
+    const tw = ew - 24 * s;
+    for (const el of pane.children) {
+      if (ty > termTop - 12 * s) break;
+      if (el.tagName === 'H1') {
+        font(ctx, 13 * s, 'sans', 700);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(textOf(el), tx, ty);
+        ty += 18 * s;
+      } else if (el.tagName === 'H2') {
+        font(ctx, 8.5 * s, 'sans', 700);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(textOf(el), tx, ty + 3 * s);
+        rect(ctx, '#2b2d30', tx, ty + 14 * s, tw, 1);
+        ty += 18 * s;
+      } else if (el.matches('.chips')) {
+        let cx = tx;
+        font(ctx, 5.5 * s, 'mono');
+        for (const chip of el.querySelectorAll('code')) {
+          const cw = ctx.measureText(textOf(chip)).width + 5 * s;
+          roundRect(ctx, '#2b2d30', cx, ty, cw, 8 * s, 2 * s);
+          ctx.fillStyle = '#dfe1e5';
+          ctx.fillText(textOf(chip), cx + 2.5 * s, ty + 1.5 * s);
+          cx += cw + 3 * s;
+        }
+        ty += 12 * s;
+      } else if (el.tagName === 'PRE') {
+        roundRect(ctx, '#2b2d30', tx, ty, tw, 12 * s, 3 * s);
+        font(ctx, 5.5 * s, 'mono');
+        ctx.fillStyle = '#dfe1e5';
+        ctx.fillText(textOf(el), tx + 4 * s, ty + 3.5 * s);
+        ty += 16 * s;
+      } else {
+        font(ctx, 6 * s, 'sans');
+        ctx.fillStyle = '#c9ccd2';
+        ty = wrap(ctx, textOf(el), tx, ty, tw, 8.5 * s, 4) + 4 * s;
+      }
+    }
+  } else {
+    font(ctx, 6 * s, 'sans');
+    let hy = (tb + termTop) / 2 - 22 * s;
+    for (const row of findAll('.empty dl > div')) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#8c9099';
+      ctx.fillText(textOf(row.querySelector('dt')), ex + ew / 2 - 3 * s, hy);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#6ea0ff';
+      ctx.fillText(textOf(row.querySelector('dd')), ex + ew / 2 + 3 * s, hy);
+      hy += 10 * s;
+    }
+  }
+
+  // Terminal, with its last lines.
+  if (termOpen) {
+    panel(strip, termTop, w - strip * 2, bottom - termTop - 2 * s, '#191a1c');
+    font(ctx, 5.5 * s, 'sans');
+    ctx.fillStyle = '#dfe1e5';
+    ctx.fillText('Terminal', strip + 6 * s, termTop + 3 * s);
+    font(ctx, 5.5 * s, 'mono');
+    const lines = findAll('[data-term-log] p').map((p) => ({ text: textOf(p), kind: p.className }));
+    const room = Math.floor((bottom - termTop - 22 * s) / (7.5 * s));
+    let ly = termTop + 13 * s;
+    for (const line of lines.slice(-room)) {
+      ctx.fillStyle = line.kind.includes('err') ? '#f07178' : line.kind.includes('cmd') ? '#dfe1e5' : '#b9bcc2';
+      ctx.fillText(line.text.slice(0, 90), strip + 6 * s, ly);
+      ly += 7.5 * s;
+    }
+    ctx.fillStyle = '#8fd17a';
+    ctx.fillText('javier@desk ~/work %', strip + 6 * s, ly);
+  }
+  // Status bar breadcrumb.
+  font(ctx, 5.5 * s, 'sans');
+  ctx.fillStyle = '#8c9099';
+  ctx.fillText(textOf(find('[data-editor-path]')) || 'work', 8 * s, h - 9 * s);
+  ctx.textAlign = 'right';
+  ctx.fillText('1:1   LF   UTF-8   4 spaces', w - 8 * s, h - 9 * s);
+  ctx.textAlign = 'left';
 };
 
-/** A busy personal desktop: notes, photos, music and a mines game. */
+/** Default window places, as in Desk.astro's CSS, in fractions of the screen. */
+const WINDOW_AT: Record<string, [number, number, number]> = {
+  notes: [0.03, 0.09, 0.36],
+  photos: [0.42, 0.07, 0.25],
+  music: [0.71, 0.08, 0.26],
+  mines: [0.72, 0.3, 0.24],
+};
+
+/** Personal laptop: the windows as the visitor left them, and the dock. */
 export const paintPersonal: ScreenPainter = (ctx, w, h, p) => {
   desktop(ctx, w, h, ['#123a4a', '#2a2350'], [
     ['#2aa198', 0.2, 0, 0.5],
     ['#e07a5f', 0.9, 0.9, 0.5],
     ['#3d5a80', 0.5, 1.1, 0.5],
   ]);
-  // me.txt: a yellow legal pad with an avatar and a list of stats.
-  const nw = w * 0.36;
-  const nh = h * 0.4;
-  rect(ctx, '#fffbea', 18, 26, nw, nh);
-  rect(ctx, '#f7d54a', 18, 26, nw, 14);
-  outline(ctx, '#e2bd2c', 18, 26, nw, nh);
-  for (let y = 52; y < 26 + nh - 4; y += 9) rect(ctx, '#d9e4ef', 19, y, nw - 2, 1);
-  rect(ctx, '#f0a3a3', 27, 41, 1, nh - 16);
-  rect(ctx, '#2c2a24', 33, 46, 18, 18);
-  rect(ctx, '#f7d54a', 35, 48, 14, 7);
-  rect(ctx, '#e07a5f', 35, 55, 14, 7);
-  rect(ctx, '#2c2a24', 57, 49, 40, 6);
-  rect(ctx, '#8a826c', 57, 59, 30, 2);
-  for (let i = 0; i < 5; i++) {
-    const y = 72 + i * 9;
-    rect(ctx, '#8a826c', 33, y, 14, 3);
-    rect(ctx, '#2c2a24', 52, y, nw * [0.5, 0.62, 0.45, 0.55, 0.4][i], 3);
-  }
-  // Photos
-  appWindow(ctx, p, w * 0.42, 22, w * 0.25, h * 0.62);
-  rect(ctx, '#c8a682', w * 0.42 + 8, 44, w * 0.25 - 16, h * 0.62 - 44);
-  rect(ctx, '#8a4a2e', w * 0.42 + 22, 90, 50, 40);
-  rect(ctx, '#eadbbd', w * 0.42 + 54, 112, 40, 30);
-  // Mines
-  const mx = w * 0.72;
-  const mw = w * 0.24;
-  const cell = (mw - 16) / 5;
-  appWindow(ctx, p, mx, h * 0.3, mw, 22 + cell * 5 + 8);
-  for (let i = 0; i < 25; i++) {
-    const open = [2, 3, 7, 8, 12, 13, 14].includes(i);
-    rect(ctx, open ? p.subtle : p.rule, mx + 8 + (i % 5) * cell, h * 0.3 + 22 + Math.floor(i / 5) * cell, cell - 2, cell - 2);
+  const bar = Math.round(h * 0.04);
+  menubar(ctx, w, bar, 'Desktop');
+  const s = h / 300;
+  const windows = findAll('[data-window]')
+    .filter((win) => !win.hidden)
+    .sort((a, b) => Number(a.style.zIndex || 0) - Number(b.style.zIndex || 0));
+  for (const win of windows) {
+    const id = win.dataset.window!;
+    const [dx, dy, dw] = WINDOW_AT[id] ?? [0.1, 0.1, 0.3];
+    const x = (win.dataset.rx ? Number(win.dataset.rx) : dx) * w;
+    const y = (win.dataset.ry ? Number(win.dataset.ry) : dy) * h;
+    const ww = dw * w;
+    const title = 9 * s;
+    const body = (bh: number, color = p.bg) => {
+      rect(ctx, 'rgba(0,0,0,0.25)', x + 2, y + 3, ww, bh + title);
+      rect(ctx, color, x, y + title, ww, bh);
+      rect(ctx, id === 'notes' ? '#f7d54a' : p.subtle, x, y, ww, title);
+      ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(x + 6 * s + i * 6 * s, y + title / 2, 1.8 * s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      font(ctx, 5.5 * s, 'mono');
+      ctx.fillStyle = id === 'notes' ? '#5c4a07' : p.muted;
+      ctx.fillText(textOf(win.querySelector('.bar')), x + 26 * s, y + 2 * s);
+    };
+    if (id === 'notes') {
+      const bh = 150 * s;
+      body(bh, '#fffbea');
+      for (let ly = y + title + 12 * s; ly < y + title + bh; ly += 9 * s) rect(ctx, '#d9e4ef', x, ly, ww, 1);
+      rect(ctx, '#f0a3a3', x + 10 * s, y + title, 1, bh);
+      rect(ctx, '#2c2a24', x + 16 * s, y + title + 8 * s, 18 * s, 18 * s);
+      rect(ctx, '#f7d54a', x + 17 * s, y + title + 9 * s, 16 * s, 8 * s);
+      rect(ctx, '#e07a5f', x + 17 * s, y + title + 17 * s, 16 * s, 8 * s);
+      font(ctx, 9 * s, 'serif', 700);
+      ctx.fillStyle = '#2c2a24';
+      ctx.fillText(textOf(win.querySelector('h2')), x + 40 * s, y + title + 9 * s);
+      let ry = y + title + 34 * s;
+      for (const row of win.querySelectorAll('.stats > div')) {
+        font(ctx, 4.5 * s, 'mono');
+        ctx.fillStyle = '#8a826c';
+        ctx.fillText(textOf(row.querySelector('dt')).toUpperCase(), x + 16 * s, ry + 1 * s);
+        font(ctx, 5.5 * s, 'serif');
+        ctx.fillStyle = '#2c2a24';
+        ctx.fillText(textOf(row.querySelector('dd')), x + 40 * s, ry);
+        ry += 9 * s;
+      }
+      ry += 6 * s;
+      for (const badge of win.querySelectorAll('.badges li')) {
+        if (ry > y + title + bh - 10 * s) break;
+        font(ctx, 5 * s, 'serif');
+        const bw = ctx.measureText(`★ ${textOf(badge)}`).width + 8 * s;
+        roundRect(ctx, '#2c2a24', x + 17 * s, ry + 1 * s, bw, 8 * s, 4 * s);
+        roundRect(ctx, '#ffffff', x + 16 * s, ry, bw, 8 * s, 4 * s);
+        ctx.fillStyle = '#2c2a24';
+        ctx.fillText(`★ ${textOf(badge)}`, x + 20 * s, ry + 1.5 * s);
+        ry += 11 * s;
+      }
+    } else if (id === 'photos') {
+      const ih = ww * 1.25;
+      body(ih + 24 * s);
+      const img = win.querySelector<HTMLImageElement>('img[data-photo]:not([hidden])');
+      const ix = x + 4 * s;
+      const iy = y + title + 4 * s;
+      const iw = ww - 8 * s;
+      if (img?.complete && img.naturalWidth) {
+        const scale = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
+        const sw = iw / scale;
+        const sh = ih / scale;
+        ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, ix, iy, iw, ih);
+      } else {
+        rect(ctx, '#c8a682', ix, iy, iw, ih);
+      }
+      font(ctx, 5.5 * s, 'mono');
+      ctx.fillStyle = p.muted;
+      ctx.textAlign = 'center';
+      ctx.fillText(textOf(win.querySelector('[data-photo-count]')), x + ww / 2, iy + ih + 6 * s);
+      ctx.textAlign = 'left';
+    } else if (id === 'music') {
+      body(30 * s);
+      font(ctx, 5 * s, 'mono');
+      ctx.fillStyle = p.muted;
+      ctx.fillText(textOf(win.querySelector('[data-listening-label]')).toUpperCase(), x + 6 * s, y + title + 6 * s);
+      font(ctx, 6 * s, 'serif');
+      ctx.fillStyle = p.text;
+      wrap(ctx, textOf(win.querySelector('[data-listening-text]')), x + 6 * s, y + title + 15 * s, ww - 12 * s, 8 * s, 2);
+    } else if (id === 'mines') {
+      const cells = [...win.querySelectorAll<HTMLElement>('[data-cell]')];
+      const n = Math.round(Math.sqrt(cells.length)) || 8;
+      const c = (ww - 10 * s) / n;
+      body(c * n + 22 * s);
+      font(ctx, 5 * s, 'mono');
+      ctx.fillStyle = p.muted;
+      ctx.fillText(textOf(win.querySelector('[data-mines-status]')).toUpperCase(), x + 5 * s, y + title + 5 * s);
+      cells.forEach((cell, i) => {
+        const state = cell.dataset.state;
+        const cx = x + 5 * s + (i % n) * c;
+        const cy = y + title + 16 * s + Math.floor(i / n) * c;
+        rect(ctx, state === 'open' ? p.subtle : state === 'mine' ? '#e5484d' : p.rule, cx, cy, c - 1, c - 1);
+        const count = cell.dataset.count;
+        if (state === 'open' && count && count !== '0') {
+          font(ctx, c * 0.6, 'mono', 700);
+          ctx.fillStyle = count === '1' ? p.accent : p.text;
+          ctx.fillText(count, cx + c * 0.28, cy + c * 0.15);
+        }
+        if (state === 'flag') rect(ctx, p.accent, cx + c * 0.35, cy + c * 0.25, c * 0.3, c * 0.4);
+      });
+    }
   }
   // Dock
-  ctx.fillStyle = 'rgba(255,255,255,0.3)';
-  ctx.beginPath();
-  ctx.roundRect(w / 2 - 68, h - 36, 136, 30, 9);
-  ctx.fill();
-  ['#f7d54a', '#7cc4f5', '#a45ee5', '#4a4d57'].forEach((color, i) => tile(ctx, color, w / 2 - 60 + i * 32, h - 32, 22));
+  const docks = findAll('[data-dock]').filter((b) => !shut(b));
+  const dw = docks.length * 26 * s + 8 * s;
+  roundRect(ctx, 'rgba(255,255,255,0.3)', w / 2 - dw / 2, h - 30 * s, dw, 26 * s, 8 * s);
+  const DOCK: Record<string, string> = { notes: '#f7d54a', photos: '#7cc4f5', music: '#a45ee5', mines: '#4a4d57' };
+  docks.forEach((b, i) => tile(ctx, DOCK[b.dataset.dock!] ?? '#cccccc', w / 2 - dw / 2 + 5 * s + i * 26 * s, h - 27 * s, 20 * s));
 };
 
 // --- cities ----------------------------------------------------------------
@@ -829,4 +1171,141 @@ export function paintDogJersey(ctx: Ctx, w: number, h: number) {
       }
     }
   }
+}
+
+// --- more pixel textures: desk things and room additions -----------------------
+
+/** Controller, seen from above: d-pad, four face buttons, a center pad, sticks' wells. */
+export function paintControllerTop(ctx: Ctx, w: number, h: number) {
+  px(ctx, '#1c1c20', 0, 0, w, h);
+  px(ctx, '#26262b', 1, 1, w - 2, 1);
+  px(ctx, '#2c2c33', 11, 3, 10, 6); // center pad
+  px(ctx, '#3d6fd1', 12, 1, 8, 1); // light bar
+  // D-pad
+  px(ctx, '#55555e', 5, 4, 1, 5);
+  px(ctx, '#55555e', 3, 6, 5, 1);
+  // Face buttons
+  px(ctx, '#7a7a85', 26, 4);
+  px(ctx, '#7a7a85', 24, 6);
+  px(ctx, '#7a7a85', 28, 6);
+  px(ctx, '#7a7a85', 26, 8);
+  // Stick wells
+  px(ctx, '#111114', 9, 10, 3, 3);
+  px(ctx, '#111114', 20, 10, 3, 3);
+}
+
+/** Pen cup: our own pattern, a band of little triangles. */
+export function paintPenCup(ctx: Ctx, w: number, h: number) {
+  px(ctx, '#6d7f8c', 0, 0, w, h);
+  for (let x = 0; x < w; x += 4) {
+    px(ctx, '#e8b44a', x, 6, 3, 1);
+    px(ctx, '#e8b44a', x + 1, 5, 1, 1);
+  }
+  px(ctx, '#5b6b77', 0, h - 2, w, 2);
+  px(ctx, '#8394a1', 0, 0, w, 1);
+}
+
+/** Gum pack: pale blue with a white wave. No brand. */
+export function paintGum(ctx: Ctx, w: number, h: number) {
+  px(ctx, '#c9dbe0', 0, 0, w, h);
+  for (let x = 0; x < w; x++) px(ctx, '#ffffff', x, Math.round(h / 2 + Math.sin(x / 2) * 1.5));
+  px(ctx, '#7fa9b6', 0, 0, w, 1);
+}
+
+/** Roller blind fabric: horizontal ribs. */
+export function paintBlind(ctx: Ctx, w: number, h: number) {
+  px(ctx, '#f1ece0', 0, 0, w, h);
+  for (let y = 1; y < h; y += 3) px(ctx, '#e3dccb', 0, y, w, 1);
+}
+
+/** Low pile carpet. */
+export function paintCarpet(ctx: Ctx, w: number, h: number) {
+  paintGrain(ctx, w, h, '#7d756d', '#877f76', '#716a62');
+}
+
+/** A woven rug: border, then rows of diamonds. Warm colors. */
+export function paintRug(ctx: Ctx, w: number, h: number) {
+  px(ctx, '#b4553c', 0, 0, w, h);
+  px(ctx, '#e9d8b4', 2, 2, w - 4, h - 4);
+  px(ctx, '#b4553c', 4, 4, w - 8, h - 8);
+  for (let y = 8; y < h - 8; y += 8) {
+    for (let x = 8; x < w - 8; x += 8) {
+      const color = (x + y) % 16 ? '#2f5f6b' : '#e9b949';
+      px(ctx, color, x + 2, y, 1, 1);
+      px(ctx, color, x + 1, y + 1, 3, 1);
+      px(ctx, color, x, y + 2, 5, 1);
+      px(ctx, color, x + 1, y + 3, 3, 1);
+      px(ctx, color, x + 2, y + 4, 1, 1);
+    }
+  }
+  for (let x = 0; x < w; x += 2) {
+    px(ctx, '#e9d8b4', x, 0);
+    px(ctx, '#e9d8b4', x, h - 1);
+  }
+}
+
+/** Map print: a rough US landmass, LA and New York, a dotted line between. */
+export function paintMap(ctx: Ctx, w: number, h: number) {
+  px(ctx, '#f1e6cc', 0, 0, w, h);
+  // A rough continent: rows of (start, end) as fractions of the width.
+  const rows = [[0.12, 0.3], [0.08, 0.86], [0.06, 0.9], [0.06, 0.88], [0.08, 0.86], [0.1, 0.82], [0.14, 0.78], [0.22, 0.7], [0.4, 0.62], [0.46, 0.52]];
+  const top = Math.round(h * 0.18);
+  const rowH = (h * 0.66) / rows.length;
+  rows.forEach(([a, b], i) => px(ctx, '#bfd3a8', Math.round(a * w), Math.round(top + i * rowH), Math.round((b - a) * w), Math.ceil(rowH)));
+  const la: [number, number] = [Math.round(w * 0.12), Math.round(h * 0.62)];
+  const ny: [number, number] = [Math.round(w * 0.84), Math.round(h * 0.38)];
+  // Dotted arc.
+  for (let t = 0; t <= 1; t += 0.035) {
+    const x = la[0] + (ny[0] - la[0]) * t;
+    const y = la[1] + (ny[1] - la[1]) * t - Math.sin(t * Math.PI) * h * 0.22;
+    if (Math.round(t / 0.035) % 2 === 0) px(ctx, '#b33a3a', Math.round(x), Math.round(y));
+  }
+  px(ctx, '#b33a3a', la[0] - 1, la[1] - 1, 3, 3);
+  px(ctx, '#b33a3a', ny[0] - 1, ny[1] - 1, 3, 3);
+  legend(ctx, 'LA', la[0] - 3, la[1] + 3, '#3b3226');
+  legend(ctx, 'NYC', ny[0] - 9, ny[1] + 3, '#3b3226');
+}
+
+/** Race bib: white, a colored band, a number, four pin holes. */
+export function paintBib(ctx: Ctx, w: number, h: number) {
+  px(ctx, '#fbfbf8', 0, 0, w, h);
+  px(ctx, '#2a7ab8', 0, 0, w, 4);
+  px(ctx, '#2a7ab8', 0, h - 3, w, 3);
+  legend(ctx, '1027', Math.round(w / 2) - 8, Math.round(h / 2) - 2, '#1d1d1d');
+  for (const [x, y] of [[1, 5], [w - 2, 5], [1, h - 5], [w - 2, h - 5]]) px(ctx, '#9a9a9a', x, y);
+}
+
+/** Peru's flag: red, white, red, upright bands. */
+export function paintPeruFlag(ctx: Ctx, w: number, h: number) {
+  const third = Math.round(w / 3);
+  px(ctx, '#d91023', 0, 0, third, h);
+  px(ctx, '#ffffff', third, 0, w - 2 * third, h);
+  px(ctx, '#d91023', w - third, 0, third, h);
+}
+
+/** A book's spine: a band or two and a title bar. */
+export function paintSpine(ctx: Ctx, w: number, h: number, base: string, ink: string, seed: number) {
+  const rand = seeded(seed);
+  px(ctx, base, 0, 0, w, h);
+  px(ctx, ink, 0, 2, w, 1);
+  px(ctx, ink, 0, h - 3, w, 1);
+  const len = 6 + Math.floor(rand() * 8);
+  px(ctx, ink, Math.floor(w / 2), Math.floor((h - len) / 2), 1, len);
+}
+
+/** Soccer ball: white with black patches. */
+export function paintBall(ctx: Ctx, w: number, h: number) {
+  px(ctx, '#f4f4f2', 0, 0, w, h);
+  for (let y = 2; y < h; y += 6) {
+    for (let x = (y / 6) % 2 ? 4 : 0; x < w; x += 8) {
+      px(ctx, '#1e1e1e', x + 1, y, 2, 1);
+      px(ctx, '#1e1e1e', x, y + 1, 4, 2);
+    }
+  }
+}
+
+/** Leaves: greens with lighter veins. */
+export function paintLeaves(ctx: Ctx, w: number, h: number) {
+  paintGrain(ctx, w, h, '#3f7d3a', '#5a9e4c', '#2f6230');
+  for (let x = 1; x < w; x += 4) px(ctx, '#78b660', x, 0, 1, h);
 }

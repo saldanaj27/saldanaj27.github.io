@@ -236,6 +236,13 @@ export function mount(root: HTMLElement) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     root.toggleAttribute('data-compact', isCompact());
+    // A new size may change where the monitor's reader starts: work it out
+    // again, unless the monitor is open right now.
+    const reader = root.querySelector<HTMLElement>('.reader');
+    if (reader?.dataset.left && zoomed !== 'monitor') {
+      delete reader.dataset.left;
+      screens.get('monitor')?.repaint(readPalette());
+    }
     frameHome();
     if (zoomed) frameScreen(zoomed);
     else goalPos.copy(homePos);
@@ -402,7 +409,12 @@ export function mount(root: HTMLElement) {
 
   function closeScreen() {
     if (!zoomed) return;
-    // Redraw the display with whatever the visitor left open on it.
+    // Redraw the display with whatever the visitor left open on it, the
+    // monitor's reader at the width it really had.
+    const reader = panelEl.querySelector<HTMLElement>('.reader');
+    if (zoomed === 'monitor' && reader && panelEl.dataset.mode === 'screen' && panelEl.clientWidth) {
+      reader.dataset.left = String(reader.offsetLeft / panelEl.clientWidth);
+    }
     screens.get(zoomed)?.repaint(readPalette());
     panelEl.hidden = true;
     closeEl.hidden = true;

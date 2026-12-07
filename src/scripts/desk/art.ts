@@ -145,6 +145,22 @@ function menubar(ctx: Ctx, w: number, h: number, name: string) {
   ctx.textAlign = 'left';
 }
 
+/**
+ * Where the monitor's reader starts, as a fraction of the screen. Measured
+ * when the screen was last open; before that, worked out from the size the
+ * screen will open at.
+ */
+function readerLeft() {
+  const reader = find('.reader');
+  if (reader?.dataset.left) return Number(reader.dataset.left);
+  const stage = find('.desk-stage');
+  if (!stage) return 0.5;
+  // The monitor's screen is 0.59 by 0.335 and opens at 90% of the view.
+  const width = Math.min(stage.clientWidth * 0.9, stage.clientHeight * 0.9 * (0.59 / 0.335));
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return width < 62 * rem ? (5.1 * rem) / width : 0.5;
+}
+
 const ICON_COLORS: Record<string, string> = {
   About: '#8e8e96',
   Projects: '#62b5f5',
@@ -180,8 +196,9 @@ export const paintMonitor: ScreenPainter = (ctx, w, h, p) => {
     ctx.textAlign = 'left';
   });
 
-  // Reader, docked on the right half.
-  const x0 = w / 2;
+  // Reader: where it really starts. Half the screen on a wide one; on a
+  // narrow one it widens up to the icon column (see Desk.astro).
+  const x0 = w * readerLeft();
   const rw = w - x0;
   rect(ctx, 'rgba(0,0,0,0.2)', x0 - 4, bar, 4, h);
   rect(ctx, p.bg, x0, bar, rw, h - bar);
@@ -1223,14 +1240,14 @@ export function paintCarpet(ctx: Ctx, w: number, h: number) {
   paintGrain(ctx, w, h, '#7d756d', '#877f76', '#716a62');
 }
 
-/** A woven rug: border, then rows of diamonds. Warm colors. */
+/** A woven rug: dark navy, a tan border, rows of rust and gold diamonds. */
 export function paintRug(ctx: Ctx, w: number, h: number) {
-  px(ctx, '#b4553c', 0, 0, w, h);
-  px(ctx, '#e9d8b4', 2, 2, w - 4, h - 4);
-  px(ctx, '#b4553c', 4, 4, w - 8, h - 8);
+  px(ctx, '#1d2640', 0, 0, w, h);
+  px(ctx, '#b89a6e', 2, 2, w - 4, h - 4);
+  px(ctx, '#1d2640', 4, 4, w - 8, h - 8);
   for (let y = 8; y < h - 8; y += 8) {
     for (let x = 8; x < w - 8; x += 8) {
-      const color = (x + y) % 16 ? '#2f5f6b' : '#e9b949';
+      const color = (x + y) % 16 ? '#a8523a' : '#d4a246';
       px(ctx, color, x + 2, y, 1, 1);
       px(ctx, color, x + 1, y + 1, 3, 1);
       px(ctx, color, x, y + 2, 5, 1);
@@ -1239,8 +1256,8 @@ export function paintRug(ctx: Ctx, w: number, h: number) {
     }
   }
   for (let x = 0; x < w; x += 2) {
-    px(ctx, '#e9d8b4', x, 0);
-    px(ctx, '#e9d8b4', x, h - 1);
+    px(ctx, '#b89a6e', x, 0);
+    px(ctx, '#b89a6e', x, h - 1);
   }
 }
 
@@ -1264,15 +1281,6 @@ export function paintMap(ctx: Ctx, w: number, h: number) {
   px(ctx, '#b33a3a', ny[0] - 1, ny[1] - 1, 3, 3);
   legend(ctx, 'LA', la[0] - 3, la[1] + 3, '#3b3226');
   legend(ctx, 'NYC', ny[0] - 9, ny[1] + 3, '#3b3226');
-}
-
-/** Race bib: white, a colored band, a number, four pin holes. */
-export function paintBib(ctx: Ctx, w: number, h: number) {
-  px(ctx, '#fbfbf8', 0, 0, w, h);
-  px(ctx, '#2a7ab8', 0, 0, w, 4);
-  px(ctx, '#2a7ab8', 0, h - 3, w, 3);
-  legend(ctx, '1027', Math.round(w / 2) - 8, Math.round(h / 2) - 2, '#1d1d1d');
-  for (const [x, y] of [[1, 5], [w - 2, 5], [1, h - 5], [w - 2, h - 5]]) px(ctx, '#9a9a9a', x, y);
 }
 
 /** Peru's flag: red, white, red, upright bands. */

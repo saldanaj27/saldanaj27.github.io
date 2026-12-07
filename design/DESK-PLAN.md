@@ -319,16 +319,18 @@ make room on the wall.
 Room additions built (Javier approved the ideas): a shelf between the
 window and the monitor (books, plant, soccer ball, Peru flag), a framed LA
 to NYC map, a photo strip right of the monitor that opens the Photos window
-(it uses the published photos), a race bib right of the desk, a rug, and a
+(it uses the published photos), a dark navy rug, and a
 desk lamp on the back right corner that comes on in the dark theme and
 toggles on click. The game day button moved right to make room. New notes
-(ball, flag, map, bib) are draft copy, not yet approved.
+(ball, flag, map) are draft copy, not yet approved.
 
 Screens: the small drawings on the displays now read the real panels
 (`setScreenSource` in art.ts), so they show the same layout and text, and
 each display is redrawn when its screen closes: the reader's view, the
 open README, the terminal, open and dragged windows, the current photo
-and the Mines board.
+and the Mines board. The monitor's drawing puts the reader where it
+really starts: half the screen on wide windows, nearly all of it on narrow
+ones (measured on close, estimated before the first open).
 
 Wanted details:
 - Coffee mug: cracks, and coffee spilled or dripping.

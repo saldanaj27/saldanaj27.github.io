@@ -9,7 +9,6 @@ import {
   KEYBOARD_UNITS,
   paintCity,
   paintBall,
-  paintBib,
   paintBlind,
   paintCarpet,
   paintControllerTop,
@@ -774,12 +773,6 @@ export function buildRoom(scene: THREE.Scene, onTexture?: () => void) {
   const map = group(scene, [0.2, 1.39, -0.44], 0, 'map');
   box(map, [0.27, 0.19, 0.015], [0, 0, 0.0075], 0x3b3226);
   textured(map, new THREE.PlaneGeometry(0.24, 0.16), pixelTexture(64, 42, (ctx) => paintMap(ctx, 64, 42)), [0, 0, 0.0155]).castShadow = false;
-
-  // A race bib pinned to the wall.
-  const bib = group(scene, [1.24, 0.74, -0.44], 0, 'bib');
-  const bibMesh = textured(bib, new THREE.PlaneGeometry(0.13, 0.1), pixelTexture(28, 22, (ctx) => paintBib(ctx, 28, 22)), [0, 0, 0.004]);
-  bibMesh.rotation.z = -0.06;
-  bibMesh.castShadow = false;
 
   // A photo strip, pinned right of the monitor. It opens the Photos window.
   const strip = group(scene, [0.44, 1.13, -0.44], 0, 'photos');

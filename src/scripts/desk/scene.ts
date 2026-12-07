@@ -117,6 +117,32 @@ function laptop(parent: THREE.Object3D, width: number, depth: number, body: numb
   const g = new THREE.Group();
   box(g, [width, 0.015, depth], [0, 0.0075, 0], body);
   box(g, [width * 0.86, 0.002, depth * 0.44], [0, 0.016, -depth * 0.14], 0x1c1c1f);
+  // Keys: five rows, with a space bar in the front one. One instanced mesh.
+  const cols = 13;
+  const rows = 5;
+  const kw = (width * 0.86) / cols;
+  const kd = (depth * 0.44) / rows;
+  const keyColor = 0x3a3a41;
+  const slots: [number, number][] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (r === rows - 1 && c >= 4 && c <= 8) continue;
+      slots.push([r, c]);
+    }
+  }
+  const keys = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(kw * 0.78, 0.003, kd * 0.76),
+    new THREE.MeshLambertMaterial({ color: keyColor, flatShading: true }),
+    slots.length,
+  );
+  const at = new THREE.Matrix4();
+  const keyZ = (r: number) => -depth * 0.14 + (r - (rows - 1) / 2) * kd;
+  slots.forEach(([r, c], i) => {
+    at.makeTranslation((c - (cols - 1) / 2) * kw, 0.0185, keyZ(r));
+    keys.setMatrixAt(i, at);
+  });
+  g.add(keys);
+  box(g, [kw * 4.78, 0.003, kd * 0.76], [0, 0.0185, keyZ(rows - 1)], keyColor).castShadow = false;
   box(g, [width * 0.32, 0.001, depth * 0.3], [0, 0.0155, depth * 0.3], body).material.color.offsetHSL(0, 0, 0.05);
   const lid = new THREE.Group();
   lid.position.set(0, 0.015, -depth / 2);
@@ -241,7 +267,7 @@ function dog(parent: THREE.Object3D, pos: V3, rotY: number, size: number, coat: 
 
 /** Pullover windbreaker on a wall hook. Its details are painted on the front. */
 function buildJacket(scene: THREE.Scene) {
-  const jacket = group(scene, [1.04, 1.04, -0.44], 0, 'jacket');
+  const jacket = group(scene, [1.04, 1.13, -0.44], 0, 'jacket');
   box(jacket, [0.035, 0.03, 0.06], [0, 0.31, 0.03], 0xc4c6c8);
 
   const shape = new THREE.Shape();
@@ -431,9 +457,9 @@ export function buildRoom(scene: THREE.Scene) {
   const coco = dog(dogs, [-0.11, 0.07, 0.04], 1.2, 1.08, 0x9a5a36, 0x7d7873, 11);
   const rambi = dog(dogs, [0.12, 0.07, 0.08], 1.55, 0.84, 0xead9b8, 0xd6c29c, 23);
 
-  // Light switch, low on the wall beside the desk. It is wired to the
-  // site's light and dark themes.
-  const lightSwitch = group(scene, [-0.93, 0.56, -0.44], 0, 'switch');
+  // Light switch, low on the wall to the right of the desk. It is wired to
+  // the site's light and dark themes.
+  const lightSwitch = group(scene, [0.95, 0.56, -0.44], 0, 'switch');
   box(lightSwitch, [0.08, 0.12, 0.015], [0, 0, 0.0075], 0xfbfaf7);
   const toggle = box(lightSwitch, [0.025, 0.04, 0.02], [0, 0.015, 0.02], 0xd6d3cc);
   hitArea(lightSwitch, [0.16, 0.2, 0.04], [0, 0, 0.02]);

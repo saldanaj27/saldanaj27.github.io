@@ -5,6 +5,7 @@
 // Panel copy is the draft from the plan and is not yet approved. The work
 // laptop must not link to the work pages until they are reviewed.
 import spotify from '../data/spotify.json';
+import { brandIcons } from '../data/brand-icons';
 
 interface Props {
   metrics: { value: string; label: string }[];
@@ -52,6 +53,23 @@ const photos = [
 ];
 
 const MINES_SIZE = 8;
+
+// The work laptop's project tree. Each folder holds a README, which is the
+// only file that opens. The other names are set dressing, not real files.
+const projects = [
+  { id: 'rambi', dir: 'rambi', files: ['agents', 'prompts'], after: ['config.yaml'] },
+  { id: 'rbac', dir: 'rbac-operator', files: ['api', 'controllers'], after: ['Makefile'] },
+  { id: 'authz', dir: 'authorization-platform', files: ['bundles', 'client'], after: ['pom.xml'] },
+];
+
+// The personal laptop's dock. Each icon reopens its window.
+const dock = [
+  { id: 'notes', label: 'Notes' },
+  { id: 'photos', label: 'Photos' },
+  { id: 'music', label: 'Music' },
+  { id: 'mines', label: 'Mines' },
+];
+const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
 ---
 
 <section
@@ -91,50 +109,57 @@ const MINES_SIZE = 8;
     <div class="desk-panel" role="dialog" hidden>
       <button type="button" class="desk-close">Back to desk</button>
 
-      <!-- Monitor: a desktop. Icons on the left, who I am on the right. -->
+      <!-- Monitor: a desktop. Link icons on the left, an "about" window. -->
       <div data-panel="monitor" class="os" hidden>
+        <p class="menubar" aria-hidden="true">
+          <b>Javier Saldana</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span>
+          <span class="clock" data-clock></span>
+        </p>
         <ul class="icons">
           {
             icons.map((item) => (
               <li>
                 <a href={item.href} rel={item.href.startsWith('http') ? 'noopener' : undefined}>
-                  <svg viewBox="0 0 48 48" aria-hidden="true" class={`icon icon-${item.icon}`}>
+                  <svg viewBox="0 0 48 48" aria-hidden="true" class="icon">
                     {item.icon === 'file' && (
                       <>
-                        <path d="M12 5h16l9 9v29H12z" class="fill" />
-                        <path d="M28 5v9h9" class="line" />
-                        <path d="M18 23h13M18 29h13M18 35h8" class="line" />
+                        <path d="M11 4h18l9 9v31H11z" fill="#fff" stroke="#c9c9cf" />
+                        <path d="M29 4v9h9z" fill="#d5d5dc" />
+                        <path d="M17 18h14M17 40h10" stroke="#c9c9cf" stroke-width="2" />
+                        <rect x="6" y="24" width="24" height="11" rx="2" fill="#e5484d" />
+                        <text x="18" y="32.6" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" font-family="sans-serif">PDF</text>
                       </>
                     )}
                     {item.icon === 'folder' && (
-                      <path d="M5 12h14l4 5h20v22H5z" class="fill" />
+                      <>
+                        <path d="M4 12a3 3 0 0 1 3-3h11l4 4h19a3 3 0 0 1 3 3v4H4z" fill="#3b9be8" />
+                        <rect x="4" y="16" width="40" height="24" rx="3" fill="#62b5f5" />
+                      </>
                     )}
                     {item.icon === 'person' && (
                       <>
-                        <rect x="6" y="6" width="36" height="36" rx="8" class="fill" />
-                        <circle cx="24" cy="20" r="6" class="cut" />
-                        <path d="M12 39c1-8 6-11 12-11s11 3 12 11z" class="cut" />
+                        <rect x="5" y="5" width="38" height="38" rx="9" fill="#8e8e96" />
+                        <circle cx="24" cy="19" r="6" fill="#fff" />
+                        <path d="M12 38c1-8 6-11 12-11s11 3 12 11z" fill="#fff" />
                       </>
                     )}
                     {item.icon === 'linkedin' && (
                       <>
-                        <rect x="6" y="6" width="36" height="36" rx="8" class="fill" />
-                        <text x="24" y="33" text-anchor="middle" class="glyph">in</text>
+                        <rect x="9" y="9" width="30" height="30" fill="#fff" />
+                        <path transform="translate(5 5) scale(1.5833)" d={brandIcons.linkedin.path} fill={brandIcons.linkedin.color} />
                       </>
                     )}
                     {item.icon === 'github' && (
                       <>
-                        <rect x="6" y="6" width="36" height="36" rx="8" class="fill" />
-                        <path d="M17 14v20M17 22c0 6 14 2 14-6" class="cutline" />
-                        <circle cx="17" cy="14" r="3" class="cut" />
-                        <circle cx="17" cy="34" r="3" class="cut" />
-                        <circle cx="31" cy="15" r="3" class="cut" />
+                        <rect x="5" y="5" width="38" height="38" rx="9" fill="#fff" />
+                        <path transform="translate(10 10) scale(1.1667)" d={brandIcons.github.path} fill={brandIcons.github.color} />
                       </>
                     )}
                     {item.icon === 'mail' && (
                       <>
-                        <rect x="5" y="11" width="38" height="26" rx="4" class="fill" />
-                        <path d="M8 15l16 12 16-12" class="cutline" />
+                        <rect x="5" y="5" width="38" height="38" rx="9" fill="#2f8cf0" />
+                        <rect x="11" y="15" width="26" height="18" rx="3" fill="#fff" />
+                        <path d="M12 17l12 9 12-9" fill="none" stroke="#2f8cf0" stroke-width="2" />
                       </>
                     )}
                   </svg>
@@ -144,9 +169,9 @@ const MINES_SIZE = 8;
             ))
           }
         </ul>
-        <section class="win">
-          <p class="bar">about.txt</p>
-          <div class="body">
+        <section class="win w-bio" data-window="bio">
+          <p class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>about.txt</p>
+          <div class="body" tabindex="0">
             <p class="label">Lead Software Engineer · New York, NY</p>
             <h2>Javier Saldana</h2>
             <p class="lead">
@@ -169,50 +194,108 @@ const MINES_SIZE = 8;
                 ))
               }
             </ul>
+            <p class="links">
+              <a href="/Javier_Saldana_Resume.pdf">Resume (PDF)</a>
+              <a href="/projects/">Projects</a>
+              <a href="/about/">More about me</a>
+            </p>
           </div>
         </section>
       </div>
 
-      <!-- Work laptop: an editor with one project open at a time. -->
+      <!-- Work laptop: an IDE. Open a project folder to read its README. -->
       <div data-panel="work" class="ide" hidden>
-        <div class="sidebar" role="tablist" aria-label="Projects" aria-orientation="vertical">
-          <p class="label">Projects</p>
-          <button type="button" role="tab" data-tab="rambi" aria-selected="true">Rambi</button>
-          <button type="button" role="tab" data-tab="rbac" aria-selected="false">RBAC operator</button>
-          <button type="button" role="tab" data-tab="authz" aria-selected="false">Authorization platform</button>
-        </div>
-        <div class="pane">
-          <article data-pane="rambi">
+        <p class="titlebar" aria-hidden="true">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="chip">work</span><span>main</span>
+        </p>
+        <nav class="tree" aria-label="Projects">
+          <p class="tree-head">Project</p>
+          <ul>
+            {
+              projects.map((project) => (
+                <li>
+                  <button type="button" class="row dir" data-dir={project.id} data-name={project.dir} aria-expanded="false">
+                    <span class="chev" aria-hidden="true">›</span>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4a1 1 0 0 1 1-1h4l1.5 1.5H14a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z" /></svg>
+                    {project.dir}
+                  </button>
+                  <ul data-children={project.id} hidden>
+                    {project.files.map((name) => (
+                      <li class="row deco" aria-hidden="true">
+                        <span class="chev">›</span>
+                        <svg viewBox="0 0 16 16"><path d="M1 4a1 1 0 0 1 1-1h4l1.5 1.5H14a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z" /></svg>
+                        {name}
+                      </li>
+                    ))}
+                    <li>
+                      <button type="button" class="row file" data-open={project.id}>
+                        <span class="md-badge" aria-hidden="true">M↓</span>README.md
+                      </button>
+                    </li>
+                    {project.after.map((name) => (
+                      <li class="row deco plain" aria-hidden="true">{name}</li>
+                    ))}
+                  </ul>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <div class="editor">
+          <p class="tabs" data-editor-tab hidden>
+            <span class="tab"><span class="md-badge" aria-hidden="true">M↓</span>README.md</span>
+            <span class="path" data-editor-path></span>
+          </p>
+          <div class="empty" data-editor-empty>
+            <p>No file open</p>
+            <p>Open a project folder to read about it.</p>
+          </div>
+          <article data-pane="rambi" class="md" hidden>
             <h2>Rambi</h2>
-            <p class="lead">
+            <p>
               An agent harness I built that takes a ticket from plan to
               reviewed pull request, with human approval along the way.
             </p>
-            <p class="stat"><span class="value">62%</span> <span class="label">cheaper planning</span></p>
+            <h3>Metrics</h3>
+            <ul>
+              <li><span class="value">62%</span> cheaper planning</li>
+            </ul>
           </article>
-          <article data-pane="rbac" hidden>
+          <article data-pane="rbac" class="md" hidden>
             <h2>Kubernetes RBAC operator</h2>
-            <p class="lead">
+            <p>
               I designed and built it so teams declare permissions in YAML.
               Provisioning went from 2 hours to about 8 minutes.
             </p>
-            <p class="stat"><span class="value">2h → 8m</span> <span class="label">provisioning</span></p>
+            <h3>Metrics</h3>
+            <ul>
+              <li><span class="value">2h → 8m</span> provisioning</li>
+            </ul>
           </article>
-          <article data-pane="authz" hidden>
+          <article data-pane="authz" class="md" hidden>
             <h2>Authorization platform</h2>
-            <p class="lead">
+            <p>
               A team system that lets services make authorization decisions
               locally. I built the shared Java client library and contributed
               to the bundle pipeline.
             </p>
           </article>
         </div>
+        <p class="status" aria-hidden="true"><span>README.md</span><span>UTF-8</span><span>LF</span></p>
       </div>
 
-      <!-- Personal laptop: a cluttered desktop of small windows. -->
+      <!-- Personal laptop: a desktop of small windows, with a dock. -->
       <div data-panel="personal" class="pc" hidden>
-        <section class="win w-about" data-window>
-          <p class="bar">me.txt</p>
+        <p class="menubar" aria-hidden="true">
+          <b>Desktop</b><span>File</span><span>Edit</span><span>View</span><span>Window</span>
+          <span class="clock" data-clock></span>
+        </p>
+
+        <section class="win w-about" data-window="notes">
+          <p class="bar">
+            <span class="dots"><button type="button" data-win-close aria-label="Close Notes"></button><i></i><i></i></span>me.txt
+          </p>
           <div class="body">
             <p>
               I'm Peruvian-American, from Los Angeles, and moved to New York
@@ -222,10 +305,12 @@ const MINES_SIZE = 8;
           </div>
         </section>
 
-        <section class="win w-photos" data-window>
-          <p class="bar">Photos</p>
+        <section class="win w-photos" data-window="photos">
+          <p class="bar">
+            <span class="dots"><button type="button" data-win-close aria-label="Close Photos"></button><i></i><i></i></span>Photos
+          </p>
           <div class="body">
-            {photos.map((photo) => <img data-photo src={photo.src} alt={photo.alt} loading="lazy" decoding="async" hidden />)}
+            {photos.map((photo) => <img data-photo src={photo.src} alt={photo.alt} loading="lazy" decoding="async" draggable="false" hidden />)}
             <p class="controls">
               <button type="button" data-photo-prev aria-label="Previous photo">‹</button>
               <span class="label" data-photo-count></span>
@@ -234,16 +319,20 @@ const MINES_SIZE = 8;
           </div>
         </section>
 
-        <section class="win w-music" data-window data-listening hidden={artists.length === 0}>
-          <p class="bar">Music</p>
+        <section class="win w-music" data-window="music" data-listening hidden={artists.length === 0}>
+          <p class="bar">
+            <span class="dots"><button type="button" data-win-close aria-label="Close Music"></button><i></i><i></i></span>Music
+          </p>
           <div class="body">
             <p class="label" data-listening-label>On repeat lately</p>
             <p data-listening-text>{artists.map((a) => a.name).join(' · ')}</p>
           </div>
         </section>
 
-        <section class="win w-mines" data-window>
-          <p class="bar">Mines</p>
+        <section class="win w-mines" data-window="mines">
+          <p class="bar">
+            <span class="dots"><button type="button" data-win-close aria-label="Close Mines"></button><i></i><i></i></span>Mines
+          </p>
           <div class="body">
             <p class="controls">
               <span class="label" data-mines-status></span>
@@ -255,6 +344,48 @@ const MINES_SIZE = 8;
             </div>
           </div>
         </section>
+
+        <ul class="dock">
+          {
+            dock.map((app) => (
+              <li hidden={app.id === 'music' && !hasMusic}>
+                <button type="button" data-dock={app.id} aria-label={`Open ${app.label}`}>
+                  <svg viewBox="0 0 48 48" aria-hidden="true">
+                    {app.id === 'notes' && (
+                      <>
+                        <rect x="5" y="5" width="38" height="38" rx="9" fill="#fdfbf3" />
+                        <path d="M5 16V14a9 9 0 0 1 9-9h20a9 9 0 0 1 9 9v2z" fill="#f7d54a" />
+                        <path d="M12 24h24M12 30h24M12 36h14" stroke="#b9b6a8" stroke-width="2" />
+                      </>
+                    )}
+                    {app.id === 'photos' && (
+                      <>
+                        <rect x="5" y="5" width="38" height="38" rx="9" fill="#7cc4f5" />
+                        <circle cx="33" cy="16" r="5" fill="#ffd54a" />
+                        <path d="M5 36l11-13 8 9 6-6 13 13a9 9 0 0 1-9 4H14a9 9 0 0 1-9-7z" fill="#3f8f5a" />
+                      </>
+                    )}
+                    {app.id === 'music' && (
+                      <>
+                        <rect x="5" y="5" width="38" height="38" rx="9" fill="#a45ee5" />
+                        <path d="M20 33V16l14-3v17" fill="none" stroke="#fff" stroke-width="3" />
+                        <circle cx="17" cy="33" r="4" fill="#fff" />
+                        <circle cx="31" cy="30" r="4" fill="#fff" />
+                      </>
+                    )}
+                    {app.id === 'mines' && (
+                      <>
+                        <rect x="5" y="5" width="38" height="38" rx="9" fill="#4a4d57" />
+                        <path d="M24 11v26M11 24h26M15 15l18 18M33 15L15 33" stroke="#fff" stroke-width="2.5" />
+                        <circle cx="24" cy="24" r="8" fill="#fff" />
+                      </>
+                    )}
+                  </svg>
+                </button>
+              </li>
+            ))
+          }
+        </ul>
       </div>
     </div>
   </div>
@@ -410,6 +541,20 @@ const MINES_SIZE = 8;
   [data-panel] {
     min-height: 100%;
   }
+  /* Laid over a display, a screen is a fixed frame: things inside it scroll. */
+  .desk-panel[data-mode='screen'] {
+    overflow: hidden;
+  }
+  .desk-panel[data-mode='screen'] [data-panel] {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+  }
+  .desk-panel[data-mode='screen'] .desk-close {
+    top: 0.2rem;
+    right: 0.4rem;
+    padding: 0.05rem 0.6rem;
+  }
   [data-panel][hidden] {
     display: none;
   }
@@ -432,43 +577,106 @@ const MINES_SIZE = 8;
     color: var(--accent);
   }
 
-  /* A window: title bar and body. */
+  /* A window: title bar (drag it) and a body that scrolls. */
   .win {
+    display: flex;
+    flex-direction: column;
     background: var(--bg);
     border: 1px solid var(--rule);
-    border-radius: 8px;
+    border-radius: 10px;
     overflow: hidden;
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
+  }
+  .win[hidden] {
+    display: none;
   }
   .win .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
     max-width: none;
-    padding: 0.3rem 0.8rem;
+    padding: 0.3rem 0.7rem;
     background: var(--bg-subtle);
     border-bottom: 1px solid var(--rule);
     font-family: var(--font-mono);
     font-size: var(--size-label);
     color: var(--text-muted);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+  .win .bar:active {
+    cursor: grabbing;
   }
   .win .body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
     padding: 1rem 1.1rem 1.2rem;
     margin: 0;
+  }
+  .dots {
+    display: inline-flex;
+    gap: 0.35rem;
+  }
+  .dots i,
+  .dots button {
+    width: 0.7rem;
+    height: 0.7rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #febc2e;
+  }
+  .dots :first-child {
+    background: #ff5f57;
+  }
+  .dots :last-child {
+    background: #28c840;
+  }
+  .dots button {
+    cursor: pointer;
+  }
+
+  /* Menu bar across the top of a desktop. */
+  .menubar {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    height: 1.75rem;
+    max-width: none;
+    padding: 0 8.5rem 0 1rem;
+    background: rgb(16 16 28 / 0.4);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+  .menubar .clock {
+    margin-left: auto;
   }
 
   /* Monitor */
   .os {
-    display: grid;
-    grid-template-columns: minmax(12rem, 0.8fr) 1.4fr;
-    gap: 1.5rem;
-    align-items: start;
-    padding: 3rem 1.75rem 1.75rem;
-    background: linear-gradient(160deg, var(--accent-bg), var(--bg-subtle));
+    background:
+      radial-gradient(120% 80% at 85% 110%, #f2a65a 0%, transparent 55%),
+      radial-gradient(90% 70% at 10% 100%, #c8553d 0%, transparent 60%),
+      radial-gradient(100% 90% at 60% 0%, #5b6ee1 0%, transparent 65%),
+      linear-gradient(160deg, #2b2d6e, #7a3b69);
   }
   .icons {
+    position: absolute;
+    left: 1.25rem;
+    top: 3rem;
     list-style: none;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(2, 6.5rem);
-    gap: 1.25rem 0.75rem;
+    gap: 1rem 0.5rem;
   }
   .icons li {
     margin: 0;
@@ -477,59 +685,38 @@ const MINES_SIZE = 8;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.3rem;
     padding: 0.5rem 0.25rem;
     border-radius: 8px;
-    font-family: var(--font-mono);
-    font-size: var(--size-label);
-    color: var(--text);
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #fff;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
     text-decoration: none;
   }
   .icons a:hover,
   .icons a:focus-visible {
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    background: rgb(255 255 255 / 0.18);
   }
   .icon {
-    width: 3.25rem;
-    height: 3.25rem;
+    width: 3.5rem;
+    height: 3.5rem;
+    filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.3));
   }
-  .icon .fill {
-    fill: var(--accent);
-  }
-  .icon-folder .fill,
-  .icon-mail .fill {
-    fill: var(--text-muted);
-  }
-  .icon-file .fill {
-    fill: var(--bg);
-    stroke: var(--text-muted);
-    stroke-width: 2;
-  }
-  .icon .line {
-    fill: none;
-    stroke: var(--text-muted);
-    stroke-width: 2;
-  }
-  .icon .cut {
-    fill: var(--bg);
-  }
-  .icon .cutline {
-    fill: none;
-    stroke: var(--bg);
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .icon .glyph {
-    fill: var(--bg);
-    font: 700 22px var(--font-mono);
+  .w-bio {
+    position: absolute;
+    left: 41%;
+    top: 11%;
+    width: 54%;
+    height: 70%;
   }
   .tiles {
     list-style: none;
     padding: 0;
     margin-top: 1rem;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
     gap: 0.75rem;
   }
   .tiles li {
@@ -543,88 +730,283 @@ const MINES_SIZE = 8;
   .tiles .label {
     font-size: 0.6875rem;
   }
-
-  /* Work laptop */
-  .ide {
-    display: grid;
-    grid-template-columns: 15rem 1fr;
-  }
-  .sidebar {
+  .links {
     display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 3rem 0.75rem 1rem;
-    background: var(--bg-subtle);
-    border-right: 1px solid var(--rule);
-  }
-  .sidebar .label {
-    padding: 0 0.6rem 0.5rem;
-  }
-  .sidebar button {
-    text-align: left;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
+    margin-top: 1.25rem !important;
     font-family: var(--font-mono);
     font-size: var(--size-small);
-    color: var(--text-muted);
-    background: none;
+  }
+
+  /* Work laptop: an IDE, dark in both themes. */
+  .ide {
+    --ide-bg: #1e1f22;
+    --ide-panel: #2b2d30;
+    --ide-line: #393b40;
+    --ide-text: #dfe1e5;
+    --ide-dim: #868a91;
+    --ide-blue: #6aa7ff;
+    display: grid;
+    grid-template:
+      'title title' 1.75rem
+      'tree editor' minmax(0, 1fr)
+      'status status' 1.5rem
+      / 17rem minmax(0, 1fr);
+    background: var(--ide-bg);
+    color: var(--ide-text);
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.875rem;
+  }
+  .ide p,
+  .ide ul {
+    max-width: none;
+    margin: 0;
+  }
+  .titlebar,
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0 8.5rem 0 0.8rem;
+    background: var(--ide-panel);
+    color: var(--ide-dim);
+    font-size: 0.75rem;
+  }
+  .titlebar {
+    grid-area: title;
+    border-bottom: 1px solid var(--ide-line);
+  }
+  .titlebar .chip {
+    padding: 0.05rem 0.5rem;
+    border-radius: 4px;
+    background: #3574f0;
+    color: #fff;
+  }
+  .status {
+    grid-area: status;
+    justify-content: flex-end;
+    padding-right: 0.8rem;
+    border-top: 1px solid var(--ide-line);
+  }
+  .tree {
+    grid-area: tree;
+    overflow: auto;
+    padding: 0.5rem 0.4rem;
+    background: var(--ide-panel);
+    border-right: 1px solid var(--ide-line);
+  }
+  .tree-head {
+    padding: 0.2rem 0.5rem 0.5rem;
+    font-weight: 600;
+    color: var(--ide-text);
+  }
+  .tree ul {
+    list-style: none;
+    padding: 0;
+  }
+  .tree ul ul {
+    padding-left: 1.1rem;
+  }
+  .tree li {
+    margin: 0;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.22rem 0.5rem;
     border: none;
-    border-radius: 6px;
-    padding: 0.5rem 0.6rem;
+    border-radius: 4px;
+    background: none;
+    color: var(--ide-text);
+    font: inherit;
+    text-align: left;
+    white-space: nowrap;
+  }
+  button.row {
     cursor: pointer;
   }
-  .sidebar button:hover {
-    color: var(--text);
+  button.row:hover {
+    background: rgb(255 255 255 / 0.06);
   }
-  .sidebar button[aria-selected='true'] {
-    background: var(--bg);
-    color: var(--accent);
+  .row[aria-current='true'] {
+    background: #2e436e;
   }
-  .pane {
-    padding: 3.5rem 2.5rem 2rem;
+  .row.deco {
+    color: var(--ide-dim);
   }
-  .pane .lead {
-    font-size: 1.375rem;
+  .row.plain,
+  .row.file {
+    padding-left: 1.45rem;
   }
-  .stat {
-    margin-top: 1.5rem !important;
+  .row svg {
+    width: 1rem;
+    height: 1rem;
+    fill: var(--ide-blue);
+    flex: none;
+  }
+  .row.deco svg {
+    fill: var(--ide-dim);
+  }
+  .chev {
+    display: inline-block;
+    width: 0.65rem;
+    color: var(--ide-dim);
+    transition: transform 120ms ease;
+  }
+  .dir[aria-expanded='true'] .chev {
+    transform: rotate(90deg);
+  }
+  .md-badge {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    font-weight: 700;
+    color: var(--ide-blue);
+  }
+  .editor {
+    grid-area: editor;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .tabs {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: var(--ide-panel);
+    border-bottom: 1px solid var(--ide-line);
+    color: var(--ide-dim);
+    font-size: 0.8125rem;
+  }
+  .tabs[hidden] {
+    display: none;
+  }
+  .tabs .tab {
     display: inline-flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    border: 1px solid var(--rule);
-    border-radius: 4px;
-    padding: 0.6rem 0.9rem;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.9rem;
+    background: var(--ide-bg);
+    border-bottom: 2px solid #3574f0;
+    color: var(--ide-text);
+  }
+  .empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 2rem;
+    color: var(--ide-dim);
+    text-align: center;
+  }
+  .empty[hidden] {
+    display: none;
+  }
+  .empty p:first-child {
+    font-size: 1.125rem;
+    color: #6f737a;
+  }
+  .md {
+    flex: 1;
+    overflow: auto;
+    padding: 2rem 2.5rem;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+  .md h2 {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--ide-line);
+    color: #fff;
+  }
+  .md h3 {
+    margin: 1.75rem 0 0.5rem;
+    font-size: 1.25rem;
+    color: #fff;
+  }
+  .md p {
+    max-width: 44rem;
+    margin-top: 1rem;
+  }
+  .md ul {
+    padding-left: 1.25rem;
+  }
+  .md .value {
+    color: #f0a36b;
   }
 
   /* Personal laptop */
   .pc {
-    position: relative;
-    background: linear-gradient(200deg, var(--accent-bg), var(--bg-subtle));
+    background:
+      radial-gradient(90% 80% at 20% 0%, #2aa198 0%, transparent 60%),
+      radial-gradient(90% 80% at 90% 90%, #e07a5f 0%, transparent 60%),
+      radial-gradient(90% 70% at 50% 110%, #3d5a80 0%, transparent 60%),
+      linear-gradient(160deg, #123a4a, #2a2350);
     font-size: 1rem;
   }
   .pc .win {
     position: absolute;
   }
-  .pc .win[hidden] {
-    display: none;
-  }
   .w-about {
     left: 3%;
-    top: 9%;
-    width: 36%;
+    top: 10%;
+    width: 35%;
   }
   .w-mines {
-    left: 11%;
-    top: 37%;
-    width: 27%;
+    left: 12%;
+    top: 31%;
+    width: 25%;
   }
   .w-photos {
     left: 43%;
-    top: 5%;
-    width: 27%;
+    top: 7%;
+    width: 26%;
   }
   .w-music {
     left: 72%;
-    top: 16%;
+    top: 18%;
     width: 25%;
+  }
+  .dock {
+    position: absolute;
+    left: 50%;
+    bottom: 0.5rem;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    gap: 0.5rem;
+    list-style: none;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid rgb(255 255 255 / 0.3);
+    border-radius: 1.1rem;
+    background: rgb(255 255 255 / 0.22);
+    backdrop-filter: blur(12px);
+  }
+  .dock li {
+    margin: 0;
+  }
+  .dock li[hidden] {
+    display: none;
+  }
+  .dock button {
+    display: block;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    transition: transform 120ms ease;
+  }
+  .dock button:hover,
+  .dock button:focus-visible {
+    transform: translateY(-0.3rem) scale(1.12);
+  }
+  .dock svg {
+    display: block;
+    width: 2.75rem;
+    height: 2.75rem;
   }
   .w-photos .body {
     padding: 0.5rem;
@@ -701,36 +1083,46 @@ const MINES_SIZE = 8;
     background: var(--accent-bg);
   }
 
+  /* Small screens: everything stacks in one column and nothing is dragged. */
   @container (max-width: 46rem) {
+    .menubar,
+    .dock,
+    .titlebar,
+    .status,
+    .dots {
+      display: none;
+    }
     .os,
-    .ide {
-      grid-template-columns: 1fr;
-    }
-    .os {
-      padding: 3rem 1rem 1rem;
-    }
-    .icons {
-      grid-template-columns: repeat(3, 1fr);
-    }
-    .tiles {
-      grid-template-columns: 1fr 1fr;
-    }
-    .sidebar {
-      border-right: none;
-      border-bottom: 1px solid var(--rule);
-    }
-    .pane {
-      padding: 1.25rem 1rem;
-    }
     .pc {
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
       padding: 3rem 0.75rem 0.75rem;
     }
+    .icons {
+      position: static;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .os .win,
     .pc .win {
       position: static;
       width: auto;
+      height: auto;
+    }
+    .win .bar {
+      cursor: default;
+      touch-action: auto;
+    }
+    .ide {
+      display: block;
+      padding-top: 2.5rem;
+    }
+    .tree {
+      border-right: none;
+      border-bottom: 1px solid var(--ide-line);
+    }
+    .md {
+      padding: 1.25rem 1rem;
     }
   }
 

@@ -36,16 +36,16 @@ cities, jersey, jacket), `index.ts` (camera, input, animations), `apps.ts`
 
 | Object | Position | Click result |
 |---|---|---|
-| Work laptop | Left | Zooms in. An editor: project list in the sidebar, one project open |
-| Monitor | Center | Zooms in. A desktop: link icons on the left, an "about" window on the right |
-| Personal laptop | Right, toward the back | Zooms in. Small windows: about, photos, music, a mines game |
+| Work laptop | Left | Zooms in. A dark IDE: project folders in a tree. Opening a folder opens its README (description and metrics). Nothing is open at first |
+| Monitor | Center | Zooms in. A desktop with a menu bar and wallpaper: link icons on the left, a scrollable, draggable "about" window |
+| Personal laptop | Right, toward the back | Zooms in. A desktop with a dock and draggable windows: about, photos, music, a mines game |
 | Controller | Beside monitor | Rumbles, note |
 | Poker chips | On the mouse pad | One stack is cut in two and shuffled back together, note |
 | Coffee and banana | In front of monitor | Mug lifts for a sip, banana rocks, note |
 | Game day button | Wall, right of the monitor | Toggles the USC theme |
 | USC jacket (game day only) | Hung on the wall, right | Note |
 | Window | Wall, left of the desk | Shows New York. Click and the blind drops, then lifts on Los Angeles (and back) |
-| Light switch | Low on the wall, left of the desk | Toggles the site's light and dark theme |
+| Light switch | Low on the wall, right of the desk | Toggles the site's light and dark theme |
 | Rambi and Coco on their bed | Floor, close beside the desk on the left | Note |
 
 Notes are small bubbles above the object. They fade after about four seconds,
@@ -184,3 +184,16 @@ agent harness after Rambi.
   book over his face, and the visitor wakes him. He is seen from behind:
   white hoodie, hat. Keep the current wide view as the default so the
   trinkets stay visible, and make any intro skippable.
+
+## Decisions since the first build
+
+- Javier asked for the official GitHub and LinkedIn icons on the monitor
+  (`src/data/brand-icons.ts`). They link to his own profiles. Every other
+  icon, wallpaper and window is still our own drawing, and the "no brand
+  logos" rule still holds for the objects in the room.
+- The file names in the work laptop's project tree, other than README.md,
+  are set dressing. Javier should swap in names he is happy to show.
+- Open: whether "authorization platform" stays as a third project folder.
+- Open: better models for the dogs, the bed and the jacket, and the two city
+  pictures. Likely real 3D models (.glb) and illustrated images in place of
+  the shapes and drawings made in code.

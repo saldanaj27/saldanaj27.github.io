@@ -1,23 +1,105 @@
-// The little "apps" on the desk's screens: project tabs on the work laptop,
-// and the windows on the personal laptop (photos, mines). Plain DOM, no 3D.
+// The little "apps" on the desk's screens: the project tree on the work
+// laptop, and the windows on the monitor and the personal laptop (drag,
+// close, dock, photos, mines). Plain DOM, no 3D.
 
-/** Work laptop: the sidebar picks which project is open. */
-function initTabs(root: HTMLElement) {
-  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+/**
+ * Work laptop: a project tree. Opening a folder shows its files and opens
+ * its README in the editor. Nothing is open to begin with.
+ */
+function initTree(root: HTMLElement) {
+  const dirs = [...root.querySelectorAll<HTMLButtonElement>('[data-dir]')];
+  const readmes = [...root.querySelectorAll<HTMLButtonElement>('[data-open]')];
   const panes = [...root.querySelectorAll<HTMLElement>('[data-pane]')];
-  const select = (id: string) => {
-    for (const tab of tabs) tab.setAttribute('aria-selected', String(tab.dataset.tab === id));
+  const empty = root.querySelector<HTMLElement>('[data-editor-empty]');
+  const tab = root.querySelector<HTMLElement>('[data-editor-tab]');
+  const path = root.querySelector<HTMLElement>('[data-editor-path]');
+
+  const open = (id: string) => {
     for (const pane of panes) pane.hidden = pane.dataset.pane !== id;
+    for (const readme of readmes) {
+      if (readme.dataset.open === id) readme.setAttribute('aria-current', 'true');
+      else readme.removeAttribute('aria-current');
+    }
+    if (empty) empty.hidden = true;
+    if (tab) tab.hidden = false;
+    const name = dirs.find((dir) => dir.dataset.dir === id)?.dataset.name;
+    if (path) path.textContent = `${name} / README.md`;
   };
-  for (const tab of tabs) tab.addEventListener('click', () => select(tab.dataset.tab!));
+
+  for (const dir of dirs) {
+    const children = root.querySelector<HTMLElement>(`[data-children="${dir.dataset.dir}"]`);
+    dir.addEventListener('click', () => {
+      const expand = dir.getAttribute('aria-expanded') !== 'true';
+      dir.setAttribute('aria-expanded', String(expand));
+      if (children) children.hidden = !expand;
+      if (expand) open(dir.dataset.dir!);
+    });
+  }
+  for (const readme of readmes) readme.addEventListener('click', () => open(readme.dataset.open!));
 }
 
-/** Personal laptop: clicking a window brings it to the front. */
+/**
+ * Windows on the monitor and the personal laptop. Clicking one brings it to
+ * the front, its title bar drags it, its red dot closes it, and a dock icon
+ * brings it back. On small screens the windows are stacked in a column
+ * (not `position: absolute`), and none of this applies.
+ */
 function initWindows(root: HTMLElement) {
   let top = 10;
+  const raise = (win: HTMLElement) => (win.style.zIndex = String(++top));
+
   for (const win of root.querySelectorAll<HTMLElement>('[data-window]')) {
-    win.addEventListener('pointerdown', () => (win.style.zIndex = String(++top)));
+    win.addEventListener('pointerdown', () => raise(win));
+    win.querySelector('[data-win-close]')?.addEventListener('click', () => (win.hidden = true));
+
+    const bar = win.querySelector<HTMLElement>('.bar');
+    if (!bar) continue;
+    let grab: { x: number; y: number } | null = null;
+    bar.addEventListener('pointerdown', (event) => {
+      if ((event.target as HTMLElement).closest('button')) return;
+      if (getComputedStyle(win).position !== 'absolute') return;
+      grab = { x: event.clientX - win.offsetLeft, y: event.clientY - win.offsetTop };
+      bar.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    bar.addEventListener('pointermove', (event) => {
+      const area = win.offsetParent as HTMLElement | null;
+      if (!grab || !area) return;
+      // Keep the title bar reachable: below the menu bar, and never fully
+      // off any edge.
+      const menu = area.querySelector<HTMLElement>('.menubar')?.offsetHeight ?? 0;
+      const keep = 60;
+      const left = Math.min(Math.max(event.clientX - grab.x, keep - win.offsetWidth), area.clientWidth - keep);
+      const y = Math.min(Math.max(event.clientY - grab.y, menu), area.clientHeight - bar.offsetHeight);
+      win.style.left = `${left}px`;
+      win.style.top = `${y}px`;
+    });
+    const drop = () => (grab = null);
+    bar.addEventListener('pointerup', drop);
+    bar.addEventListener('pointercancel', drop);
   }
+
+  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-dock]')) {
+    button.addEventListener('click', () => {
+      const win = root.querySelector<HTMLElement>(`[data-window="${button.dataset.dock}"]`);
+      if (!win) return;
+      // The music window stays shut while there is nothing to show in it.
+      const text = win.querySelector('[data-listening-text]');
+      if (text && !text.textContent?.trim()) return;
+      win.hidden = false;
+      raise(win);
+    });
+  }
+}
+
+/** The menu bar clocks show the visitor's own time. */
+function initClock(root: HTMLElement) {
+  const clocks = [...root.querySelectorAll<HTMLElement>('[data-clock]')];
+  if (!clocks.length) return;
+  const format = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const tick = () => clocks.forEach((clock) => (clock.textContent = format.format(new Date())));
+  tick();
+  setInterval(tick, 30_000);
 }
 
 function initPhotos(root: HTMLElement) {
@@ -137,8 +219,9 @@ function initMines(root: HTMLElement) {
 }
 
 export function initApps(root: HTMLElement) {
-  initTabs(root);
+  initTree(root);
   initWindows(root);
+  initClock(root);
   initPhotos(root);
   initMines(root);
 }

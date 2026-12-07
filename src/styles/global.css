@@ -380,3 +380,25 @@ th {
   color: var(--text-muted);
   font-weight: 400;
 }
+
+/* ------------------------------------------------------------ desk mode */
+
+/* On the homepage the 3D desk is the whole page when WebGL is available
+   (Base.astro sets .desk-on). Its screens carry the nav and contact links,
+   so the header, footer and plain homepage step aside. Without WebGL or
+   JavaScript the desk stays hidden and the plain page shows. */
+html:not(.desk-on) [data-desk],
+.desk-on body > header,
+.desk-on body > footer,
+.desk-on .skip-link,
+.desk-on .desk-fallback {
+  display: none;
+}
+
+.desk-on main {
+  padding: 0;
+}
+
+.desk-on body {
+  overflow-x: clip;
+}

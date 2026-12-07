@@ -16,9 +16,12 @@ const metrics = [
 <Base
   title="Javier Saldana · Platform Infrastructure Engineer"
   description="Platform engineer working on identity and authorization infrastructure and an AI agent harness, with distributed-systems depth."
+  immersive
 >
   <Desk metrics={metrics} />
 
+  <!-- The plain homepage, shown when the desk cannot run. -->
+  <div class="desk-fallback">
   <p class="label">Lead Software Engineer · New York, NY</p>
   <h1>Javier Saldana</h1>
   <p class="positioning">
@@ -32,8 +35,12 @@ const metrics = [
   </p>
 
   <MetricStrip metrics={metrics} />
+  </div>
 
   <style>
+    .desk-fallback > * + * {
+      margin-top: 1.25rem;
+    }
     .positioning {
       font-size: 1.3125rem;
       line-height: 1.55;

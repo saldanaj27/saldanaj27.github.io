@@ -1,23 +1,30 @@
-// The desk homepage (design/DESK-PLAN.md): camera, picking, panels, and the
-// small animations. Models live in ./scene.ts and the panel content in
-// Desk.astro. Clicking a screen zooms the camera in and lays that screen's
-// panel over the display.
+// The desk homepage (design/DESK-PLAN.md): camera, picking, screens, notes
+// and the small animations. Models live in ./scene.ts, drawings in ./art.ts,
+// and the content in Desk.astro. Clicking a screen zooms the camera in and
+// lays that screen's panel over the display. Clicking a trinket plays its
+// animation and shows a short note that fades on its own.
 import * as THREE from 'three';
 import { gameDays } from '../../data/gamedays';
-import { BLIND_REST, CHIP_HEIGHT, buildRoom, type Palette } from './scene';
+import type { Palette } from './art';
+import { BLIND_REST, CHIP_HEIGHT, buildRoom } from './scene';
 
-const CAM_POS = new THREE.Vector3(-0.15, 2.15, 3.25);
-const CAM_TARGET = new THREE.Vector3(-0.15, 0.68, 0.1);
-/** Horizontal field of view, held constant so narrow screens keep the room in frame. */
-const HFOV = THREE.MathUtils.degToRad(50);
+/** Where the camera looks, and the direction it looks from. */
+const CAM_TARGET = new THREE.Vector3(-0.1, 0.7, 0);
+const CAM_DIR = new THREE.Vector3(0, 0.42, 1).normalize();
+const VFOV = 30;
+/** Half the width and height of the scene the home view must keep in frame. */
+const FRAME = { halfWidth: 1.45, halfHeight: 0.92, compactHalfWidth: 1.25 };
 /** How much of the view a zoomed screen fills. */
-const SCREEN_FILL = 0.86;
+const SCREEN_FILL = 0.9;
 /** Below this stage width a screen is too small to read, so its panel fills the stage. */
-const COMPACT_WIDTH = 640;
+const COMPACT_WIDTH = 700;
 
 const CHIP_GAP = 0.026;
 const SHUFFLE_MS = 1100;
 const BLIND_MS = 1300;
+const RUMBLE_MS = 700;
+const SIP_MS = 1600;
+const NOTE_MS = 3800;
 const CITY_LABELS = ['New York', 'Los Angeles'];
 const GAME_DAY_KEY = 'desk-gameday';
 
@@ -36,6 +43,7 @@ function chipCut(layer: number, out: THREE.Vector3) {
 }
 
 const easeInOut = (t: number) => t * t * (3 - 2 * t);
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 function readPalette(): Palette {
   const style = getComputedStyle(document.documentElement);
@@ -75,6 +83,8 @@ export function mount(root: HTMLElement) {
   const stage = root.querySelector<HTMLElement>('.desk-stage')!;
   const canvas = stage.querySelector('canvas')!;
   const labelEl = stage.querySelector<HTMLElement>('.desk-label')!;
+  const noteEl = stage.querySelector<HTMLElement>('.desk-note')!;
+  const notes = [...noteEl.querySelectorAll<HTMLElement>('[data-note]')];
   const panelEl = stage.querySelector<HTMLElement>('.desk-panel')!;
   const closeEl = stage.querySelector<HTMLButtonElement>('.desk-close')!;
   const panels = [...stage.querySelectorAll<HTMLElement>('[data-panel]')];
@@ -85,22 +95,22 @@ export function mount(root: HTMLElement) {
 
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   } catch {
-    // No WebGL: remove the desk so the plain homepage below is what shows.
-    root.hidden = true;
+    // No WebGL after all: fall back to the plain homepage.
+    document.documentElement.classList.remove('desk-on');
     return;
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
 
   const scene = new THREE.Scene();
-  const sky = new THREE.HemisphereLight(0xffffff, 0x555560, 1.6);
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  const sky = new THREE.HemisphereLight(0xffffff, 0x6a6560, 1.7);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.5);
   sun.position.set(-1.5, 3, 2.5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2 });
+  Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4 });
   sun.shadow.bias = -0.0005;
   // The glow of the monitor, only noticeable once the room lights are off.
   const glow = new THREE.PointLight(0xdfe8ff, 0, 2.5);
@@ -108,21 +118,24 @@ export function mount(root: HTMLElement) {
   scene.add(sky, sun, glow);
 
   const room = buildRoom(scene);
-  const { screens, chips, cap, gameDayItems, breathers, cities, blind, setNight, toggle } = room;
+  const { screens, chips, pad, sticks, mug, banana, breathers, blind, toggle } = room;
   scene.updateMatrixWorld(true);
   let dirty = true;
+  let cityIndex = 0;
 
   // --- theme -----------------------------------------------------------
   // The light switch and the site's theme button are the same control. In
-  // the dark theme the room lights go off and the screens carry the scene.
+  // the dark theme the room lights go off, the screens carry the scene, and
+  // night falls outside the window.
   function applyTheme() {
     const dark = isDarkTheme();
-    sky.intensity = dark ? 0.5 : 1.6;
-    sun.intensity = dark ? 0.45 : 1.6;
+    sky.intensity = dark ? 0.22 : 1.7;
+    sun.intensity = dark ? 0.25 : 1.5;
+    room.wall.material.emissiveIntensity = dark ? 0 : 0.22;
     sun.color.set(dark ? 0xa9b8ff : 0xffffff);
     glow.intensity = dark ? 1.2 : 0;
     toggle.position.y = dark ? -0.015 : 0.015;
-    setNight(dark);
+    room.setView(cityIndex, dark);
     const palette = readPalette();
     for (const screen of screens.values()) screen.repaint(palette);
     dirty = true;
@@ -135,23 +148,33 @@ export function mount(root: HTMLElement) {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
   // --- camera ----------------------------------------------------------
-  const camera = new THREE.PerspectiveCamera(40, 1.6, 0.1, 20);
-  const camPos = CAM_POS.clone();
+  const camera = new THREE.PerspectiveCamera(VFOV, 1.6, 0.1, 30);
+  const homePos = new THREE.Vector3();
+  const camPos = new THREE.Vector3();
   const camTarget = CAM_TARGET.clone();
-  const goalPos = CAM_POS.clone();
+  const goalPos = new THREE.Vector3();
   const goalTarget = CAM_TARGET.clone();
   const offset = new THREE.Vector2();
   /** Id of the screen the camera is zoomed into, if any. */
   let zoomed: string | null = null;
   let panelShown = false;
+  let framed = false;
   const isCompact = () => stage.clientWidth < COMPACT_WIDTH;
+
+  /** Backs the camera off just far enough to fit the scene in this viewport. */
+  function frameHome() {
+    const tan = Math.tan(THREE.MathUtils.degToRad(VFOV) / 2);
+    const halfWidth = isCompact() ? FRAME.compactHalfWidth : FRAME.halfWidth;
+    const distance = Math.max(halfWidth / (tan * camera.aspect), FRAME.halfHeight / tan);
+    homePos.copy(CAM_TARGET).addScaledVector(CAM_DIR, distance);
+  }
 
   /** Aims the camera straight at a screen, close enough to fill the view. */
   function frameScreen(id: string) {
     const { anchor, width, height } = screens.get(id)!;
     const center = anchor.getWorldPosition(new THREE.Vector3());
     const normal = new THREE.Vector3(0, 0, 1).transformDirection(anchor.matrixWorld);
-    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const tan = Math.tan(THREE.MathUtils.degToRad(VFOV) / 2);
     const distance = Math.max(height / 2 / tan, width / 2 / (tan * camera.aspect)) / SCREEN_FILL;
     goalTarget.copy(center);
     goalPos.copy(center).addScaledVector(normal, distance);
@@ -191,9 +214,16 @@ export function mount(root: HTMLElement) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(HFOV / 2) / camera.aspect));
     camera.updateProjectionMatrix();
+    root.toggleAttribute('data-compact', isCompact());
+    frameHome();
     if (zoomed) frameScreen(zoomed);
+    else goalPos.copy(homePos);
+    if (!framed) {
+      // First layout: start at the home view instead of flying in.
+      camPos.copy(goalPos);
+      framed = true;
+    }
     dirty = true;
   }).observe(stage);
 
@@ -224,13 +254,11 @@ export function mount(root: HTMLElement) {
   // --- hover and labels ------------------------------------------------
   let hovered: string | null = null;
   let gameDay = false;
-  let cityIndex = 0;
 
   function labelFor(id: string) {
     if (id === 'gameday') return (gameDay ? root.dataset.workdayLabel : root.dataset.gamedayLabel) ?? '';
     if (id === 'window') return CITY_LABELS[cityIndex];
-    if (id === 'switch') return root.dataset.switchLabel ?? '';
-    return panels.find((p) => p.dataset.panel === id)?.dataset.label ?? '';
+    return buttons.get(id)?.dataset.label ?? '';
   }
 
   /** Keeps the visible label and the matching button's name in step. */
@@ -238,20 +266,19 @@ export function mount(root: HTMLElement) {
     if (hovered === id) labelEl.textContent = labelFor(id);
     const button = buttons.get(id);
     if (!button) return;
-    if (id === 'window') {
-      button.textContent = `${root.dataset.windowLabel}: ${CITY_LABELS[cityIndex]}`;
-    } else if (id === 'gameday') {
-      button.setAttribute('aria-pressed', String(gameDay));
-    }
+    if (id === 'window') button.textContent = `${button.dataset.label}: ${CITY_LABELS[cityIndex]}`;
+    else if (id === 'gameday') button.setAttribute('aria-pressed', String(gameDay));
   }
 
   function setGlow(id: string, on: boolean) {
     const accent = readPalette().accent;
     findGroup(id)?.traverse((o) => {
       const material = (o as THREE.Mesh).material;
-      if (material instanceof THREE.MeshLambertMaterial) {
-        material.emissive.set(on ? accent : '#000');
-        material.emissiveIntensity = on ? 0.45 : 1;
+      for (const m of Array.isArray(material) ? material : [material]) {
+        if (m instanceof THREE.MeshLambertMaterial) {
+          m.emissive.set(on ? accent : '#000');
+          m.emissiveIntensity = on ? 0.4 : 1;
+        }
       }
     });
   }
@@ -262,8 +289,13 @@ export function mount(root: HTMLElement) {
     hovered = id;
     if (id) setGlow(id, true);
     canvas.style.cursor = id ? 'pointer' : '';
-    labelEl.hidden = !id;
+    labelEl.hidden = !id || id === noteId;
     if (id) labelEl.textContent = labelFor(id);
+    // A note goes away when the pointer leaves its trinket and comes back.
+    if (noteId) {
+      if (id !== noteId) noteArmed = true;
+      else if (noteArmed) hideNote();
+    }
     dirty = true;
   }
 
@@ -287,8 +319,40 @@ export function mount(root: HTMLElement) {
     setHover(null);
   });
 
-  // --- panels ----------------------------------------------------------
-  /** The button to hand focus back to when a panel opened from the keyboard closes. */
+  // --- notes -----------------------------------------------------------
+  // A trinket's one-liner: a small bubble above the object that fades out
+  // by itself after a few seconds.
+  let noteId: string | null = null;
+  let noteArmed = false;
+  let noteTimer = 0;
+
+  function showNote(id: string) {
+    const text = notes.find((n) => n.dataset.note === id);
+    const target = findGroup(id);
+    if (!text || !target) return;
+    for (const n of notes) n.hidden = n !== text;
+    const bounds = new THREE.Box3().setFromObject(target);
+    const top = bounds.getCenter(new THREE.Vector3());
+    top.y = bounds.max.y;
+    toStage(scene, top);
+    noteEl.style.left = `${clamp(top.x, 150, stage.clientWidth - 150)}px`;
+    noteEl.style.top = `${Math.max(top.y - 18, 110)}px`;
+    noteEl.classList.add('on');
+    noteId = id;
+    noteArmed = false;
+    labelEl.hidden = true;
+    clearTimeout(noteTimer);
+    noteTimer = window.setTimeout(hideNote, NOTE_MS);
+  }
+
+  function hideNote() {
+    clearTimeout(noteTimer);
+    noteEl.classList.remove('on');
+    noteId = null;
+  }
+
+  // --- screens ---------------------------------------------------------
+  /** The button to hand focus back to when a screen opened from the keyboard closes. */
   let returnFocus: HTMLElement | null = null;
 
   function showPanel() {
@@ -297,67 +361,61 @@ export function mount(root: HTMLElement) {
     closeEl.focus({ preventScroll: true });
   }
 
-  function openPanel(id: string) {
+  function openScreen(id: string) {
+    hideNote();
     for (const panel of panels) panel.hidden = panel.dataset.panel !== id;
     panelEl.setAttribute('aria-label', labelFor(id));
     panelEl.style.cssText = '';
-    if (screens.has(id)) {
-      // The panel appears once the camera arrives (see the render loop).
-      zoomed = id;
-      root.toggleAttribute('data-zoomed', true);
-      frameScreen(id);
-      panelEl.dataset.mode = isCompact() ? 'sheet' : 'screen';
-      panelEl.hidden = true;
-      panelShown = false;
-      closeEl.textContent = root.dataset.backLabel ?? '';
-      setHover(null);
-      dirty = true;
-    } else {
-      panelEl.dataset.mode = 'note';
-      closeEl.textContent = root.dataset.closeLabel ?? '';
-      showPanel();
-    }
+    // The panel appears once the camera arrives (see the render loop).
+    zoomed = id;
+    root.toggleAttribute('data-zoomed', true);
+    frameScreen(id);
+    panelEl.dataset.mode = isCompact() ? 'sheet' : 'screen';
+    panelEl.hidden = true;
+    panelShown = false;
+    setHover(null);
+    dirty = true;
     if (id === 'personal') loadListening();
   }
 
-  function closePanel() {
-    if (panelEl.hidden && !zoomed) return;
+  function closeScreen() {
+    if (!zoomed) return;
     panelEl.hidden = true;
     panelShown = false;
-    if (zoomed) {
-      zoomed = null;
-      root.toggleAttribute('data-zoomed', false);
-      goalPos.copy(CAM_POS);
-      goalTarget.copy(CAM_TARGET);
-      dirty = true;
-    }
+    zoomed = null;
+    root.toggleAttribute('data-zoomed', false);
+    goalPos.copy(homePos);
+    goalTarget.copy(CAM_TARGET);
+    dirty = true;
     returnFocus?.focus({ preventScroll: true });
     returnFocus = null;
   }
 
-  closeEl.addEventListener('click', closePanel);
+  closeEl.addEventListener('click', closeScreen);
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closePanel();
+    if (event.key !== 'Escape') return;
+    hideNote();
+    closeScreen();
   });
 
   // --- what I'm listening to --------------------------------------------
   // Live data comes from the Cloudflare Worker in worker/spotify, when one
-  // is configured. Otherwise the line keeps the top artists rendered at
-  // build time, or stays hidden when there are none.
+  // is configured. Otherwise the music window keeps the top artists rendered
+  // at build time, or stays hidden when there are none.
   let listeningLoaded = false;
 
   async function loadListening() {
     const endpoint = root.dataset.spotifyEndpoint;
-    const line = stage.querySelector<HTMLElement>('[data-listening]');
-    if (listeningLoaded || !endpoint || !line) return;
+    const box = stage.querySelector<HTMLElement>('[data-listening]');
+    if (listeningLoaded || !endpoint || !box) return;
     listeningLoaded = true;
     try {
       const data = await (await fetch(endpoint)).json();
       if (data.state !== 'playing' && data.state !== 'recent') return;
       const label = data.state === 'playing' ? root.dataset.playingLabel : root.dataset.recentLabel;
-      line.querySelector('[data-listening-label]')!.textContent = label ?? '';
+      box.querySelector('[data-listening-label]')!.textContent = label ?? '';
       const text = `${data.track}, ${data.artists}`;
-      const target = line.querySelector<HTMLElement>('[data-listening-text]')!;
+      const target = box.querySelector<HTMLElement>('[data-listening-text]')!;
       if (typeof data.url === 'string' && data.url.startsWith('https://open.spotify.com/')) {
         const link = document.createElement('a');
         link.href = data.url;
@@ -366,7 +424,7 @@ export function mount(root: HTMLElement) {
       } else {
         target.textContent = text;
       }
-      line.hidden = false;
+      box.hidden = false;
     } catch {
       // Spotify is a nice-to-have. Keep whatever the page already shows.
     }
@@ -404,6 +462,33 @@ export function mount(root: HTMLElement) {
     }
   }
 
+  // --- controller rumble -------------------------------------------------
+  // The pad hops and shakes, sticks wiggling, like a rumble going off.
+  let rumbleStart = 0;
+
+  function stepRumble(now: number) {
+    const t = Math.min((now - rumbleStart) / RUMBLE_MS, 1);
+    const fade = 1 - t;
+    pad.position.y = Math.sin(t * Math.PI) * 0.035;
+    pad.rotation.z = Math.sin(t * 42) * 0.14 * fade;
+    sticks.forEach((stick, i) => (stick.rotation.z = Math.sin(t * 24 + i * 2) * 0.6 * fade));
+    if (t === 1) rumbleStart = 0;
+  }
+
+  // --- coffee and banana -------------------------------------------------
+  // The mug lifts and tips for a sip while the banana rocks on its curve.
+  let sipStart = 0;
+
+  function stepSip(now: number) {
+    const t = Math.min((now - sipStart) / SIP_MS, 1);
+    const lift = easeInOut(Math.min(1, (t < 0.5 ? t : 1 - t) / 0.3));
+    mug.position.y = lift * 0.1;
+    mug.rotation.x = lift * 0.6;
+    banana.rotation.y = Math.sin(t * Math.PI * 4) * 0.45 * (1 - t);
+    banana.position.y = Math.abs(Math.sin(t * Math.PI * 3)) * 0.035 * (1 - t);
+    if (t === 1) sipStart = 0;
+  }
+
   // --- window blind ----------------------------------------------------
   // The blind drops, the city behind it changes, and it rolls back up.
   let blindStart = 0;
@@ -411,7 +496,7 @@ export function mount(root: HTMLElement) {
 
   function swapCity() {
     cityIndex = 1 - cityIndex;
-    cities.forEach((city, i) => (city.visible = i === cityIndex));
+    room.setView(cityIndex, isDarkTheme());
     refreshLabel('window');
     dirty = true;
   }
@@ -435,14 +520,11 @@ export function mount(root: HTMLElement) {
   // rest of their visit.
   function setGameDay(on: boolean) {
     gameDay = on;
-    for (const item of gameDayItems) item.visible = on;
-    (cap.material as THREE.MeshLambertMaterial).color.set(on ? 0x990000 : 0x8c8c8c);
+    room.dressForGameDay(on);
     root.toggleAttribute('data-gameday', on);
     const jacketButton = buttons.get('jacket');
     if (jacketButton) jacketButton.hidden = !on;
-    if (!on && !panelEl.hidden && !panels.find((p) => p.dataset.panel === 'jacket')?.hidden) {
-      closePanel();
-    }
+    if (!on && noteId === 'jacket') hideNote();
     refreshLabel('gameday');
     dirty = true;
   }
@@ -452,6 +534,9 @@ export function mount(root: HTMLElement) {
   // --- activation ------------------------------------------------------
   /** What happens when an object is clicked, tapped, or chosen from the keyboard. */
   function activate(id: string) {
+    const animate = !reducedMotion.matches;
+    const now = performance.now();
+    if (screens.has(id)) return openScreen(id);
     switch (id) {
       case 'gameday':
         setGameDay(!gameDay);
@@ -462,35 +547,41 @@ export function mount(root: HTMLElement) {
         }
         return;
       case 'window':
-        if (reducedMotion.matches) swapCity();
-        else if (!blindStart) blindStart = performance.now();
-        dirty = true;
+        if (!animate) swapCity();
+        else if (!blindStart) blindStart = now;
         return;
       case 'switch':
         document.getElementById('theme-toggle')?.click();
         return;
       case 'chips':
-        if (!shuffleStart && !reducedMotion.matches) shuffleStart = performance.now();
+        if (animate && !shuffleStart) shuffleStart = now;
+        break;
+      case 'controller':
+        if (animate && !rumbleStart) rumbleStart = now;
+        break;
+      case 'coffee':
+        if (animate && !sipStart) sipStart = now;
+        break;
     }
-    openPanel(id);
+    showNote(id);
+    dirty = true;
   }
 
   canvas.addEventListener('click', (event) => {
-    if (zoomed) return closePanel();
+    if (zoomed) return closeScreen();
     trackPointer(event);
     const id = pick();
     if (id) activate(id);
-    else closePanel();
+    else hideNote();
   });
 
   // Every object is also a real button, for keyboards, screen readers, and
   // small screens where the objects are hard to hit.
   for (const [id, button] of buttons) {
     button.addEventListener('click', () => {
-      if (zoomed) closePanel();
-      returnFocus = button;
+      if (zoomed) closeScreen();
       activate(id);
-      if (panelEl.hidden && !zoomed) returnFocus = null;
+      if (zoomed) returnFocus = button;
     });
     button.addEventListener('focus', () => {
       if (zoomed || !button.matches(':focus-visible')) return;
@@ -513,7 +604,7 @@ export function mount(root: HTMLElement) {
   new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting)).observe(stage);
 
   renderer.setAnimationLoop((now) => {
-    if (!onScreen) return;
+    if (!onScreen || !framed) return;
     const still = reducedMotion.matches;
     const follow = pointerInside && !zoomed && !still;
     const goalX = follow ? pointer.x * 0.14 : 0;
@@ -532,12 +623,15 @@ export function mount(root: HTMLElement) {
       dirty = true;
     }
 
-    if (shuffleStart) {
-      stepShuffle(now);
-      dirty = true;
-    }
-    if (blindStart) {
-      stepBlind(now);
+    const running: [number, (now: number) => void][] = [
+      [shuffleStart, stepShuffle],
+      [blindStart, stepBlind],
+      [rumbleStart, stepRumble],
+      [sipStart, stepSip],
+    ];
+    for (const [start, step] of running) {
+      if (!start) continue;
+      step(now);
       dirty = true;
     }
     if (!still && !zoomed) {

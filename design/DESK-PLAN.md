@@ -4,14 +4,19 @@ The homepage becomes a 3D replica of Javier's desk. Objects are clickable and
 lead to the existing pages. Status: tasks 1 to 7 are built on `desk-3d`.
 What is left is under "Blocked on Javier", then his review and the merge.
 
-Code: `src/components/Desk.astro` (markup, panel copy, styles),
-`src/scripts/desk/scene.ts` (models), `src/scripts/desk/index.ts` (camera,
-input, animations), `src/data/gamedays.ts`, `worker/spotify/`.
+Code: `src/components/Desk.astro` (markup, copy, styles),
+`src/scripts/desk/scene.ts` (models), `art.ts` (drawn textures: screens,
+cities, jersey, jacket), `index.ts` (camera, input, animations), `apps.ts`
+(tabs, photo viewer, mines), `src/data/gamedays.ts`, `worker/spotify/`.
 
 ## Decisions
 
 - Some form of 3D. The exact style is open to experiment.
-- The desk is the front door. The top nav and the plain pages stay.
+- The desk is the whole homepage. When WebGL is available the header, footer
+  and plain homepage are hidden, and the monitor's desktop icons carry the
+  links (resume, projects, about, LinkedIn, GitHub, email). The other pages
+  keep their header.
+- The room does not have to match the real one. Go with what looks best.
 - Work on a branch (`desk-3d`). Commit and push each change quickly. Do not
   merge to `main` (which deploys) until Javier approves.
 
@@ -31,17 +36,20 @@ input, animations), `src/data/gamedays.ts`, `worker/spotify/`.
 
 | Object | Position | Click result |
 |---|---|---|
-| Work laptop | Left | Zooms in, three projects on the screen |
-| Monitor | Center | Zooms in, intro and metric dashboard |
-| Personal laptop | Right | Zooms in, about me and what I'm listening to |
-| Controller | Beside monitor | Current games |
-| Poker chips | On the mouse pad | One stack is cut in two and shuffled back together, one-line note |
-| Coffee and banana | In front of monitor | One-line note |
-| Game day button | Wall or corner | Toggles the USC theme |
-| USC jacket (game day only) | Hung on the wall | One-line note |
+| Work laptop | Left | Zooms in. An editor: project list in the sidebar, one project open |
+| Monitor | Center | Zooms in. A desktop: link icons on the left, an "about" window on the right |
+| Personal laptop | Right, toward the back | Zooms in. Small windows: about, photos, music, a mines game |
+| Controller | Beside monitor | Rumbles, note |
+| Poker chips | On the mouse pad | One stack is cut in two and shuffled back together, note |
+| Coffee and banana | In front of monitor | Mug lifts for a sip, banana rocks, note |
+| Game day button | Wall, right of the monitor | Toggles the USC theme |
+| USC jacket (game day only) | Hung on the wall, right | Note |
 | Window | Wall, left of the desk | Shows New York. Click and the blind drops, then lifts on Los Angeles (and back) |
-| Light switch | Wall, above the work laptop | Toggles the site's light and dark theme. Room colors do not change yet |
-| Rambi and Coco on their bed | Floor, close beside the desk on the left | Note and photos |
+| Light switch | Low on the wall, left of the desk | Toggles the site's light and dark theme |
+| Rambi and Coco on their bed | Floor, close beside the desk on the left | Note |
+
+Notes are small bubbles above the object. They fade after about four seconds,
+or when the pointer leaves the object and comes back.
 
 ## Layout from the photos
 
@@ -121,7 +129,8 @@ pen cup, gum, mouse pad). Draw our own screen content.
 
 - A Cloudflare account and the Spotify refresh token.
 - Rambi screenshots (see rules).
-- Photos of Rambi and Coco for the dogs' panel. It shows the note only.
+- Which photos belong in the personal laptop's Photos window. It uses the
+  five already on the About page.
 - Approval of the draft copy below.
 - USC game dates for `src/data/gamedays.ts`.
 - Work page rewrite. Those pages are unlinked and `noindex` until reviewed, so
@@ -166,3 +175,12 @@ is explanation enough.
 
 **Dogs:** Rambi (cream) and Coco (brown), both past sixteen. Yes, I named an
 agent harness after Rambi.
+
+## Ideas not built yet
+
+- **First person mode.** Javier walks in, sits down, and the view becomes his
+  point of view at the desk: sip the coffee, eat the banana, move the mouse
+  to open a screen, pet the dogs. Possibly starting from a bed, asleep with a
+  book over his face, and the visitor wakes him. He is seen from behind:
+  white hoodie, hat. Keep the current wide view as the default so the
+  trinkets stay visible, and make any intro skippable.

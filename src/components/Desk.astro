@@ -1,9 +1,9 @@
 ---
-// The desk scene for the homepage (design/DESK-PLAN.md).
-// Without JavaScript or WebGL the desk is removed and the plain homepage
-// below it is what shows. Panel copy is the draft from the plan and is not
-// yet approved. The work laptop must not link to the work pages until they
-// are reviewed.
+// The desk: the whole homepage when WebGL is available (design/DESK-PLAN.md).
+// Base.astro adds `desk-on` to <html> when it is, which shows this and hides
+// the header, footer and plain homepage. Otherwise this stays hidden.
+// Panel copy is the draft from the plan and is not yet approved. The work
+// laptop must not link to the work pages until they are reviewed.
 import spotify from '../data/spotify.json';
 
 interface Props {
@@ -11,13 +11,13 @@ interface Props {
 }
 const { metrics } = Astro.props;
 
-// Fallback for the listening line: top artists from the scheduled fetch.
-// A live "now playing" replaces it when PUBLIC_SPOTIFY_ENDPOINT points at
-// the worker in worker/spotify.
+// Fallback for the music window: top artists from the scheduled fetch. A
+// live "now playing" replaces it when PUBLIC_SPOTIFY_ENDPOINT points at the
+// worker in worker/spotify.
 const artists = (spotify.artists ?? []).slice(0, 3) as { name: string }[];
 const spotifyEndpoint = import.meta.env.PUBLIC_SPOTIFY_ENDPOINT;
 
-// Keyboard and small-screen access to every object, in reading order.
+// Every object, in reading order, for keyboards and small screens.
 const objects = [
   { id: 'monitor', label: 'Monitor' },
   { id: 'work', label: 'Work laptop' },
@@ -31,15 +31,28 @@ const objects = [
   { id: 'gameday', label: 'Game day' },
   { id: 'jacket', label: 'USC jacket' },
 ];
----
 
-<noscript>
-  <style is:inline>
-    [data-desk] {
-      display: none;
-    }
-  </style>
-</noscript>
+// The monitor's desktop icons. These replace the header and footer links.
+const icons = [
+  { label: 'Resume', href: '/Javier_Saldana_Resume.pdf', icon: 'file' },
+  { label: 'Projects', href: '/projects/', icon: 'folder' },
+  { label: 'About', href: '/about/', icon: 'person' },
+  { label: 'LinkedIn', href: 'https://linkedin.com/in/javier-saldana27', icon: 'linkedin' },
+  { label: 'GitHub', href: 'https://github.com/saldanaj27', icon: 'github' },
+  { label: 'Email', href: 'mailto:saldanaj27@gmail.com', icon: 'mail' },
+];
+
+// Photos already published on the About page.
+const photos = [
+  { src: '/photos/family-5.jpg', alt: 'Rambi and Coco curled up together in their round bed' },
+  { src: '/photos/family-4.jpg', alt: 'Javier with his family on the Great Wall' },
+  { src: '/photos/family-2.jpg', alt: 'Javier in front of a palace courtyard and a koi pond' },
+  { src: '/photos/family-1.jpg', alt: 'Javier and his family at a stone ruin, years ago' },
+  { src: '/photos/family-3.jpg', alt: 'Two kids waving, with a horse behind them' },
+];
+
+const MINES_SIZE = 8;
+---
 
 <section
   class="desk"
@@ -47,42 +60,147 @@ const objects = [
   data-desk
   data-gameday-label="Game day"
   data-workday-label="Back to work"
-  data-switch-label="Light switch"
-  data-window-label="Window"
-  data-close-label="Close"
-  data-back-label="Back to desk"
   data-playing-label="Listening now"
   data-recent-label="Last played"
   data-spotify-endpoint={spotifyEndpoint}
 >
+  <h1 class="sr-only">Javier Saldana</h1>
+
   <div class="desk-stage">
     <canvas aria-hidden="true"></canvas>
     <p class="desk-hint">This is my desk. Click around.</p>
     <div class="desk-label" aria-hidden="true" hidden></div>
 
-    <div class="desk-panel" role="dialog" hidden>
-      <button type="button" class="desk-close">Close</button>
+    <div class="desk-note" role="status">
+      <p data-note="controller" hidden>
+        In rotation: Apex Legends, EA Sports College Football 26, Minesweeper,
+        Sudoku, and the occasional Minecraft.
+      </p>
+      <p data-note="chips" hidden>What my hands do while my head is working on something.</p>
+      <p data-note="coffee" hidden>Breakfast. Every day.</p>
+      <p data-note="jacket" hidden>
+        I didn't go to USC. I grew up in LA cheering for them, which is
+        explanation enough.
+      </p>
+      <p data-note="dogs" hidden>
+        Rambi (cream) and Coco (brown), both past sixteen. Yes, I named an
+        agent harness after Rambi.
+      </p>
+    </div>
 
-      <div data-panel="work" data-label="Work laptop" hidden>
-        <p class="label">Work laptop</p>
-        <div class="cards">
-          <article>
-            <h3>Rambi</h3>
+    <div class="desk-panel" role="dialog" hidden>
+      <button type="button" class="desk-close">Back to desk</button>
+
+      <!-- Monitor: a desktop. Icons on the left, who I am on the right. -->
+      <div data-panel="monitor" class="os" hidden>
+        <ul class="icons">
+          {
+            icons.map((item) => (
+              <li>
+                <a href={item.href} rel={item.href.startsWith('http') ? 'noopener' : undefined}>
+                  <svg viewBox="0 0 48 48" aria-hidden="true" class={`icon icon-${item.icon}`}>
+                    {item.icon === 'file' && (
+                      <>
+                        <path d="M12 5h16l9 9v29H12z" class="fill" />
+                        <path d="M28 5v9h9" class="line" />
+                        <path d="M18 23h13M18 29h13M18 35h8" class="line" />
+                      </>
+                    )}
+                    {item.icon === 'folder' && (
+                      <path d="M5 12h14l4 5h20v22H5z" class="fill" />
+                    )}
+                    {item.icon === 'person' && (
+                      <>
+                        <rect x="6" y="6" width="36" height="36" rx="8" class="fill" />
+                        <circle cx="24" cy="20" r="6" class="cut" />
+                        <path d="M12 39c1-8 6-11 12-11s11 3 12 11z" class="cut" />
+                      </>
+                    )}
+                    {item.icon === 'linkedin' && (
+                      <>
+                        <rect x="6" y="6" width="36" height="36" rx="8" class="fill" />
+                        <text x="24" y="33" text-anchor="middle" class="glyph">in</text>
+                      </>
+                    )}
+                    {item.icon === 'github' && (
+                      <>
+                        <rect x="6" y="6" width="36" height="36" rx="8" class="fill" />
+                        <path d="M17 14v20M17 22c0 6 14 2 14-6" class="cutline" />
+                        <circle cx="17" cy="14" r="3" class="cut" />
+                        <circle cx="17" cy="34" r="3" class="cut" />
+                        <circle cx="31" cy="15" r="3" class="cut" />
+                      </>
+                    )}
+                    {item.icon === 'mail' && (
+                      <>
+                        <rect x="5" y="11" width="38" height="26" rx="4" class="fill" />
+                        <path d="M8 15l16 12 16-12" class="cutline" />
+                      </>
+                    )}
+                  </svg>
+                  <span>{item.label}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <section class="win">
+          <p class="bar">about.txt</p>
+          <div class="body">
+            <p class="label">Lead Software Engineer · New York, NY</p>
+            <h2>Javier Saldana</h2>
+            <p class="lead">
+              I build identity and authorization infrastructure, and the AI
+              agent tooling my team ships with.
+            </p>
             <p>
+              I'm four years into the FICO Platform, working on services,
+              policy engines, and Kubernetes operators that other teams depend
+              on. I also built Rambi, an agent harness that takes a ticket
+              from plan to reviewed pull request.
+            </p>
+            <ul class="tiles">
+              {
+                metrics.map((m) => (
+                  <li>
+                    <span class="value">{m.value}</span>
+                    <span class="label">{m.label}</span>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      <!-- Work laptop: an editor with one project open at a time. -->
+      <div data-panel="work" class="ide" hidden>
+        <div class="sidebar" role="tablist" aria-label="Projects" aria-orientation="vertical">
+          <p class="label">Projects</p>
+          <button type="button" role="tab" data-tab="rambi" aria-selected="true">Rambi</button>
+          <button type="button" role="tab" data-tab="rbac" aria-selected="false">RBAC operator</button>
+          <button type="button" role="tab" data-tab="authz" aria-selected="false">Authorization platform</button>
+        </div>
+        <div class="pane">
+          <article data-pane="rambi">
+            <h2>Rambi</h2>
+            <p class="lead">
               An agent harness I built that takes a ticket from plan to
               reviewed pull request, with human approval along the way.
             </p>
+            <p class="stat"><span class="value">62%</span> <span class="label">cheaper planning</span></p>
           </article>
-          <article>
-            <h3>Kubernetes RBAC operator</h3>
-            <p>
+          <article data-pane="rbac" hidden>
+            <h2>Kubernetes RBAC operator</h2>
+            <p class="lead">
               I designed and built it so teams declare permissions in YAML.
               Provisioning went from 2 hours to about 8 minutes.
             </p>
+            <p class="stat"><span class="value">2h → 8m</span> <span class="label">provisioning</span></p>
           </article>
-          <article>
-            <h3>Authorization platform</h3>
-            <p>
+          <article data-pane="authz" hidden>
+            <h2>Authorization platform</h2>
+            <p class="lead">
               A team system that lets services make authorization decisions
               locally. I built the shared Java client library and contributed
               to the bundle pipeline.
@@ -91,73 +209,52 @@ const objects = [
         </div>
       </div>
 
-      <div data-panel="monitor" data-label="Monitor" hidden>
-        <div class="split">
-          <div>
-            <p class="label">Monitor</p>
-            <p class="lead">
-              I build identity and authorization infrastructure, and the AI
-              agent tooling my team ships with.
+      <!-- Personal laptop: a cluttered desktop of small windows. -->
+      <div data-panel="personal" class="pc" hidden>
+        <section class="win w-about" data-window>
+          <p class="bar">me.txt</p>
+          <div class="body">
+            <p>
+              I'm Peruvian-American, from Los Angeles, and moved to New York
+              for college. Outside work you'll find me playing Minesweeper or
+              soccer, or trying to run more consistently.
             </p>
           </div>
-          <ul class="tiles">
-            {
-              metrics.map((m) => (
-                <li>
-                  <span class="value">{m.value}</span>
-                  <span class="label">{m.label}</span>
-                </li>
-              ))
-            }
-          </ul>
-        </div>
-      </div>
+        </section>
 
-      <div data-panel="personal" data-label="Personal laptop" hidden>
-        <p class="label">Personal laptop</p>
-        <p class="lead">
-          I'm Peruvian-American, from Los Angeles, and moved to New York for
-          college. Outside work you'll find me playing Minesweeper or soccer,
-          or trying to run more consistently.
-        </p>
-        <p class="listening" data-listening hidden={artists.length === 0}>
-          <span class="label" data-listening-label>On repeat lately</span>
-          <span data-listening-text>{artists.map((a) => a.name).join(' · ')}</span>
-        </p>
-      </div>
+        <section class="win w-photos" data-window>
+          <p class="bar">Photos</p>
+          <div class="body">
+            {photos.map((photo) => <img data-photo src={photo.src} alt={photo.alt} loading="lazy" decoding="async" hidden />)}
+            <p class="controls">
+              <button type="button" data-photo-prev aria-label="Previous photo">‹</button>
+              <span class="label" data-photo-count></span>
+              <button type="button" data-photo-next aria-label="Next photo">›</button>
+            </p>
+          </div>
+        </section>
 
-      <div data-panel="controller" data-label="Controller" hidden>
-        <p class="label">Controller</p>
-        <p>
-          In rotation: Apex Legends, EA Sports College Football 26,
-          Minesweeper, Sudoku, and the occasional Minecraft.
-        </p>
-      </div>
+        <section class="win w-music" data-window data-listening hidden={artists.length === 0}>
+          <p class="bar">Music</p>
+          <div class="body">
+            <p class="label" data-listening-label>On repeat lately</p>
+            <p data-listening-text>{artists.map((a) => a.name).join(' · ')}</p>
+          </div>
+        </section>
 
-      <div data-panel="chips" data-label="Poker chips" hidden>
-        <p class="label">Poker chips</p>
-        <p>What my hands do while my head is working on something.</p>
-      </div>
-
-      <div data-panel="coffee" data-label="Coffee and banana" hidden>
-        <p class="label">Coffee and banana</p>
-        <p>Breakfast. Every day.</p>
-      </div>
-
-      <div data-panel="jacket" data-label="USC jacket" hidden>
-        <p class="label">USC jacket</p>
-        <p>
-          I didn't go to USC. I grew up in LA cheering for them, which is
-          explanation enough.
-        </p>
-      </div>
-
-      <div data-panel="dogs" data-label="Rambi and Coco" hidden>
-        <p class="label">Rambi and Coco</p>
-        <p>
-          Rambi (cream) and Coco (brown), both past sixteen. Yes, I named an
-          agent harness after Rambi.
-        </p>
+        <section class="win w-mines" data-window>
+          <p class="bar">Mines</p>
+          <div class="body">
+            <p class="controls">
+              <span class="label" data-mines-status></span>
+              <button type="button" data-mines-flag aria-pressed="false">⚑ Flag</button>
+              <button type="button" data-mines-reset>New</button>
+            </p>
+            <div class="grid" data-mines="10" style={`--size: ${MINES_SIZE}`}>
+              {Array.from({ length: MINES_SIZE * MINES_SIZE }, () => <button type="button" data-cell />)}
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -166,7 +263,7 @@ const objects = [
     {
       objects.map((o) => (
         <li>
-          <button type="button" data-object={o.id} hidden={o.id === 'jacket'}>
+          <button type="button" data-object={o.id} data-label={o.label} hidden={o.id === 'jacket'}>
             {o.label}
           </button>
         </li>
@@ -176,30 +273,36 @@ const objects = [
 </section>
 
 <script>
+  import { initApps } from '../scripts/desk/apps';
+
   const desk = document.querySelector<HTMLElement>('[data-desk]');
-  // Loaded on demand so three.js never blocks the text and nav.
-  if (desk) {
-    import('../scripts/desk/index').then(
-      (m) => m.mount(desk),
-      () => (desk.hidden = true),
-    );
+  const fallBack = () => document.documentElement.classList.remove('desk-on');
+  // three.js is loaded on demand, and only when the desk is being shown.
+  if (desk && document.documentElement.classList.contains('desk-on')) {
+    initApps(desk);
+    import('../scripts/desk/index').then((m) => m.mount(desk), fallBack);
   }
 </script>
 
 <style>
   .desk {
-    --desk-width: min(72rem, calc(100vw - 2.5rem));
-    width: var(--desk-width);
-    margin-inline: calc(50% - var(--desk-width) / 2);
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
   }
-  .desk[hidden] {
-    display: none;
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .desk-stage {
     position: relative;
-    aspect-ratio: 16 / 10;
-    max-height: 78vh;
-    margin-inline: auto;
+    height: 100svh;
+    overflow: hidden;
+    /* The wall color, so nothing flashes before the first frame. */
+    background: #d9d4ca;
   }
   canvas {
     display: block;
@@ -215,21 +318,14 @@ const objects = [
     pointer-events: none;
   }
   .desk-hint {
-    top: 0.5rem;
+    top: 1.25rem;
     left: 0;
     width: 100%;
     max-width: none;
     text-align: center;
-    /* It sits on the room's wall, which is dark only when the lights are off. */
-    color: #3d3f39;
-  }
-  :global(:root[data-theme='dark']) .desk-hint {
-    color: #b9bbb3;
-  }
-  @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme='light'])) .desk-hint {
-      color: #b9bbb3;
-    }
+    /* It sits on the room's wall, which stays light enough for dark text
+       even with the room lights off. */
+    color: #45433d;
   }
   .desk:not([data-ready]) .desk-hint,
   .desk[data-zoomed] .desk-hint {
@@ -245,93 +341,196 @@ const objects = [
     white-space: nowrap;
   }
 
-  /* ---- panels ---- */
+  /* ---- notes: a small bubble above a trinket that fades by itself ---- */
+  .desk-note {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    width: max-content;
+    max-width: min(17rem, calc(100% - 1.5rem));
+    padding: 0.5rem 0.75rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 400ms ease,
+      visibility 0s 400ms;
+  }
+  .desk-note.on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 150ms ease;
+  }
+  .desk[data-compact] .desk-note {
+    left: 50% !important;
+    top: auto !important;
+    bottom: 0.75rem;
+    transform: translateX(-50%);
+  }
+
+  /* ---- screens ---- */
   .desk-panel {
     position: absolute;
-    /* Docked over the floor, the one area with nothing clickable. */
-    bottom: 1rem;
-    right: 1rem;
-    width: min(32rem, calc(100% - 2rem));
-    max-height: 40%;
-    overflow-y: auto;
-    padding: 1.25rem 1.5rem 1.5rem;
+    overflow: auto;
     background: var(--bg);
-    border: 1px solid var(--rule);
-    border-radius: 6px;
     font-size: 1.0625rem;
     line-height: 1.55;
-    container-type: inline-size;
-  }
-  /* Zoomed into a screen: desk/index.ts sizes the panel to cover the display. */
-  .desk-panel[data-mode='screen'] {
-    right: auto;
-    bottom: auto;
-    max-height: none;
-    padding: clamp(1rem, 4%, 2.5rem);
-    border: none;
-    border-radius: 0;
-    font-size: 1.1875rem;
-  }
-  .desk-panel[data-mode='screen'] .lead {
-    font-size: 1.5rem;
+    container-type: size;
   }
   /* Small screens: the display is too small to read, so the panel fills the stage. */
   .desk-panel[data-mode='sheet'] {
     inset: 0.5rem;
-    width: auto;
-    max-height: none;
-  }
-  .desk-panel p + p,
-  .desk-panel .label + * {
-    margin-top: 0.75rem;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    container-type: inline-size;
   }
   .desk-close {
-    float: right;
+    position: absolute;
+    z-index: 100;
+    top: 0.5rem;
+    right: 0.6rem;
     font-family: var(--font-mono);
     font-size: var(--size-label);
-    background: none;
-    border: none;
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
     color: var(--text-muted);
     cursor: pointer;
-    padding: 0.25rem;
-    margin: -0.25rem -0.5rem 0.5rem 1rem;
+    padding: 0.3rem 0.7rem;
   }
   .desk-close:hover {
     color: var(--accent);
+    border-color: var(--accent);
+  }
+  [data-panel] {
+    min-height: 100%;
+  }
+  [data-panel][hidden] {
+    display: none;
+  }
+  .desk-panel h2 {
+    margin: 0;
+    font-size: 1.75rem;
+  }
+  .desk-panel p + p,
+  .desk-panel h2 + p,
+  .desk-panel .label + h2 {
+    margin-top: 0.6rem;
   }
   .lead {
     font-size: 1.25rem;
     line-height: 1.5;
   }
-  .cards,
-  .split {
-    display: grid;
-    gap: 1.5rem;
-    clear: both;
+  .value {
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    color: var(--accent);
   }
-  .cards {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .split {
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-  }
-  .cards article {
+
+  /* A window: title bar and body. */
+  .win {
+    background: var(--bg);
     border: 1px solid var(--rule);
-    border-radius: 4px;
-    padding: 1rem 1.1rem 1.2rem;
-    font-size: 1rem;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
   }
-  .cards h3 {
-    margin: 0 0 0.5rem;
-    font-size: 1.125rem;
+  .win .bar {
+    max-width: none;
+    padding: 0.3rem 0.8rem;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--font-mono);
+    font-size: var(--size-label);
+    color: var(--text-muted);
+  }
+  .win .body {
+    padding: 1rem 1.1rem 1.2rem;
+    margin: 0;
+  }
+
+  /* Monitor */
+  .os {
+    display: grid;
+    grid-template-columns: minmax(12rem, 0.8fr) 1.4fr;
+    gap: 1.5rem;
+    align-items: start;
+    padding: 3rem 1.75rem 1.75rem;
+    background: linear-gradient(160deg, var(--accent-bg), var(--bg-subtle));
+  }
+  .icons {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 6.5rem);
+    gap: 1.25rem 0.75rem;
+  }
+  .icons li {
+    margin: 0;
+  }
+  .icons a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.25rem;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: var(--size-label);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .icons a:hover,
+  .icons a:focus-visible {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .icon {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .icon .fill {
+    fill: var(--accent);
+  }
+  .icon-folder .fill,
+  .icon-mail .fill {
+    fill: var(--text-muted);
+  }
+  .icon-file .fill {
+    fill: var(--bg);
+    stroke: var(--text-muted);
+    stroke-width: 2;
+  }
+  .icon .line {
+    fill: none;
+    stroke: var(--text-muted);
+    stroke-width: 2;
+  }
+  .icon .cut {
+    fill: var(--bg);
+  }
+  .icon .cutline {
+    fill: none;
+    stroke: var(--bg);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .icon .glyph {
+    fill: var(--bg);
+    font: 700 22px var(--font-mono);
   }
   .tiles {
     list-style: none;
     padding: 0;
+    margin-top: 1rem;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
   }
   .tiles li {
     margin: 0;
@@ -339,34 +538,199 @@ const objects = [
     flex-direction: column;
     border: 1px solid var(--rule);
     border-radius: 4px;
-    padding: 0.9rem 1rem;
+    padding: 0.6rem 0.75rem;
   }
-  .tiles .value {
-    font-family: var(--font-mono);
-    font-size: 1.5rem;
-    color: var(--accent);
+  .tiles .label {
+    font-size: 0.6875rem;
   }
-  .listening {
-    margin-top: 1.5rem !important;
-    padding-top: 1rem;
-    border-top: 1px solid var(--rule);
+
+  /* Work laptop */
+  .ide {
+    display: grid;
+    grid-template-columns: 15rem 1fr;
+  }
+  .sidebar {
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
+    gap: 0.25rem;
+    padding: 3rem 0.75rem 1rem;
+    background: var(--bg-subtle);
+    border-right: 1px solid var(--rule);
   }
-  .listening[hidden] {
+  .sidebar .label {
+    padding: 0 0.6rem 0.5rem;
+  }
+  .sidebar button {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: var(--size-small);
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    border-radius: 6px;
+    padding: 0.5rem 0.6rem;
+    cursor: pointer;
+  }
+  .sidebar button:hover {
+    color: var(--text);
+  }
+  .sidebar button[aria-selected='true'] {
+    background: var(--bg);
+    color: var(--accent);
+  }
+  .pane {
+    padding: 3.5rem 2.5rem 2rem;
+  }
+  .pane .lead {
+    font-size: 1.375rem;
+  }
+  .stat {
+    margin-top: 1.5rem !important;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 0.6rem 0.9rem;
+  }
+
+  /* Personal laptop */
+  .pc {
+    position: relative;
+    background: linear-gradient(200deg, var(--accent-bg), var(--bg-subtle));
+    font-size: 1rem;
+  }
+  .pc .win {
+    position: absolute;
+  }
+  .pc .win[hidden] {
     display: none;
   }
-  .listening .label::after {
-    content: ' ♫';
+  .w-about {
+    left: 3%;
+    top: 9%;
+    width: 36%;
   }
-  @container (max-width: 44rem) {
-    .cards,
-    .split {
+  .w-mines {
+    left: 11%;
+    top: 37%;
+    width: 27%;
+  }
+  .w-photos {
+    left: 43%;
+    top: 5%;
+    width: 27%;
+  }
+  .w-music {
+    left: 72%;
+    top: 16%;
+    width: 25%;
+  }
+  .w-photos .body {
+    padding: 0.5rem;
+  }
+  .w-photos img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+  .w-photos img[hidden] {
+    display: none;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    max-width: none;
+  }
+  .w-photos .controls {
+    margin-top: 0.4rem;
+  }
+  .controls button {
+    font-family: var(--font-mono);
+    font-size: var(--size-label);
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.15rem 0.55rem;
+    cursor: pointer;
+  }
+  .controls button:hover,
+  .controls button[aria-pressed='true'] {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .controls .label {
+    margin-right: auto;
+  }
+  .w-photos .controls .label {
+    margin: 0;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(var(--size), 1fr);
+    gap: 2px;
+    margin-top: 0.6rem;
+  }
+  .grid button {
+    aspect-ratio: 1;
+    padding: 0;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--rule);
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .grid button[data-state='open'] {
+    background: var(--bg-subtle);
+    cursor: default;
+  }
+  .grid button[data-state='flag'],
+  .grid button[data-state='mine'],
+  .grid button[data-count='1'] {
+    color: var(--accent);
+  }
+  .grid button[data-state='mine'] {
+    background: var(--accent-bg);
+  }
+
+  @container (max-width: 46rem) {
+    .os,
+    .ide {
       grid-template-columns: 1fr;
     }
-    .lead {
-      font-size: 1.125rem;
+    .os {
+      padding: 3rem 1rem 1rem;
+    }
+    .icons {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .tiles {
+      grid-template-columns: 1fr 1fr;
+    }
+    .sidebar {
+      border-right: none;
+      border-bottom: 1px solid var(--rule);
+    }
+    .pane {
+      padding: 1.25rem 1rem;
+    }
+    .pc {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 3rem 0.75rem 0.75rem;
+    }
+    .pc .win {
+      position: static;
+      width: auto;
     }
   }
 
@@ -402,9 +766,9 @@ const objects = [
     color: var(--accent);
     border-color: var(--accent);
   }
-  @media (max-width: 640px) {
+  @media (max-width: 700px) {
     .desk-stage {
-      aspect-ratio: 1 / 1;
+      height: 64svh;
     }
     .desk-objects {
       position: static;
@@ -416,7 +780,7 @@ const objects = [
       display: flex;
       flex-wrap: wrap;
       gap: 0.5rem;
-      margin-top: 0.75rem;
+      padding: 0.9rem 1rem 1.5rem;
     }
     .desk-objects li:has(button[hidden]) {
       display: none;

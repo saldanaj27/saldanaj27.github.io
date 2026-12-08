@@ -434,117 +434,55 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
             </dl>
           </div>
 
+          <!-- Trimmed for launch to what the live homepage already says.
+               The full READMEs (why, how it works, results, trade-offs)
+               are in commit 9930735 and come back after Javier's review. -->
           <article data-pane="rambi" class="md" hidden>
             <h1>Rambi</h1>
             <p>
-              An agent harness that carries a ticket from plan to reviewed pull
-              request, across ten repositories, with a person approving every
-              step that matters. I designed and built it, and I'm its main user.
+              An agent harness I built that takes a ticket from plan to
+              reviewed pull request, with human approval along the way.
             </p>
             <p class="chips"><code>TypeScript</code><code>Electron</code><code>React</code><code>Claude Agent SDK</code><code>MCP</code><code>SQLite</code></p>
 
-            <h2>Why</h2>
-            <p>
-              A terminal agent session starts from nothing every time. It can't
-              be resumed or audited, and it pays again for context another
-              session already found. Our work spans ten repositories, and a
-              ticket rarely says which ones it touches.
-            </p>
-
             <h2>How it works</h2>
             <pre><code>ticket → route → plan → <b>approve</b> → build → ship → review → <b>approve</b></code></pre>
-            <ul>
-              <li><strong>Route.</strong> Reads code pinned to one commit and picks the repositories in scope. Unclear tickets go to a person with a drafted question.</li>
-              <li><strong>Plan.</strong> Read-only, on a budget, so it decides instead of exploring forever. An impact check finds every consumer of a changed contract.</li>
-              <li><strong>Build.</strong> Unit by unit, each commit signed as me, against the real test suite.</li>
-              <li><strong>Ship.</strong> Runs the required checks and opens pull requests in dependency order.</li>
-              <li><strong>Review.</strong> Sorts each review-bot comment into fix, reply or disagree, and pushes fixes once a person approves.</li>
-            </ul>
             <p>
-              Code decides the order and agents do the judgment. Every step
-              writes to an append-only SQLite log, which is what makes crash
-              resume, replay for evals and cost per ticket possible.
-              Credentials never reach an agent.
+              Code decides the order and agents do the judgment. A person
+              approves the plan before any code is written, and again before
+              anything ships.
             </p>
 
             <h2>Results</h2>
             <table>
               <tbody>
-                <tr><td>Planning, one ticket</td><td><span class="value">$1.81 → $0.69</span>, 9 min → 2.2 min</td></tr>
-                <tr><td>Typical session</td><td><span class="value">$1.20 to $3.10</span></td></tr>
-                <tr><td>Automated tests</td><td><span class="value">464</span></td></tr>
-                <tr><td>Bugs only live runs found</td><td><span class="value">12</span></td></tr>
+                <tr><td>Planning cost</td><td><span class="value">62%</span> cheaper</td></tr>
               </tbody>
             </table>
-
-            <h2>Trade-offs</h2>
-            <ul>
-              <li>The gates add waiting. A ticket that could run end to end in one go still waits for a person to read the plan.</li>
-              <li>The log costs a write at every step, and its schema had to plan for replay and audit up front.</li>
-            </ul>
-
-            <h2>Next</h2>
-            <p>
-              Agents per ticket type. And the evidence I don't have yet: a
-              head-to-head against a plain agent session, and real adoption by
-              the team.
-            </p>
           </article>
 
           <article data-pane="rbac" class="md" hidden>
             <h1>rbac-operator</h1>
             <p>
-              A Kubernetes operator that lets teams declare authorization data
-              in YAML, so it's reviewed like code and keeps itself in sync. I
-              was the sole designer and builder.
+              A Kubernetes operator I designed and built so teams declare
+              permissions in YAML. Provisioning went from 2 hours to about 8
+              minutes.
             </p>
             <p class="chips"><code>Java Operator SDK</code><code>Kubernetes</code><code>gRPC</code></p>
 
-            <h2>Why</h2>
-            <p>
-              Every service needs roles, permissions and group mappings before
-              its first request. That used to mean calling an API by hand,
-              about two hours a change, with mistakes showing up at runtime.
-              When the platform moved to cells, that work multiplied: per team,
-              per service, per cell.
-            </p>
-
             <h2>How it works</h2>
-            <pre><code>YAML in git → validate on apply → watch + resync every 5 min → write only on a diff</code></pre>
-            <ol>
-              <li>A team applies its resources: four custom types covering capabilities, roles, permissions and group mappings.</li>
-              <li>Admission webhooks check the mappings at deploy time, so bad config fails in seconds, not in production.</li>
-              <li>Each reconcile compares what's declared with what's live and writes only what differs, throttled.</li>
-              <li>Status conditions report the result, so teams check with <code>kubectl</code> instead of filing a ticket.</li>
-            </ol>
+            <pre><code>YAML in git → checked on apply → reconciled → written only on a diff</code></pre>
             <p>
-              It's level-triggered, so it catches up on changes made while it
-              was down, retries on the next cycle, and puts drifted data back.
+              Teams check their permissions into git like code. The operator
+              keeps what's live in line with what's declared.
             </p>
 
             <h2>Results</h2>
             <table>
               <tbody>
                 <tr><td>Provisioning</td><td><span class="value">2h → ~8m</span></td></tr>
-                <tr><td>Services onboarded</td><td><span class="value">110+</span></td></tr>
-                <tr><td>Custom resource types</td><td><span class="value">4</span></td></tr>
-                <tr><td>Reconcile interval</td><td><span class="value">5 min</span></td></tr>
               </tbody>
             </table>
-
-            <h2>Trade-offs</h2>
-            <ul>
-              <li>Data created straight through the API has no owning resource, so nothing reconciles it. Drift detection for that is the first thing I'd add.</li>
-              <li>It converges eventually: an out-of-band change can last up to one interval.</li>
-              <li>The webhook sits on the deploy path, so it has to stay fast and available.</li>
-            </ul>
-
-            <h2>Scope</h2>
-            <p>
-              The schemas, the reconcile strategy and the API integration were
-              mine. The API itself and the wider policy distribution were team
-              designs I worked within.
-            </p>
           </article>
         </div>
         <!-- Terminal: a small pretend shell. Commands live in apps.ts. -->

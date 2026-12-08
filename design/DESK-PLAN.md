@@ -367,3 +367,13 @@ Ideas for the room, offered to Javier, none approved yet:
 
 Push the branch. Spotify worker deploy and token. Copy approval. A test on a
 real phone. The file names in the IDE tree are placeholders.
+
+## Launch (2026-12-07)
+
+Javier asked to ship the desk. Per his choice, the work laptop's READMEs
+were trimmed to what the live homepage already said (summary, stack, a
+short "how it works", the one public metric each). The full READMEs, drawn
+from the unreviewed work pages, are in commit `9930735`; restore them after
+his review and the employer publishing review. The desk copy (notes,
+`me.txt`, reader, terminal replies) shipped as draft, built from facts
+already on the About page.

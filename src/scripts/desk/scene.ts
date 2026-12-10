@@ -336,7 +336,7 @@ function curledDog(
   const jersey = textured(torso, bodyTube(curve, radius, 0.3, 0.86, 1.08), sharedJersey, [0, 0, 0], { side: THREE.DoubleSide });
   jersey.visible = false;
 
-  return { torso, dress: (on: boolean) => (jersey.visible = on) };
+  return { torso, head: h, tail, dress: (on: boolean) => (jersey.visible = on) };
 }
 
 /** Round, deep, shaggy bed. */
@@ -494,6 +494,8 @@ function buildWindow(scene: THREE.Scene) {
 // --- the room ------------------------------------------------------------
 
 /** `onTexture` is called when a texture finishes loading late (the photos). */
+const easeInOut01 = (t: number) => t * t * (3 - 2 * t);
+
 export function buildRoom(scene: THREE.Scene, onTexture?: () => void) {
   const screens = new Map<string, Screen>();
 
@@ -738,6 +740,24 @@ export function buildRoom(scene: THREE.Scene, onTexture?: () => void) {
   const onShelf = SHELF_Y + 0.011;
   /** A trinket's animation: `step(t)` for t from 0 to 1, back at rest at 1. */
   const trinkets = new Map<string, { ms: number; step: (t: number) => void }>();
+
+  // The dogs: Rambi lifts his head and looks around, Coco's tail thumps,
+  // she peeks too, and they both go back to sleep.
+  const rambiRest = { y: rambi.head.rotation.y, z: rambi.head.rotation.z, h: rambi.head.position.y };
+  const cocoRest = { z: coco.head.rotation.z, h: coco.head.position.y, tail: coco.tail.rotation.y };
+  trinkets.set('dogs', {
+    ms: 3600,
+    step: (t) => {
+      const up = easeInOut01(Math.min(Math.max((t - 0.04) / 0.22, 0), 1)) * (1 - easeInOut01(Math.min(Math.max((t - 0.72) / 0.22, 0), 1)));
+      rambi.head.rotation.z = rambiRest.z + up * 0.9;
+      rambi.head.rotation.y = rambiRest.y + up * Math.sin(t * Math.PI * 3) * 0.4;
+      rambi.head.position.y = rambiRest.h + up * 0.06;
+      const peek = Math.sin(Math.min(Math.max((t - 0.3) / 0.45, 0), 1) * Math.PI);
+      coco.head.rotation.z = cocoRest.z + peek * 0.6;
+      coco.head.position.y = cocoRest.h + peek * 0.03;
+      coco.tail.rotation.y = cocoRest.tail + Math.sin(t * Math.PI * 16) * 0.8 * Math.sin(t * Math.PI);
+    },
+  });
   const ease = (t: number) => t * t * (3 - 2 * t);
   const window01 = (t: number, from: number, to: number) => Math.min(Math.max((t - from) / (to - from), 0), 1);
 
@@ -986,7 +1006,20 @@ export function buildRoom(scene: THREE.Scene, onTexture?: () => void) {
   // Framed map: Los Angeles to New York.
   const map = group(scene, [0.2, 1.39, -0.44], 0, 'map');
   box(map, [0.27, 0.19, 0.015], [0, 0, 0.0075], 0x3b3226);
-  textured(map, new THREE.PlaneGeometry(0.24, 0.16), pixelTexture(64, 42, (ctx) => paintMap(ctx, 64, 42)), [0, 0, 0.0155]).castShadow = false;
+  const mapTexture = pixelTexture(64, 42, (ctx) => paintMap(ctx, 64, 42));
+  textured(map, new THREE.PlaneGeometry(0.24, 0.16), mapTexture, [0, 0, 0.0155]).castShadow = false;
+  // A plane flies the route, LA to NYC, leaving its trail.
+  let planeAt = -1;
+  trinkets.set('map', {
+    ms: 3600,
+    step: (t) => {
+      const at = t >= 1 ? -1 : Math.round(easeInOut01(t) * 60) / 60;
+      if (at === planeAt) return;
+      planeAt = at;
+      paintMap((mapTexture.image as HTMLCanvasElement).getContext('2d')!, 64, 42, at < 0 ? undefined : at);
+      mapTexture.needsUpdate = true;
+    },
+  });
 
   // Work badges, hung on lanyards. Our own lettering, not a company logo.
   // Add an entry to hang another to the left of the first.
@@ -1036,7 +1069,7 @@ export function buildRoom(scene: THREE.Scene, onTexture?: () => void) {
   // A photo strip, pinned right of the monitor. It opens the Photos window.
   const strip = group(scene, [0.44, 1.13, -0.44], 0, 'photos');
   box(strip, [0.066, 0.21, 0.003], [0, 0, 0.0015], 0xfbfbf8);
-  const shots = ['/photos/family-5.jpg', '/photos/family-4.jpg', '/photos/family-2.jpg'];
+  const shots = ['/photos/family-4.jpg', '/photos/family-2.jpg', '/photos/family-1.jpg'];
   shots.forEach((src, i) => {
     const texture = pixelTexture(16, 14, (ctx) => {
       ctx.fillStyle = '#d6d3cc';
@@ -1059,7 +1092,7 @@ export function buildRoom(scene: THREE.Scene, onTexture?: () => void) {
 
   // Desk lamp, back right corner, leaning over the personal laptop. On in
   // the dark theme, and a click toggles it.
-  const lamp = group(scene, [0.68, T, -0.3], -0.6, 'lamp');
+  const lamp = group(scene, [0.68, T, -0.3], 0.5, 'lamp');
   const metal = grainTexture('#2b2d33', '#3a3d45', '#1f2126');
   textured(lamp, new THREE.CylinderGeometry(0.055, 0.06, 0.014, 10), metal, [0, 0.007, 0]);
   const arm1 = textured(lamp, new THREE.CylinderGeometry(0.007, 0.007, 0.26, 6), metal, [0, 0.13, 0]);
@@ -1068,13 +1101,15 @@ export function buildRoom(scene: THREE.Scene, onTexture?: () => void) {
   const arm2 = textured(lamp, new THREE.CylinderGeometry(0.007, 0.007, 0.2, 6), metal, [-0.12, 0.3, 0]);
   arm2.rotation.z = 1.2;
   const shade = textured(lamp, new THREE.ConeGeometry(0.05, 0.07, 10, 1, true), metal, [-0.21, 0.29, 0], { side: THREE.DoubleSide });
-  shade.rotation.z = 0.5;
+  // Tip toward the arm, open end down and out, the way the light goes.
+  shade.rotation.z = -0.3;
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), new THREE.MeshBasicMaterial({ color: 0x9a9690 }));
-  bulb.position.set(-0.215, 0.27, 0);
+  bulb.position.set(-0.218, 0.27, 0);
   lamp.add(bulb);
   const lampLight = new THREE.SpotLight(0xffd9a0, 0, 1.4, 0.8, 0.6, 1.2);
   lampLight.position.copy(bulb.position);
-  lampLight.target.position.set(-0.32, -0.2, 0.1);
+  // Straight out of the shade's opening, onto the desk.
+  lampLight.target.position.set(-0.218 - 0.3 * 0.6, 0.27 - 0.95 * 0.6, 0);
   lamp.add(lampLight, lampLight.target);
   const setLamp = (on: boolean) => {
     lampLight.intensity = on ? 2.4 : 0;

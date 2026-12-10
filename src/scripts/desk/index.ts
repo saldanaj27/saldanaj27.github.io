@@ -389,6 +389,13 @@ export function mount(root: HTMLElement) {
     const target = findGroup(id);
     if (!text || !target) return;
     for (const n of notes) n.hidden = n !== text;
+    // The dogs' photo is the jersey one on game day, when there is one.
+    const swap = text.querySelector<HTMLImageElement>('img[data-src]');
+    if (swap) {
+      const jersey = gameDay && swap.dataset.gamedaySrc;
+      swap.src = jersey ? swap.dataset.gamedaySrc! : swap.dataset.src!;
+      swap.alt = (jersey ? swap.dataset.gamedayAlt : swap.dataset.alt) ?? '';
+    }
     const bounds = new THREE.Box3().setFromObject(target);
     const top = bounds.getCenter(new THREE.Vector3());
     const bottom = top.clone();
@@ -397,11 +404,24 @@ export function mount(root: HTMLElement) {
     toStage(scene, top);
     toStage(scene, bottom);
     noteEl.style.left = `${clamp(top.x, 150, stage.clientWidth - 150)}px`;
-    // Above the object, unless it runs off the top. Shelf trinkets always
-    // get theirs below, so it never covers the animation.
-    const below = room.trinkets.has(id) || top.y - 18 - noteEl.offsetHeight < 8;
+    // Above the object, unless it sits high on the wall (the shelf, the
+    // map, the cap) or the note would run off the top: then below, so it
+    // never covers the animation.
+    const below = top.y < stage.clientHeight * 0.35 || top.y - 18 - noteEl.offsetHeight < 8;
     noteEl.classList.toggle('below', below);
     noteEl.style.top = below ? `${bottom.y + 14}px` : `${Math.max(top.y - 18, 110)}px`;
+    // Low in the room (the dogs): beside the object, so it stays in view.
+    const beside = !below && bottom.y > stage.clientHeight * 0.6;
+    noteEl.classList.toggle('beside', beside);
+    if (beside) {
+      const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+        toStage(scene, new THREE.Vector3(i & 1 ? bounds.max.x : bounds.min.x, i & 2 ? bounds.max.y : bounds.min.y, i & 4 ? bounds.max.z : bounds.min.z)),
+      );
+      const right = Math.max(...corners.map((c) => c.x));
+      const middle = (top.y + bottom.y) / 2;
+      noteEl.style.left = `${Math.min(right + 16, stage.clientWidth - noteEl.offsetWidth - 12)}px`;
+      noteEl.style.top = `${clamp(middle, noteEl.offsetHeight / 2 + 8, stage.clientHeight - noteEl.offsetHeight / 2 - 8)}px`;
+    }
     noteEl.classList.add('on');
     noteId = id;
     noteArmed = false;
@@ -692,6 +712,13 @@ export function mount(root: HTMLElement) {
     const now = performance.now();
     if (screens.has(id)) return openScreen(id);
     if (id !== 'photos') peek(id);
+    if (room.trinkets.has(id)) {
+      // Shelf and wall trinkets, the map and the dogs: each has its own animation.
+      if (animate && !trinketStarts.has(id)) trinketStarts.set(id, now);
+      showNote(id);
+      dirty = true;
+      return;
+    }
     switch (id) {
       case 'gameday':
         chooseGameDay(!gameDay);
@@ -713,16 +740,6 @@ export function mount(root: HTMLElement) {
         openScreen('personal');
         root.querySelector<HTMLButtonElement>('[data-dock="photos"]')?.click();
         return;
-      case 'scuba':
-      case 'wonders':
-      case 'warrior':
-      case 'japan':
-      case 'ball':
-      case 'flag':
-      case 'badge':
-      case 'gradcap':
-        if (animate && !trinketStarts.has(id)) trinketStarts.set(id, now);
-        break;
       case 'chips':
         if (animate && !shuffleStart) shuffleStart = now;
         break;

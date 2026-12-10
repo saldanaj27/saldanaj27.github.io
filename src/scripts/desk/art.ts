@@ -1251,7 +1251,8 @@ export function paintRug(ctx: Ctx, w: number, h: number) {
 }
 
 /** Map print: a rough US landmass, LA and New York, a dotted line between. */
-export function paintMap(ctx: Ctx, w: number, h: number) {
+/** The LA to NYC map. With `plane` (0 to 1), a plane on the route and a solid trail behind it. */
+export function paintMap(ctx: Ctx, w: number, h: number, plane?: number) {
   px(ctx, '#f1e6cc', 0, 0, w, h);
   // A rough continent: rows of (start, end) as fractions of the width.
   const rows = [[0.12, 0.3], [0.08, 0.86], [0.06, 0.9], [0.06, 0.88], [0.08, 0.86], [0.1, 0.82], [0.14, 0.78], [0.22, 0.7], [0.4, 0.62], [0.46, 0.52]];
@@ -1260,16 +1261,32 @@ export function paintMap(ctx: Ctx, w: number, h: number) {
   rows.forEach(([a, b], i) => px(ctx, '#bfd3a8', Math.round(a * w), Math.round(top + i * rowH), Math.round((b - a) * w), Math.ceil(rowH)));
   const la: [number, number] = [Math.round(w * 0.12), Math.round(h * 0.62)];
   const ny: [number, number] = [Math.round(w * 0.84), Math.round(h * 0.38)];
-  // Dotted arc.
-  for (let t = 0; t <= 1; t += 0.035) {
-    const x = la[0] + (ny[0] - la[0]) * t;
-    const y = la[1] + (ny[1] - la[1]) * t - Math.sin(t * Math.PI) * h * 0.22;
-    if (Math.round(t / 0.035) % 2 === 0) px(ctx, '#b33a3a', Math.round(x), Math.round(y));
+  const route = (t: number): [number, number] => [
+    la[0] + (ny[0] - la[0]) * t,
+    la[1] + (ny[1] - la[1]) * t - Math.sin(t * Math.PI) * h * 0.22,
+  ];
+  // Dotted arc, solid where the plane has already flown.
+  for (let t = 0; t <= 1; t += 0.0175) {
+    const [x, y] = route(t);
+    const flown = plane !== undefined && t <= plane;
+    if (flown || Math.round(t / 0.0175) % 4 < 2) px(ctx, '#b33a3a', Math.round(x), Math.round(y));
   }
   px(ctx, '#b33a3a', la[0] - 1, la[1] - 1, 3, 3);
   px(ctx, '#b33a3a', ny[0] - 1, ny[1] - 1, 3, 3);
   legend(ctx, 'LA', la[0] - 3, la[1] + 3, '#3b3226');
   legend(ctx, 'NYC', ny[0] - 9, ny[1] + 3, '#3b3226');
+  if (plane === undefined) return;
+  // The plane: a body along its heading, wings across it, a small tail.
+  const [x, y] = route(plane);
+  const [x2, y2] = route(Math.min(plane + 0.01, 1));
+  const [x1, y1] = route(Math.max(plane - 0.01, 0));
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const dx = (x2 - x1) / len;
+  const dy = (y2 - y1) / len;
+  const dot = (along: number, across: number) => px(ctx, '#23324f', Math.round(x + dx * along - dy * across), Math.round(y + dy * along + dx * across));
+  for (let k = -2; k <= 2; k++) dot(k, 0);
+  for (const s of [-2, -1, 1, 2]) dot(0, s);
+  for (const s of [-1, 1]) dot(-2, s);
 }
 
 /** Peru's flag: red, white, red, upright bands. */

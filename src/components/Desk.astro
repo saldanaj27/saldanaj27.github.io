@@ -6,6 +6,17 @@
 // laptop must not link to the work pages until they are reviewed.
 import spotify from '../data/spotify.json';
 import { brandIcons } from '../data/brand-icons';
+import { existsSync } from 'node:fs';
+
+// Photos for the notes. Drop a .jpg named after the note in
+// public/photos/desk/ (wonders, warrior, japan, gradcap, dogs-gameday) and
+// the next build shows it in that note; until then the note is text only.
+const notePhoto = (name: string) => (existsSync(`public/photos/desk/${name}.jpg`) ? `/photos/desk/${name}.jpg` : null);
+const wondersPhoto = notePhoto('wonders') ?? '/photos/family-4.jpg';
+const warriorPhoto = notePhoto('warrior');
+const japanPhoto = notePhoto('japan');
+const gradPhoto = notePhoto('gradcap');
+const dogsGameDayPhoto = notePhoto('dogs-gameday');
 
 interface Props {
   metrics: { value: string; label: string }[];
@@ -59,7 +70,6 @@ const icons: { label: string; href: string; icon: string; view?: string }[] = [
 
 // Photos already published on the About page.
 const photos = [
-  { src: '/photos/family-5.jpg', alt: 'Rambi and Coco curled up together in their round bed' },
   { src: '/photos/family-4.jpg', alt: 'Javier with his family on the Great Wall' },
   { src: '/photos/family-2.jpg', alt: 'Javier in front of a palace courtyard and a koi pond' },
   { src: '/photos/family-1.jpg', alt: 'Javier and his family at a stone ruin, years ago' },
@@ -160,18 +170,37 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
         otherwise.
       </p>
       <p data-note="badge" hidden>FICO, where I'm a Lead Software Engineer.</p>
-      <p data-note="gradcap" hidden>Computer science and mathematics at NYU.</p>
+      <p data-note="gradcap" hidden>
+        {gradPhoto && <img src={gradPhoto} alt="Javier at his graduation" loading="lazy" />}
+        Computer science and mathematics at NYU.
+      </p>
       <p data-note="ball" hidden>Soccer, whenever I can get a game.</p>
       <p data-note="scuba" hidden>Once I went night diving, I never went back in.</p>
       <p data-note="wonders" hidden>
-        <img src="/photos/family-4.jpg" alt="Javier with his family on the Great Wall" loading="lazy" />
+        <img src={wondersPhoto} alt="Javier at one of the New 7 Wonders" loading="lazy" />
         All seven of the New 7 Wonders. The Great Wall was the last one, in April 2026.
       </p>
-      <p data-note="warrior" hidden>A terracotta warrior, for China. Something in there wants out.</p>
-      <p data-note="japan" hidden>Stop me if you've heard this before, but I loved my trip to Japan.</p>
+      <p data-note="warrior" hidden>
+        {warriorPhoto && <img src={warriorPhoto} alt="Javier in China" loading="lazy" />}
+        A terracotta warrior, for China. Something in there wants out.
+      </p>
+      <p data-note="japan" hidden>
+        {japanPhoto && <img src={japanPhoto} alt="Javier in Japan" loading="lazy" />}
+        Stop me if you've heard this before, but I loved my trip to Japan.
+      </p>
       <p data-note="flag" hidden>Peruvian-American, from Los Angeles.</p>
       <p data-note="map" hidden>Los Angeles to New York, for college in 2018. Still here.</p>
       <p data-note="dogs" hidden>
+        <!-- On game day the photo is the one of them in their jerseys. -->
+        <img
+          src="/photos/family-5.jpg"
+          data-src="/photos/family-5.jpg"
+          data-gameday-src={dogsGameDayPhoto}
+          alt="Rambi and Coco curled up together in their round bed"
+          data-alt="Rambi and Coco curled up together in their round bed"
+          data-gameday-alt="Rambi and Coco in their football jerseys"
+          loading="lazy"
+        />
         Rambi (cream) and Coco (brown), both past sixteen. Yes, I named an
         agent harness after Rambi.
       </p>
@@ -866,6 +895,9 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   }
   .desk-note.below {
     transform: translateX(-50%);
+  }
+  .desk-note.beside {
+    transform: translateY(-50%);
   }
   .desk-note img {
     display: block;

@@ -438,3 +438,18 @@ Second round the same day:
   described as one ticket, before and after tuning Rambi.
 - The IDE tree has two group folders: `FICO` (rambi, rbac-operator) and
   `personal-project` (statstack).
+
+## Photos, dogs, lamp, map (2026-12-10)
+
+- Note photos: a .jpg in `public/photos/desk/` named `wonders`, `warrior`,
+  `japan`, `gradcap` or `dogs-gameday` shows in that note at the next build
+  (Desk.astro checks at build time). The globe falls back to the Great
+  Wall photo. The dogs' bed photo moved from the Photos window to the dogs'
+  note; on game day the note shows `dogs-gameday.jpg` when it exists.
+- Dogs: click and Rambi lifts his head and looks around, Coco peeks and
+  her tail thumps, then back to sleep. Their note sits beside them.
+- Lamp: turned to reach over the desk, the shade opens the way the light
+  points.
+- Map: a plane flies LA to NYC, leaving a solid trail.
+- Every trinket (`room.trinkets`) is animated by id; notes for things high
+  on the wall open below them.

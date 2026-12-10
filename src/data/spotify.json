@@ -1,4 +1,25 @@
 {
-  "artists": [],
-  "updated": null
+  "artists": [
+    {
+      "name": "Bad Bunny",
+      "url": "https://open.spotify.com/artist/4q3ewBCX7sLwd24euuV69X"
+    },
+    {
+      "name": "Kendrick Lamar",
+      "url": "https://open.spotify.com/artist/2YZyLoL8N0Wb9xBt1NhZWg"
+    },
+    {
+      "name": "Drake",
+      "url": "https://open.spotify.com/artist/3TVXtAsR1Inumwj472S9r4"
+    },
+    {
+      "name": "Daft Punk",
+      "url": "https://open.spotify.com/artist/4tZwfgrHOc3mvqYlEYSvVi"
+    },
+    {
+      "name": "Mac Miller",
+      "url": "https://open.spotify.com/artist/4LLpKhyESsyAXpc4laK94U"
+    }
+  ],
+  "updated": "2026-12-10T00:24:13.542Z"
 }

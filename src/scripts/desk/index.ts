@@ -699,13 +699,13 @@ export function mount(root: HTMLElement) {
   // --- activation ------------------------------------------------------
   /** What happens when an object is clicked, tapped, or chosen from the keyboard. */
   // On phones the objects are small: tapping one (or its button below the
-  // desk) brings the desk into view and leans the camera in while it does
+  // desk) scrolls the desk to the top and leans the camera in while it does
   // its thing, then eases back.
   let peekTimer = 0;
   function peek(id: string) {
     if (!isCompact() || zoomed) return;
-    const rect = stage.getBoundingClientRect();
-    if (rect.top < 0 || rect.bottom > innerHeight) stage.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    root.toggleAttribute('data-peeked', true);
+    stage.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
     const target = findGroup(id);
     if (!target || reducedMotion.matches || id === 'switch') return;
     const center = new THREE.Box3().setFromObject(target).getCenter(new THREE.Vector3());

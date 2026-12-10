@@ -1124,11 +1124,24 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     visibility: visible;
     transition: opacity 150ms ease;
   }
+  /* Phones: the note sits at the bottom of the screen, below the desk, so it
+     never covers what the object is doing. */
   .desk[data-compact] .desk-note {
+    position: fixed;
+    z-index: 80;
     left: 50% !important;
     top: auto !important;
-    bottom: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
     transform: translateX(-50%);
+  }
+  .desk[data-compact] .desk-note img,
+  .desk[data-compact] .desk-note video {
+    max-height: 26svh;
+  }
+  /* Room to scroll the desk to the top of the screen, above the note. Kept
+     once added, so the page does not jump when a note fades. */
+  .desk[data-compact][data-peeked] {
+    padding-bottom: 16rem;
   }
 
   /* ---- screens ---- */
@@ -2647,7 +2660,19 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     }
     .icons {
       position: static;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0;
+    }
+    .icons a {
+      padding-inline: 0;
+      font-size: 0.625rem;
+    }
+    .icons .icon {
+      width: 2rem;
+      height: 2rem;
+    }
+    .icons .ext {
+      display: none;
     }
     .reader {
       position: static;
@@ -2682,7 +2707,35 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     }
     .ide {
       display: block;
-      padding-top: 3.9rem;
+      padding: 3.9rem 0.5rem 0.5rem;
+    }
+    /* The file tree would fill the screen and push the write-up under it:
+       only the projects stay, as a row of buttons. */
+    .tree-head,
+    .tree .row.deco,
+    .tree [data-group],
+    .tree [data-children],
+    .tree .chev,
+    .editor .x,
+    .editor .modes {
+      display: none;
+    }
+    .tree > ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .tree li:not(.deco),
+    .tree ul ul:not([data-children]) {
+      display: contents;
+    }
+    .tree [data-dir] {
+      width: auto;
+      padding: 0.45rem 0.65rem;
+      border: 1px solid var(--ide-line);
+    }
+    .tree [data-dir][data-current] {
+      background: #2e436e;
     }
     .island + .island {
       margin-top: 0.5rem;
@@ -2753,7 +2806,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
       overflow: visible;
       clip-path: none;
       white-space: normal;
-      padding: 1.5rem 1.25rem 1rem;
+      padding: 1rem 1.25rem 0.75rem;
     }
     .desk-intro .label {
       font-family: var(--font-mono);
@@ -2763,20 +2816,20 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
       color: var(--text-muted);
     }
     .desk-intro h1 {
-      margin-top: 0.4rem;
-      font-size: 2rem;
+      margin-top: 0.25rem;
+      font-size: 1.75rem;
       line-height: 1.15;
     }
     .desk-intro .lead {
-      margin-top: 0.5rem;
-      font-size: 1.0625rem;
-      line-height: 1.5;
+      margin-top: 0.4rem;
+      font-size: 0.9375rem;
+      line-height: 1.45;
     }
     .desk-intro .intro-links {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-top: 0.9rem;
+      gap: 0.4rem;
+      margin-top: 0.7rem;
     }
     .intro-links button,
     .intro-links a {
@@ -2795,7 +2848,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
       color: var(--accent);
     }
     .desk-stage {
-      height: clamp(18rem, 96vw, 64svh);
+      height: clamp(17rem, 88vw, 60svh);
     }
     .desk-hint {
       top: 0.6rem;
@@ -2819,9 +2872,12 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
       clip-path: none;
       white-space: normal;
       display: flex;
-      flex-wrap: wrap;
       gap: 0.5rem;
-      padding: 0.9rem 1rem 1.5rem;
+      overflow-x: auto;
+      padding: 0.75rem 1rem 1rem;
+    }
+    .desk-objects li {
+      flex: none;
     }
     .desk-objects li:has(button[hidden]) {
       display: none;

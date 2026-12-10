@@ -31,6 +31,8 @@ function initTree(root: HTMLElement) {
     }
     if (empty) empty.hidden = true;
     if (tab) tab.hidden = false;
+    // Small screens show only the project folders, so mark the open one.
+    for (const dir of dirs) dir.toggleAttribute('data-current', dir.dataset.dir === id);
     const name = dirs.find((dir) => dir.dataset.dir === id)?.dataset.name;
     if (path) path.textContent = `work  ›  ${name?.replace('/', '  ›  ')}  ›  README.md`;
   };
@@ -38,7 +40,10 @@ function initTree(root: HTMLElement) {
   for (const dir of dirs) {
     const children = root.querySelector<HTMLElement>(`[data-children="${dir.dataset.dir}"]`);
     dir.addEventListener('click', () => {
-      const expand = dir.getAttribute('aria-expanded') !== 'true';
+      // Where the folder arrows are hidden (small screens), a folder is just
+      // a button for its project: it always opens, never collapses.
+      const chevron = dir.querySelector('.chev')!;
+      const expand = getComputedStyle(chevron).display === 'none' || dir.getAttribute('aria-expanded') !== 'true';
       dir.setAttribute('aria-expanded', String(expand));
       if (children) children.hidden = !expand;
       if (expand) open(dir.dataset.dir!);
@@ -53,6 +58,7 @@ function initTree(root: HTMLElement) {
   root.querySelector('[data-editor-close]')?.addEventListener('click', () => {
     for (const pane of panes) pane.hidden = true;
     for (const readme of readmes) readme.removeAttribute('aria-current');
+    for (const dir of dirs) dir.removeAttribute('data-current');
     if (empty) empty.hidden = false;
     if (tab) tab.hidden = true;
     if (path) path.textContent = 'work';

@@ -68,11 +68,23 @@ const photos = [
 
 const MINES_SIZE = 8;
 
-// The work laptop's project tree. Each folder holds a README, which is the
-// only file that opens. The other names are set dressing, not real files.
-const projects = [
-  { id: 'rambi', dir: 'rambi', files: ['agents', 'prompts'], after: ['config.yaml'] },
-  { id: 'rbac', dir: 'rbac-operator', files: ['api', 'controllers'], after: ['Makefile'] },
+// The work laptop's project tree. Projects sit in two group folders. Each
+// project holds a README, which is the only file that opens. The other names
+// are set dressing, not real files.
+const groups = [
+  {
+    name: 'FICO',
+    projects: [
+      { id: 'rambi', dir: 'rambi', files: ['agents', 'prompts'], after: ['config.yaml'] },
+      { id: 'rbac', dir: 'rbac-operator', files: ['api', 'controllers'], after: ['Makefile'] },
+    ],
+  },
+  {
+    name: 'personal-project',
+    projects: [
+      { id: 'statstack', dir: 'statstack', files: ['backend', 'frontend', 'ml'], after: ['docker-compose.yml'] },
+    ],
+  },
 ];
 
 // Line icons for the IDE's toolbar, tool strips and tree, drawn on a 16 grid.
@@ -120,8 +132,9 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     <p class="label">Lead Software Engineer · New York, NY</p>
     <h1>Javier Saldana</h1>
     <p class="lead">
-      I've built a variety of tools across the FICO Platform, and I'm
-      currently building Rambi, an agent harness.
+      I've built a varied set of tools across the FICO Platform, and am
+      currently building the agent harness, Rambi, which is used as the primary
+      entry point for all my workstreams.
     </p>
     <p class="intro-links">
       <button type="button" data-intro-view="about">About me</button>
@@ -254,22 +267,26 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
             <div class="split">
               <div class="intro">
                 <p>
-                  I've built a variety of tools across the FICO Platform, and I'm currently
-                  building Rambi, an agent harness that I use as the primary entry point for
-                  all my workstreams.
+                  I've built a varied set of tools across the FICO Platform,
+                  and am currently building the agent harness, Rambi, which is
+                  used as the primary entry point for all my workstreams.
                 </p>
                 <p>
-                  Over the last four years I've built gRPC API services from the ground up,
-                  designed the database schemas that hold our authorization data, and
-                  designed supporting services and tools, like a Kubernetes operator, so
-                  other engineers can put their focus elsewhere.
+                  Within the last four years, I've built gRPC API services from
+                  the ground up, I've constructed the database model schemas
+                  that we use to host our authorization data, and designed some
+                  of the supporting services/tools (Kubernetes Operator) that
+                  were created for the purpose of allowing other engineers to
+                  prioritize other focuses.
                 </p>
                 <p>
-                  Rambi solves a problem that grows along with our use of coding agents:
-                  keeping track of all the tabs and links they create. I've enjoyed building
-                  tools that regulate, manage or automate the work that takes up a chunk of
-                  an engineer's day, so they have more time for the things they find
-                  interesting.
+                  The agent harness I am building is a tool that solves the
+                  problem of managing all the tabs or links created with the
+                  ever increasing usage of coding agents. I've enjoyed building
+                  these tools that regulate, manage, or automate a variety of
+                  workstreams that take up a chunk of an engineer's workday,
+                  and open up more time for them to feel enabled to work on
+                  things more interesting.
                 </p>
               </div>
               <ul class="tiles">
@@ -303,7 +320,8 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
                 <p>
                   Outside of work, you will either see me playing soccer,
                   running (I would hope so), stuffing my face with food, or
-                  listening to music while playing Minesweeper or Sudoku.
+                  listening to music while playing either Minesweeper or
+                  Sudoku.
                 </p>
                 <p>
                   PS, my time to beat in Minesweeper is 69.12 seconds on a
@@ -352,18 +370,18 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
               <section>
                 <h3>Why</h3>
                 <p>
-                  I was frustrated with piecing together the data I needed for
-                  my weekly fantasy matchup and any betting decision from many
-                  different sites filled with ads, videos and news feeds. I
-                  wanted it all in one site.
+                  I was frustrated with piecing the data I needed for my weekly
+                  fantasy matchup and any betting decision together from many
+                  different sites that were filled with ads or videos and other
+                  news feeds. I wanted it all in one site.
                 </p>
                 <h3>Honestly</h3>
                 <p>
-                  It reached real personal use in the 2025 season. However, it
-                  wasn't a product for other users, and many parts are
-                  over-engineered because I wanted to build an end-to-end
-                  service modeled on a production system. I also wanted to
-                  revisit my knowledge of machine learning and anything data
+                  It reached real personal usage in the 2025 season. However,
+                  it wasn't a product for other users, and many parts are
+                  overengineered because I wanted to build an end-to-end
+                  service that modeled a production system. I also wanted to
+                  revisit my knowledge in machine learning and anything data
                   science related.
                 </p>
               </section>
@@ -428,28 +446,39 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
                   <span class="chev">›</span><svg viewBox="0 0 16 16"><path d={ideIcons.folder} /></svg>.idea
                 </li>
                 {
-                  projects.map((project) => (
+                  groups.map((group) => (
                     <li>
-                      <button type="button" class="row dir" data-dir={project.id} data-name={project.dir} aria-expanded="false">
+                      <button type="button" class="row dir" data-group={group.name} aria-expanded="true">
                         <span class="chev" aria-hidden="true">›</span>
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d={ideIcons.module} /></svg>
-                        {project.dir}
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d={ideIcons.folder} /></svg>
+                        {group.name}
                       </button>
-                      <ul class="nest" data-children={project.id} hidden>
-                        {project.files.map((name) => (
-                          <li class="row deco" aria-hidden="true">
-                            <span class="chev">›</span>
-                            <svg viewBox="0 0 16 16"><path d={ideIcons.folder} /></svg>
-                            {name}
-                          </li>
-                        ))}
+                      <ul class="nest">
+                        {group.projects.map((project) => (
                         <li>
-                          <button type="button" class="row file" data-open={project.id}>
-                            <span class="md-badge" aria-hidden="true">M↓</span>README.md
+                          <button type="button" class="row dir" data-dir={project.id} data-name={`${group.name}/${project.dir}`} aria-expanded="false">
+                            <span class="chev" aria-hidden="true">›</span>
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d={ideIcons.module} /></svg>
+                            {project.dir}
                           </button>
+                          <ul class="nest" data-children={project.id} hidden>
+                            {project.files.map((name) => (
+                              <li class="row deco" aria-hidden="true">
+                                <span class="chev">›</span>
+                                <svg viewBox="0 0 16 16"><path d={ideIcons.folder} /></svg>
+                                {name}
+                              </li>
+                            ))}
+                            <li>
+                              <button type="button" class="row file" data-open={project.id}>
+                                <span class="md-badge" aria-hidden="true">M↓</span>README.md
+                              </button>
+                            </li>
+                            {project.after.map((name) => (
+                              <li class="row deco plain" aria-hidden="true">{name}</li>
+                            ))}
+                          </ul>
                         </li>
-                        {project.after.map((name) => (
-                          <li class="row deco plain" aria-hidden="true">{name}</li>
                         ))}
                       </ul>
                     </li>
@@ -504,9 +533,13 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
             <h2>Results</h2>
             <table>
               <tbody>
-                <tr><td>Planning cost</td><td><span class="value">62%</span> cheaper</td></tr>
+                <tr><td>Planning cost, one ticket</td><td><span class="value">62%</span> lower</td></tr>
               </tbody>
             </table>
+            <p>
+              In one ticket, the planning cost 62% lower through Rambi after I
+              tuned it than it did on the first run.
+            </p>
           </article>
 
           <article data-pane="rbac" class="md" hidden>
@@ -531,6 +564,33 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
                 <tr><td>Provisioning</td><td><span class="value">2h → ~8m</span></td></tr>
               </tbody>
             </table>
+          </article>
+
+          <article data-pane="statstack" class="md" hidden>
+            <h1>StatStack</h1>
+            <p>
+              A data-first NFL decision engine, with one page per matchup. A
+              side project I'm no longer working on.
+            </p>
+            <p class="chips"><code>Python</code><code>Django</code><code>React</code><code>PostgreSQL</code><code>Redis</code><code>scikit-learn</code></p>
+
+            <h2>Why</h2>
+            <p>
+              I was frustrated with piecing the data I needed for my weekly
+              fantasy matchup and any betting decision together from many
+              different sites that were filled with ads or videos and other
+              news feeds. I wanted it all in one site.
+            </p>
+
+            <h2>Honestly</h2>
+            <p>
+              It reached real personal usage in the 2025 season. However, it
+              wasn't a product for other users, and many parts are
+              overengineered because I wanted to build an end-to-end service
+              that modeled a production system. I also wanted to revisit my
+              knowledge in machine learning and anything data science related.
+            </p>
+            <p><a href="https://github.com/saldanaj27/StatStack" rel="noopener">Code on GitHub</a></p>
           </article>
         </div>
         <!-- Terminal: a small pretend shell. Commands live in apps.ts. -->

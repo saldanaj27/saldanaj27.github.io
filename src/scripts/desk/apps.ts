@@ -14,6 +14,15 @@ function initTree(root: HTMLElement) {
   const tab = root.querySelector<HTMLElement>('[data-editor-tab]');
   const path = root.querySelector<HTMLElement>('[data-editor-path]');
 
+  // Group folders only show and hide what is inside them.
+  for (const group of root.querySelectorAll<HTMLButtonElement>('[data-group]')) {
+    group.addEventListener('click', () => {
+      const expand = group.getAttribute('aria-expanded') !== 'true';
+      group.setAttribute('aria-expanded', String(expand));
+      (group.nextElementSibling as HTMLElement).hidden = !expand;
+    });
+  }
+
   const open = (id: string) => {
     for (const pane of panes) pane.hidden = pane.dataset.pane !== id;
     for (const readme of readmes) {
@@ -23,7 +32,7 @@ function initTree(root: HTMLElement) {
     if (empty) empty.hidden = true;
     if (tab) tab.hidden = false;
     const name = dirs.find((dir) => dir.dataset.dir === id)?.dataset.name;
-    if (path) path.textContent = `work  ›  ${name}  ›  README.md`;
+    if (path) path.textContent = `work  ›  ${name?.replace('/', '  ›  ')}  ›  README.md`;
   };
 
   for (const dir of dirs) {
@@ -157,6 +166,10 @@ function initTerminal(root: HTMLElement) {
   const EMAIL = 'saldanaj27@gmail.com';
   const dirs = [...root.querySelectorAll<HTMLButtonElement>('[data-dir]')];
   const projects = new Map(dirs.map((dir) => [dir.dataset.name!, dir.dataset.dir!]));
+  const groups = [...new Set([...projects.keys()].map((n) => n.split('/')[0]))];
+  /** What a folder that is not a project holds: the groups, or one group's projects. */
+  const inside = (at: string) =>
+    at ? [...projects.keys()].filter((n) => n.startsWith(`${at}/`)).map((n) => n.slice(at.length + 1)) : groups;
   let cwd = '';
   let greeted = false;
   const history: string[] = [];
@@ -194,6 +207,8 @@ function initTerminal(root: HTMLElement) {
     const id = projects.get(name);
     if (!id) return false;
     const dir = dirs.find((d) => d.dataset.dir === id)!;
+    const group = root.querySelector<HTMLButtonElement>(`[data-group="${name.split('/')[0]}"]`);
+    if (group?.getAttribute('aria-expanded') === 'false') group.click();
     if (dir.getAttribute('aria-expanded') !== 'true') dir.click();
     else root.querySelector<HTMLButtonElement>(`[data-open="${id}"]`)?.click();
     return true;
@@ -201,20 +216,24 @@ function initTerminal(root: HTMLElement) {
   /** The first paragraph of a project's README, as a one-line summary. */
   const summary = (name: string) =>
     root.querySelector(`[data-pane="${projects.get(name)}"] p`)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-  /** A path argument as a project name, relative to the current folder. */
+  /** A path argument as a folder, relative to the current one, and what is left over. */
   const resolve = (arg = '') => {
     const parts = arg.replace(/^~\/work\/?/, '').split('/').filter((x) => x && x !== '.');
-    let at = cwd;
+    let at = arg.startsWith('~') ? '' : cwd;
     for (const part of parts) {
-      if (part === '..') at = '';
-      else if (!at && projects.has(part)) at = part;
+      const next = at ? `${at}/${part}` : part;
+      // A project's own name works from anywhere above it, as a shortcut.
+      const short = [...projects.keys()].find((n) => n.endsWith(`/${part}`) && n.startsWith(at));
+      if (part === '..') at = at.split('/').slice(0, -1).join('/');
+      else if (projects.has(next) || groups.includes(next)) at = next;
+      else if (short && !projects.has(at)) at = short;
       else return { at, file: part };
     }
     return { at, file: '' };
   };
 
   const listing = (all: boolean) => {
-    if (cwd) {
+    if (projects.has(cwd)) {
       const id = projects.get(cwd);
       const files = [...root.querySelectorAll(`[data-children="${id}"] > li`)].map((li) => {
         const name = li.textContent!.trim().replace(/^›\s*/, '').replace(/^M↓/, '');
@@ -222,7 +241,7 @@ function initTerminal(root: HTMLElement) {
       });
       return files.join('   ');
     }
-    return [...(all ? ['.idea/', '.gitignore', '.coffee'] : []), ...[...projects.keys()].map((n) => `${n}/`)].join('   ');
+    return [...(all && !cwd ? ['.idea/', '.gitignore', '.coffee'] : []), ...inside(cwd).map((n) => `${n}/`)].join('   ');
   };
 
   const commands: Record<string, (args: string[]) => void> = {
@@ -268,12 +287,12 @@ function initTerminal(root: HTMLElement) {
       cwd = at;
     },
     cat: (args) => {
-      if (!args.length) return void line('cat: give it a file. Try: cat rambi/README.md', 'err');
+      if (!args.length) return void line('cat: give it a file. Try: cat FICO/rambi/README.md', 'err');
       for (const arg of args) {
         const { at, file } = resolve(arg);
         if (!at && file === '.coffee') line('Dark roast. Mug number three. There is a crack in it.');
         else if (!at && file === '.gitignore') line('node_modules/\n.env\nmy-sleep-schedule');
-        else if (at && file.toLowerCase() === 'readme.md') {
+        else if (projects.has(at) && file.toLowerCase() === 'readme.md') {
           line(summary(at));
           openProject(at);
           line(`(opened ${at}/README.md in the editor)`, 'out dim');
@@ -283,7 +302,7 @@ function initTerminal(root: HTMLElement) {
     },
     open: (args) => {
       const name = resolve(args[0] ?? cwd).at;
-      if (!name || !openProject(name)) return void line(`open: which one? ${[...projects.keys()].join(', ')}`, 'err');
+      if (!openProject(name)) return void line(`open: which one? ${[...projects.keys()].join(', ')}`, 'err');
       line(`Opened ${name}/README.md`);
     },
     resume: () => {
@@ -303,7 +322,7 @@ function initTerminal(root: HTMLElement) {
         'OS      deskOS (three.js)',
         'Host    New York, NY',
         'Origin  Los Angeles',
-        'Role    Software engineer',
+        'Role    Lead software engineer',
         'Focus   platform, identity, access',
         'Dogs    Rambi, Coco',
         'Uptime  since the first coffee',
@@ -423,7 +442,7 @@ function initTerminal(root: HTMLElement) {
       event.preventDefault();
       const parts = input.value.split(' ');
       const word = parts[parts.length - 1];
-      const pool = parts.length === 1 ? Object.keys(commands).filter((c) => /^[a-z]/.test(c)) : cwd ? ['README.md'] : [...projects.keys()].map((n) => `${n}/`);
+      const pool = parts.length === 1 ? Object.keys(commands).filter((c) => /^[a-z]/.test(c)) : projects.has(cwd) ? ['README.md'] : inside(cwd).map((n) => `${n}/`);
       const hits = pool.filter((c) => c.startsWith(word));
       if (hits.length === 1) {
         parts[parts.length - 1] = hits[0];

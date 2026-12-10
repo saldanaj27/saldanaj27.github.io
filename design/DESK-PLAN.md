@@ -430,3 +430,11 @@ Notes are draft copy. Photos for the other trinkets wait on Javier.
   shared client library).
 - Wall, above the window: a work badge (`BADGES` in scene.ts, add an entry
   per company; our own lettering, no logo) and a violet NYU graduation cap.
+
+Second round the same day:
+- Javier's About and StatStack text is his own transcription. Fix spelling
+  and plain grammar only; do not rearrange or reword it.
+- Rambi versus a plain Claude Code session is not measured, so the 62% is
+  described as one ticket, before and after tuning Rambi.
+- The IDE tree has two group folders: `FICO` (rambi, rbac-operator) and
+  `personal-project` (statstack).

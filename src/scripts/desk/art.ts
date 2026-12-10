@@ -329,7 +329,9 @@ export const paintWork: ScreenPainter = (ctx, w, h) => {
   font(ctx, 6.5 * s, 'sans');
   for (const row of findAll('.tree .row')) {
     if (shut(row) || y > termTop - 10 * s) continue;
-    const depth = (row.closest('.nest')?.parentElement?.closest('.nest') ? 2 : row.closest('.nest') ? 1 : 0) + (row.matches('.plain, .file') ? 0.6 : 0);
+    let nests = 0;
+    for (let el = row.parentElement; el && !el.matches('.tree'); el = el.parentElement) if (el.matches('.nest')) nests++;
+    const depth = nests + (row.matches('.plain, .file') ? 0.6 : 0);
     const x = strip + 6 * s + depth * 8 * s;
     if (row.matches('.root') || row.getAttribute('aria-current') === 'true') rect(ctx, row.matches('.root') ? '#2b2d30' : '#2e436e', strip + 3 * s, y - 2 * s, treeW - 6 * s, 10.5 * s);
     const name = textOf(row).replace(/^›\s*/, '').replace(/^M↓/, '');

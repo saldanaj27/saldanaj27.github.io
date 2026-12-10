@@ -61,12 +61,12 @@ const objects = [
 ];
 
 // The monitor's desktop icons. These replace the header and footer links.
-// About and Projects open in the monitor's reader pane (`view`), so they
-// never leave the desk. The rest may. /about/ and /projects/ stay as pages
-// for the no-WebGL fallback and for search.
-const icons: { label: string; href: string; icon: string; view?: string }[] = [
+// About opens in the monitor's reader pane (`view`) and Projects moves to
+// the work laptop (`screen`), so neither leaves the desk. The rest may.
+// /about/ and /projects/ stay as pages for the no-WebGL fallback and search.
+const icons: { label: string; href: string; icon: string; view?: string; screen?: string }[] = [
   { label: 'About', href: '/about/', icon: 'person', view: 'about' },
-  { label: 'Projects', href: '/projects/', icon: 'folder', view: 'projects' },
+  { label: 'Projects', href: '/projects/', icon: 'folder', screen: 'work' },
   { label: 'Resume', href: '/Javier_Saldana_Resume.pdf', icon: 'file' },
   { label: 'LinkedIn', href: 'https://linkedin.com/in/javier-saldana27', icon: 'linkedin' },
   { label: 'GitHub', href: 'https://github.com/saldanaj27', icon: 'github' },
@@ -153,8 +153,8 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     </p>
     <p class="intro-links">
       <button type="button" data-intro-view="about">About me</button>
-      <button type="button" data-intro-view="projects">Projects</button>
-      {icons.filter((item) => !item.view).map((item) => <a href={item.href}>{item.label}</a>)}
+      <button type="button" data-open-screen="work">Projects</button>
+      {icons.filter((item) => !item.view && !item.screen).map((item) => <a href={item.href}>{item.label}</a>)}
     </p>
   </header>
 
@@ -240,6 +240,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
                   href={item.href}
                   class="no-arrow"
                   data-view={item.view}
+                  data-open-screen={item.screen}
                   aria-controls={item.view ? 'reader' : undefined}
                 >
                   <svg viewBox="0 0 48 48" aria-hidden="true" class="icon">
@@ -296,7 +297,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
         </ul>
         <!-- The reader: fixed to the right half, not a window to drag. Its
              copy is the About and Projects pages, laid out for the screen. -->
-        <section class="reader" id="reader" aria-label="About and projects">
+        <section class="reader" id="reader" aria-label="About me">
           <p class="reader-bar">
             <span class="who" aria-hidden="true"><b>JS</b>Javier Saldana</span>
           </p>
@@ -384,65 +385,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
             </div>
             <p class="links">
               <a href="/Javier_Saldana_Resume.pdf">Resume (PDF)</a>
-              <button type="button" data-view="projects">Side projects →</button>
-            </p>
-          </div>
-
-          <div class="body" data-view-pane="projects" tabindex="0" hidden>
-            <header class="hero">
-              <p class="label">Side projects</p>
-              <h2>StatStack</h2>
-              <p class="lead">
-                A data-first NFL decision engine. One page per matchup with
-                every signal that matters, and none of the hot takes or ads.
-              </p>
-            </header>
-            <p class="elsewhere">
-              My work projects are on the other laptop. This is a side project
-              I'm no longer working on.
-              <button type="button" data-open-screen="work">Open the work laptop →</button>
-            </p>
-            <ul class="tiles">
-              <li><span class="value">100K+</span><span class="label">records ingested</span></li>
-              <li><span class="value">1,600+</span><span class="label">games, six seasons</span></li>
-              <li><span class="value">3</span><span class="label">model ensemble</span></li>
-              <li><span class="value">44</span><span class="label">features per game</span></li>
-            </ul>
-            <div class="cols two">
-              <section>
-                <h3>Why</h3>
-                <p>
-                  I was frustrated with piecing the data I needed for my weekly
-                  fantasy matchup and any betting decision together from many
-                  different sites that were filled with ads or videos and other
-                  news feeds. I wanted it all in one site.
-                </p>
-                <h3>Honestly</h3>
-                <p>
-                  It reached real personal usage in the 2025 season. However,
-                  it wasn't a product for other users, and many parts are
-                  overengineered because I wanted to build an end-to-end
-                  service that modeled a production system. I also wanted to
-                  revisit my knowledge in machine learning and anything data
-                  science related.
-                </p>
-              </section>
-              <section>
-                <h3>How</h3>
-                <p>
-                  React over a Django REST backend, PostgreSQL and Redis.
-                  RandomForest picks winners, GradientBoosting spreads, Ridge
-                  totals, with model versions in the database so new features
-                  were measured, not guessed at. N+1 queries removed,
-                  aggregation in the database, Redis caching per endpoint, and
-                  CI-gated deploys.
-                </p>
-              </section>
-            </div>
-            <p class="tags">python · django · react · postgresql · redis · scikit-learn · docker</p>
-            <p class="links">
-              <a href="https://github.com/saldanaj27/StatStack" rel="noopener">Code on GitHub</a>
-              <span class="muted">Demo offline, no longer in development</span>
+              <button type="button" data-open-screen="work">Projects, on my work laptop →</button>
             </p>
           </div>
         </section>
@@ -697,6 +640,23 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
               news feeds. I wanted it all in one site.
             </p>
 
+            <h2>How it works</h2>
+            <p>
+              React over a Django REST backend, PostgreSQL and Redis.
+              RandomForest picks winners, GradientBoosting spreads, Ridge
+              totals, with model versions in the database so new features were
+              measured, not guessed at. N+1 queries removed, aggregation in the
+              database, Redis caching per endpoint, and CI-gated deploys.
+            </p>
+            <table>
+              <tbody>
+                <tr><td>Records ingested</td><td><span class="value">100K+</span></td></tr>
+                <tr><td>Games, six seasons</td><td><span class="value">1,600+</span></td></tr>
+                <tr><td>Model ensemble</td><td><span class="value">3</span></td></tr>
+                <tr><td>Features per game</td><td><span class="value">44</span></td></tr>
+              </tbody>
+            </table>
+
             <h2>Honestly</h2>
             <p>
               It reached real personal usage in the 2025 season. However, it
@@ -705,7 +665,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
               that modeled a production system. I also wanted to revisit my
               knowledge in machine learning and anything data science related.
             </p>
-            <p><a href="https://github.com/saldanaj27/StatStack" rel="noopener">Code on GitHub</a></p>
+            <p><a href="https://github.com/saldanaj27/StatStack" rel="noopener">Code on GitHub</a>. Demo offline, no longer in development.</p>
           </article>
         </div>
         <!-- Terminal: a small pretend shell. Commands live in apps.ts. -->
@@ -1356,26 +1316,10 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   .split .tiles {
     grid-template-columns: 1fr 1fr;
   }
-  .elsewhere {
-    border-left: 3px solid var(--accent);
-    padding-left: 0.8em;
-  }
-  .elsewhere button {
-    padding: 0;
-    font: inherit;
-    color: var(--accent);
-    background: none;
-    border: none;
-    text-decoration: underline;
-    cursor: pointer;
-  }
   .cols {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.25em;
-  }
-  .cols.two {
-    grid-template-columns: 1fr 1fr;
   }
   .cols p + p,
   .cols p + h3 {
@@ -2226,8 +2170,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
       grid-template-columns: repeat(2, 1fr);
     }
     .split,
-    .cols,
-    .cols.two {
+    .cols {
       grid-template-columns: 1fr;
     }
     .os .win,

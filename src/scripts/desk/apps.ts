@@ -114,9 +114,8 @@ function initWindows(root: HTMLElement) {
 }
 
 /**
- * Monitor: the reader pane docked on the right shows About or
- * Projects. The tabs on the pane, the desktop icons and any in-text button
- * with a `data-view` switch it, so neither leaves the desk.
+ * Monitor: the reader pane shows About. Its desktop icon (`data-view`)
+ * brings it forward; Projects goes to the work laptop (see index.ts).
  */
 function initReader(root: HTMLElement) {
   const panes = [...root.querySelectorAll<HTMLElement>('[data-view-pane]')];

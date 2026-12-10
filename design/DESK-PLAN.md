@@ -453,3 +453,10 @@ Second round the same day:
 - Map: a plane flies LA to NYC, leaving a solid trail.
 - Every trinket (`room.trinkets`) is animated by id; notes for things high
   on the wall open below them.
+
+Third round (2026-12-09):
+- Projects live only on the work laptop. The monitor has no Projects view;
+  its icon, the About link and the phone button open the laptop.
+- The room's screen drawings are made from the real pages (`mirror.ts`), so
+  they follow layout changes. Do not hand-draw them again.
+- Each session works in its own git worktree.

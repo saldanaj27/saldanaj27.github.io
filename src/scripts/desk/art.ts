@@ -2,6 +2,8 @@
 // views in the window, the dogs' jerseys and the jacket. All of it is drawn
 // here in code. Nothing is copied from a real screen, photo or logo.
 
+import { mirror } from './mirror';
+
 /** Site colors, read from the CSS custom properties in global.css. */
 export type Palette = {
   bg: string;
@@ -30,22 +32,10 @@ function rect(ctx: Ctx, color: string, x: number, y: number, w: number, h: numbe
   ctx.fillRect(x, y, w, h);
 }
 
-function outline(ctx: Ctx, color: string, x: number, y: number, w: number, h: number) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x, y, w, h);
-}
-
 // --- screens ---------------------------------------------------------------
-// Each display shows a sketch of what it opens, in the site palette.
-
-/** A little app window: frame, title bar, and room for content. */
-function appWindow(ctx: Ctx, p: Palette, x: number, y: number, w: number, h: number) {
-  rect(ctx, p.bg, x, y, w, h);
-  rect(ctx, p.rule, x, y, w, 14);
-  outline(ctx, p.rule, x, y, w, h);
-  rect(ctx, p.muted, x + 6, y + 5, 26, 4);
-}
+// Each display shows its real page, drawn by ./mirror.ts, so the small
+// screen always matches what opens when it is clicked, including what the
+// visitor left open. index.ts lays the page out and redraws it.
 
 /** A soft color blob, for the wallpapers. */
 function glow(ctx: Ctx, color: string, x: number, y: number, r: number) {
@@ -56,516 +46,49 @@ function glow(ctx: Ctx, color: string, x: number, y: number, r: number) {
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
-/** Wallpaper and menu bar. The same blends are in Desk.astro's CSS. */
-function desktop(ctx: Ctx, w: number, h: number, base: [string, string], blobs: [string, number, number, number][]) {
+/** A wallpaper. The same blends are in Desk.astro's CSS. */
+function wallpaper(ctx: Ctx, w: number, h: number, base: [string, string], blobs: [string, number, number, number][]) {
   const g = ctx.createLinearGradient(0, 0, w, h);
   g.addColorStop(0, base[0]);
   g.addColorStop(1, base[1]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   for (const [color, x, y, r] of blobs) glow(ctx, color, w * x, h * y, w * r);
-  rect(ctx, 'rgba(16,16,28,0.4)', 0, 0, w, 12);
-  rect(ctx, '#ffffff', 8, 4, 30, 4);
-  [0, 1, 2, 3].forEach((i) => rect(ctx, 'rgba(255,255,255,0.7)', 48 + i * 26, 5, 16, 3));
 }
 
-function tile(ctx: Ctx, color: string, x: number, y: number, s: number) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.roundRect(x, y, s, s, s * 0.22);
-  ctx.fill();
-}
-
-// The screens read their content from the real panels in Desk.astro, so the
-// small drawing on each display matches what opens when it is clicked,
-// including what the visitor left open. index.ts redraws a screen when it
-// closes.
 let source: HTMLElement | null = null;
 /** Where the screen drawings read their content from: the desk's root element. */
 export function setScreenSource(root: HTMLElement) {
   source = root;
 }
-const find = <T extends Element = HTMLElement>(selector: string) => source?.querySelector<T>(selector) ?? null;
-const findAll = <T extends Element = HTMLElement>(selector: string) => [...(source?.querySelectorAll<T>(selector) ?? [])];
-const textOf = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-/** Hidden by itself or a parent, not counting the screen panel being closed. */
-const shut = (el: Element) => Boolean(el.closest('[hidden]:not([data-panel])'));
 
-/** Writes `text` wrapped to `width`, at most `lines` lines. Returns the next y. */
-function wrap(ctx: Ctx, text: string, x: number, y: number, width: number, lineH: number, lines = 99) {
-  const words = text.split(' ');
-  let line = '';
-  let n = 0;
-  for (const word of words) {
-    const next = line ? `${line} ${word}` : word;
-    if (ctx.measureText(next).width > width && line) {
-      ctx.fillText(line, x, y);
-      y += lineH;
-      line = word;
-      if (++n >= lines) return y;
-    } else {
-      line = next;
-    }
-  }
-  if (line) {
-    ctx.fillText(line, x, y);
-    y += lineH;
-  }
-  return y;
+function page(ctx: Ctx, w: number, h: number, id: string) {
+  const panel = source?.querySelector<HTMLElement>(`[data-panel="${id}"]`);
+  if (panel) mirror(ctx, w, h, panel);
 }
 
-function font(ctx: Ctx, size: number, family: 'sans' | 'serif' | 'mono', weight = 400) {
-  const stack = { sans: 'system-ui, sans-serif', serif: 'Georgia, serif', mono: 'ui-monospace, Menlo, monospace' }[family];
-  ctx.font = `${weight} ${size}px ${stack}`;
-  ctx.textBaseline = 'top';
-}
-
-function roundRect(ctx: Ctx, color: string, x: number, y: number, w: number, h: number, r: number) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-  ctx.fill();
-}
-
-/** A macOS-style menu bar with a name and a clock. */
-function menubar(ctx: Ctx, w: number, h: number, name: string) {
-  rect(ctx, 'rgba(16,16,28,0.4)', 0, 0, w, h);
-  font(ctx, h * 0.62, 'sans', 600);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(name, h * 0.5, h * 0.2);
-  font(ctx, h * 0.62, 'sans');
-  let x = h * 0.5 + ctx.measureText(name).width + h;
-  for (const item of ['File', 'Edit', 'View', 'Window']) {
-    ctx.fillText(item, x, h * 0.2);
-    x += ctx.measureText(item).width + h * 0.8;
-  }
-  const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date());
-  ctx.textAlign = 'right';
-  ctx.fillText(clock, w - h * 0.5, h * 0.2);
-  ctx.textAlign = 'left';
-}
-
-/**
- * Where the monitor's reader starts, as a fraction of the screen. Measured
- * when the screen was last open; before that, worked out from the size the
- * screen will open at.
- */
-function readerLeft() {
-  const reader = find('.reader');
-  if (reader?.dataset.left) return Number(reader.dataset.left);
-  const stage = find('.desk-stage');
-  if (!stage) return 0.2;
-  // The monitor's screen is 0.59 by 0.335 and opens at 90% of the view.
-  const width = Math.min(stage.clientWidth * 0.9, stage.clientHeight * 0.9 * (0.59 / 0.335));
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return width < 62 * rem ? (5.1 * rem) / width : 0.2;
-}
-
-const ICON_COLORS: Record<string, string> = {
-  About: '#8e8e96',
-  Projects: '#62b5f5',
-  Resume: '#ffffff',
-  LinkedIn: '#0a66c2',
-  GitHub: '#ffffff',
-  Email: '#2f8cf0',
-};
-
-/** Monitor: wallpaper, icon column, and the reader showing About or Projects. */
-export const paintMonitor: ScreenPainter = (ctx, w, h, p) => {
-  desktop(ctx, w, h, ['#2b2d6e', '#7a3b69'], [
+export const paintMonitor: ScreenPainter = (ctx, w, h) => {
+  wallpaper(ctx, w, h, ['#2b2d6e', '#7a3b69'], [
     ['#5b6ee1', 0.6, 0, 0.55],
     ['#c8553d', 0.1, 1, 0.5],
     ['#f2a65a', 0.85, 1.1, 0.5],
   ]);
-  const bar = Math.round(h * 0.04);
-  menubar(ctx, w, bar, 'Javier Saldana');
-
-  // Icon column, flush left.
-  const view = find('[data-view-pane]:not([hidden])')?.dataset.viewPane ?? 'about';
-  const icons = findAll('.icons a');
-  const cell = (h - bar) / Math.max(icons.length + 0.5, 6.5);
-  icons.forEach((a, i) => {
-    const label = textOf(a);
-    const y = bar + cell * 0.3 + i * cell;
-    if (a.dataset.view === view) roundRect(ctx, 'rgba(255,255,255,0.22)', 3, y - 2, cell * 0.95, cell * 0.92, 4);
-    tile(ctx, ICON_COLORS[label] ?? '#cccccc', 3 + cell * 0.25, y + 1, cell * 0.45);
-    font(ctx, cell * 0.16, 'sans', 600);
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.fillText(label, 3 + cell * 0.47, y + cell * 0.55);
-    ctx.textAlign = 'left';
-  });
-
-  // Reader: where it really starts. 80% of the screen on a wide one; on a
-  // narrow one it widens up to the icon column (see Desk.astro).
-  const x0 = w * readerLeft();
-  const rw = w - x0;
-  rect(ctx, 'rgba(0,0,0,0.2)', x0 - 4, bar, 4, h);
-  rect(ctx, p.bg, x0, bar, rw, h - bar);
-  const rb = Math.round(h * 0.05);
-  rect(ctx, p.subtle, x0, bar, rw, rb);
-  rect(ctx, p.rule, x0, bar + rb, rw, 1);
-  ctx.fillStyle = p.accent;
-  ctx.beginPath();
-  ctx.arc(x0 + rb * 0.6, bar + rb / 2, rb * 0.28, 0, Math.PI * 2);
-  ctx.fill();
-  font(ctx, rb * 0.42, 'sans', 600);
-  ctx.fillStyle = p.text;
-  ctx.fillText('Javier Saldana', x0 + rb, bar + rb * 0.3);
-  // The view's own content, in reading order.
-  const pane = find(`[data-view-pane="${view}"]`);
-  if (!pane) return;
-  const pad = rw * 0.045;
-  const x = x0 + pad;
-  const width = rw - pad * 2;
-  const base = h * 0.024;
-  let y = bar + rb + pad * 0.8;
-  ctx.fillStyle = p.muted;
-  font(ctx, base * 0.72, 'mono');
-  y = wrap(ctx, textOf(pane.querySelector('.hero .label')).toUpperCase(), x, y, width, base, 2) + base * 0.2;
-  ctx.fillStyle = p.text;
-  font(ctx, base * 1.9, 'serif', 700);
-  ctx.fillText(textOf(pane.querySelector('.hero h2')), x, y);
-  y += base * 2.3;
-  font(ctx, base * 1.1, 'serif');
-  y = wrap(ctx, textOf(pane.querySelector('.hero .lead')), x, y, width, base * 1.4, 3) + base * 0.4;
-  const intro = pane.querySelector('.intro p, :scope > p:not(.links):not(.tags)');
-  if (intro) {
-    font(ctx, base * 0.9, 'serif');
-    y = wrap(ctx, textOf(intro), x, y, width, base * 1.2, 5) + base * 0.5;
-  }
-  const tiles = [...pane.querySelectorAll('.tiles li')];
-  if (tiles.length) {
-    const tw = (width - base * 0.6 * (tiles.length - 1)) / tiles.length;
-    tiles.forEach((li, i) => {
-      const tx = x + i * (tw + base * 0.6);
-      outline(ctx, p.rule, tx, y, tw, base * 3);
-      font(ctx, base * 1.15, 'mono');
-      ctx.fillStyle = p.accent;
-      ctx.fillText(textOf(li.querySelector('.value')), tx + base * 0.4, y + base * 0.35);
-      font(ctx, base * 0.6, 'mono');
-      ctx.fillStyle = p.muted;
-      wrap(ctx, textOf(li.querySelector('.label')).toUpperCase(), tx + base * 0.4, y + base * 1.7, tw - base * 0.8, base * 0.7, 2);
-    });
-    y += base * 3.6;
-  }
-  const columns = [...pane.querySelectorAll('.cols > section')];
-  if (columns.length) {
-    const cw = (width - base) / 2;
-    let bottom = y;
-    columns.forEach((col, i) => {
-      let cy = y;
-      for (const el of col.children) {
-        if (el.tagName === 'H3') {
-          font(ctx, base * 0.7, 'mono', 700);
-          ctx.fillStyle = p.accent;
-          ctx.fillText(textOf(el).toUpperCase(), x + i * (cw + base), cy);
-          cy += base * 1.0;
-        } else {
-          font(ctx, base * 0.85, 'serif');
-          ctx.fillStyle = p.text;
-          cy = wrap(ctx, textOf(el), x + i * (cw + base), cy, cw, base * 1.15, 6) + base * 0.4;
-        }
-      }
-      bottom = Math.max(bottom, cy);
-    });
-    y = bottom;
-  }
-  const looking = pane.querySelector('.looking');
-  if (looking && y < h - base * 4) {
-    font(ctx, base * 0.7, 'mono', 700);
-    ctx.fillStyle = p.accent;
-    ctx.fillText(textOf(looking.querySelector('h3')).toUpperCase(), x, y);
-    font(ctx, base * 0.85, 'serif');
-    ctx.fillStyle = p.text;
-    wrap(ctx, textOf(looking.querySelector('p')), x, y + base, width, base * 1.15, 3);
-  }
+  page(ctx, w, h, 'monitor');
 };
 
-/** Work laptop: the IDE as it stands, with the tree, any README and the terminal. */
 export const paintWork: ScreenPainter = (ctx, w, h) => {
-  const s = h / 300;
   rect(ctx, '#141517', 0, 0, w, h);
   glow(ctx, 'rgba(120,70,170,0.45)', 0, 0, w * 0.3);
-  // Toolbar
-  const tb = 16 * s;
-  [0, 1, 2].forEach((i) => {
-    ctx.fillStyle = '#4a4c51';
-    ctx.beginPath();
-    ctx.arc(8 * s + i * 8 * s, tb / 2, 2.5 * s, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  tile(ctx, '#b05ac8', 34 * s, tb / 2 - 4 * s, 8 * s);
-  font(ctx, 6.5 * s, 'sans');
-  ctx.fillStyle = '#dfe1e5';
-  ctx.fillText('work', 45 * s, tb / 2 - 3.5 * s);
-  ctx.fillText('main', 72 * s, tb / 2 - 3.5 * s);
-  ctx.textAlign = 'right';
-  ctx.fillText('Application', w - 40 * s, tb / 2 - 3.5 * s);
-  ctx.textAlign = 'left';
-  rect(ctx, '#5fb865', w - 34 * s, tb / 2 - 3 * s, 5 * s, 6 * s);
-
-  const term = find('[data-term]');
-  const termOpen = Boolean(term && !term.hidden);
-  const status = 12 * s;
-  const strip = 16 * s;
-  const bottom = h - status;
-  const termTop = termOpen ? bottom - (bottom - tb) * 0.4 : bottom;
-  const panel = (x: number, y: number, pw: number, ph: number, color: string) => roundRect(ctx, color, x, y, pw, ph, 5 * s);
-  const treeW = Math.max(w * 0.3, 90 * s);
-  panel(strip, tb, treeW, termTop - tb - (termOpen ? 3 * s : 0), '#1e1f22');
-  const ex = strip + treeW + 3 * s;
-  const ew = w - ex - strip;
-  panel(ex, tb, ew, termTop - tb - (termOpen ? 3 * s : 0), '#191a1c');
-  // Strip icons
-  [0, 1, 2].forEach((i) => rect(ctx, i ? '#8c9099' : '#dfe1e5', 5 * s, tb + 6 * s + i * 14 * s, 6 * s, 5 * s));
-  [0, 1].forEach((i) => rect(ctx, '#8c9099', w - 11 * s, tb + 6 * s + i * 14 * s, 6 * s, 5 * s));
-
-  // Tree, from the real one: indentation, open folders, the current README.
-  font(ctx, 6.5 * s, 'sans', 600);
-  ctx.fillStyle = '#dfe1e5';
-  ctx.fillText('Project', strip + 6 * s, tb + 5 * s);
-  let y = tb + 17 * s;
-  font(ctx, 6.5 * s, 'sans');
-  for (const row of findAll('.tree .row')) {
-    if (shut(row) || y > termTop - 10 * s) continue;
-    let nests = 0;
-    for (let el = row.parentElement; el && !el.matches('.tree'); el = el.parentElement) if (el.matches('.nest')) nests++;
-    const depth = nests + (row.matches('.plain, .file') ? 0.6 : 0);
-    const x = strip + 6 * s + depth * 8 * s;
-    if (row.matches('.root') || row.getAttribute('aria-current') === 'true') rect(ctx, row.matches('.root') ? '#2b2d30' : '#2e436e', strip + 3 * s, y - 2 * s, treeW - 6 * s, 10.5 * s);
-    const name = textOf(row).replace(/^›\s*/, '').replace(/^M↓/, '');
-    const folder = Boolean(row.querySelector('svg'));
-    if (folder) rect(ctx, row.matches('.dir') ? '#548af7' : '#8c9099', x, y + 1 * s, 6 * s, 5 * s);
-    if (row.matches('.file')) {
-      ctx.fillStyle = '#548af7';
-      ctx.fillText('M↓', x, y);
-    }
-    ctx.fillStyle = row.matches('.deco:not(.root)') ? '#a6a9b0' : '#dfe1e5';
-    ctx.fillText(name, x + (folder || row.matches('.file') ? 10 * s : 0), y);
-    y += 10.5 * s;
-  }
-
-  // Editor: the open README, or the shortcut hints.
-  const pane = find('[data-pane]:not([hidden])');
-  const ey = tb;
-  if (pane) {
-    roundRect(ctx, '#22304d', ex + 4 * s, ey + 3 * s, 50 * s, 10 * s, 3 * s);
-    font(ctx, 6 * s, 'sans');
-    ctx.fillStyle = '#dfe1e5';
-    ctx.fillText('README.md', ex + 10 * s, ey + 5 * s);
-    rect(ctx, '#2b2d30', ex, ey + 15 * s, ew, 1);
-    let ty = ey + 22 * s;
-    const tx = ex + 12 * s;
-    const tw = ew - 24 * s;
-    for (const el of pane.children) {
-      if (ty > termTop - 12 * s) break;
-      if (el.tagName === 'H1') {
-        font(ctx, 13 * s, 'sans', 700);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(textOf(el), tx, ty);
-        ty += 18 * s;
-      } else if (el.tagName === 'H2') {
-        font(ctx, 8.5 * s, 'sans', 700);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(textOf(el), tx, ty + 3 * s);
-        rect(ctx, '#2b2d30', tx, ty + 14 * s, tw, 1);
-        ty += 18 * s;
-      } else if (el.matches('.chips')) {
-        let cx = tx;
-        font(ctx, 5.5 * s, 'mono');
-        for (const chip of el.querySelectorAll('code')) {
-          const cw = ctx.measureText(textOf(chip)).width + 5 * s;
-          roundRect(ctx, '#2b2d30', cx, ty, cw, 8 * s, 2 * s);
-          ctx.fillStyle = '#dfe1e5';
-          ctx.fillText(textOf(chip), cx + 2.5 * s, ty + 1.5 * s);
-          cx += cw + 3 * s;
-        }
-        ty += 12 * s;
-      } else if (el.tagName === 'PRE') {
-        roundRect(ctx, '#2b2d30', tx, ty, tw, 12 * s, 3 * s);
-        font(ctx, 5.5 * s, 'mono');
-        ctx.fillStyle = '#dfe1e5';
-        ctx.fillText(textOf(el), tx + 4 * s, ty + 3.5 * s);
-        ty += 16 * s;
-      } else {
-        font(ctx, 6 * s, 'sans');
-        ctx.fillStyle = '#c9ccd2';
-        ty = wrap(ctx, textOf(el), tx, ty, tw, 8.5 * s, 4) + 4 * s;
-      }
-    }
-  } else {
-    font(ctx, 6 * s, 'sans');
-    let hy = (tb + termTop) / 2 - 22 * s;
-    for (const row of findAll('.empty dl > div')) {
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#8c9099';
-      ctx.fillText(textOf(row.querySelector('dt')), ex + ew / 2 - 3 * s, hy);
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#6ea0ff';
-      ctx.fillText(textOf(row.querySelector('dd')), ex + ew / 2 + 3 * s, hy);
-      hy += 10 * s;
-    }
-  }
-
-  // Terminal, with its last lines.
-  if (termOpen) {
-    panel(strip, termTop, w - strip * 2, bottom - termTop - 2 * s, '#191a1c');
-    font(ctx, 5.5 * s, 'sans');
-    ctx.fillStyle = '#dfe1e5';
-    ctx.fillText('Terminal', strip + 6 * s, termTop + 3 * s);
-    font(ctx, 5.5 * s, 'mono');
-    const lines = findAll('[data-term-log] p').map((p) => ({ text: textOf(p), kind: p.className }));
-    const room = Math.floor((bottom - termTop - 22 * s) / (7.5 * s));
-    let ly = termTop + 13 * s;
-    for (const line of lines.slice(-room)) {
-      ctx.fillStyle = line.kind.includes('err') ? '#f07178' : line.kind.includes('cmd') ? '#dfe1e5' : '#b9bcc2';
-      ctx.fillText(line.text.slice(0, 90), strip + 6 * s, ly);
-      ly += 7.5 * s;
-    }
-    ctx.fillStyle = '#8fd17a';
-    ctx.fillText('javier@desk ~/work %', strip + 6 * s, ly);
-  }
-  // Status bar breadcrumb.
-  font(ctx, 5.5 * s, 'sans');
-  ctx.fillStyle = '#8c9099';
-  ctx.fillText(textOf(find('[data-editor-path]')) || 'work', 8 * s, h - 9 * s);
-  ctx.textAlign = 'right';
-  ctx.fillText('1:1   LF   UTF-8   4 spaces', w - 8 * s, h - 9 * s);
-  ctx.textAlign = 'left';
+  page(ctx, w, h, 'work');
 };
 
-/** Default window places, as in Desk.astro's CSS, in fractions of the screen. */
-const WINDOW_AT: Record<string, [number, number, number]> = {
-  notes: [0.03, 0.09, 0.36],
-  photos: [0.42, 0.07, 0.25],
-  music: [0.71, 0.08, 0.26],
-  mines: [0.72, 0.3, 0.24],
-};
-
-/** Personal laptop: the windows as the visitor left them, and the dock. */
-export const paintPersonal: ScreenPainter = (ctx, w, h, p) => {
-  desktop(ctx, w, h, ['#123a4a', '#2a2350'], [
+export const paintPersonal: ScreenPainter = (ctx, w, h) => {
+  wallpaper(ctx, w, h, ['#123a4a', '#2a2350'], [
     ['#2aa198', 0.2, 0, 0.5],
     ['#e07a5f', 0.9, 0.9, 0.5],
     ['#3d5a80', 0.5, 1.1, 0.5],
   ]);
-  const bar = Math.round(h * 0.04);
-  menubar(ctx, w, bar, 'Desktop');
-  const s = h / 300;
-  const windows = findAll('[data-window]')
-    .filter((win) => !win.hidden)
-    .sort((a, b) => Number(a.style.zIndex || 0) - Number(b.style.zIndex || 0));
-  for (const win of windows) {
-    const id = win.dataset.window!;
-    const [dx, dy, dw] = WINDOW_AT[id] ?? [0.1, 0.1, 0.3];
-    const x = (win.dataset.rx ? Number(win.dataset.rx) : dx) * w;
-    const y = (win.dataset.ry ? Number(win.dataset.ry) : dy) * h;
-    const ww = dw * w;
-    const title = 9 * s;
-    const body = (bh: number, color = p.bg) => {
-      rect(ctx, 'rgba(0,0,0,0.25)', x + 2, y + 3, ww, bh + title);
-      rect(ctx, color, x, y + title, ww, bh);
-      rect(ctx, id === 'notes' ? '#f7d54a' : p.subtle, x, y, ww, title);
-      ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => {
-        ctx.fillStyle = c;
-        ctx.beginPath();
-        ctx.arc(x + 6 * s + i * 6 * s, y + title / 2, 1.8 * s, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      font(ctx, 5.5 * s, 'mono');
-      ctx.fillStyle = id === 'notes' ? '#5c4a07' : p.muted;
-      ctx.fillText(textOf(win.querySelector('.bar')), x + 26 * s, y + 2 * s);
-    };
-    if (id === 'notes') {
-      const bh = 150 * s;
-      body(bh, '#fffbea');
-      for (let ly = y + title + 12 * s; ly < y + title + bh; ly += 9 * s) rect(ctx, '#d9e4ef', x, ly, ww, 1);
-      rect(ctx, '#f0a3a3', x + 10 * s, y + title, 1, bh);
-      rect(ctx, '#2c2a24', x + 16 * s, y + title + 8 * s, 18 * s, 18 * s);
-      rect(ctx, '#f7d54a', x + 17 * s, y + title + 9 * s, 16 * s, 8 * s);
-      rect(ctx, '#e07a5f', x + 17 * s, y + title + 17 * s, 16 * s, 8 * s);
-      font(ctx, 9 * s, 'serif', 700);
-      ctx.fillStyle = '#2c2a24';
-      ctx.fillText(textOf(win.querySelector('h2')), x + 40 * s, y + title + 9 * s);
-      let ry = y + title + 34 * s;
-      for (const row of win.querySelectorAll('.stats > div')) {
-        font(ctx, 4.5 * s, 'mono');
-        ctx.fillStyle = '#8a826c';
-        ctx.fillText(textOf(row.querySelector('dt')).toUpperCase(), x + 16 * s, ry + 1 * s);
-        font(ctx, 5.5 * s, 'serif');
-        ctx.fillStyle = '#2c2a24';
-        ctx.fillText(textOf(row.querySelector('dd')), x + 40 * s, ry);
-        ry += 9 * s;
-      }
-      ry += 6 * s;
-      for (const badge of win.querySelectorAll('.badges li')) {
-        if (ry > y + title + bh - 10 * s) break;
-        font(ctx, 5 * s, 'serif');
-        const bw = ctx.measureText(`★ ${textOf(badge)}`).width + 8 * s;
-        roundRect(ctx, '#2c2a24', x + 17 * s, ry + 1 * s, bw, 8 * s, 4 * s);
-        roundRect(ctx, '#ffffff', x + 16 * s, ry, bw, 8 * s, 4 * s);
-        ctx.fillStyle = '#2c2a24';
-        ctx.fillText(`★ ${textOf(badge)}`, x + 20 * s, ry + 1.5 * s);
-        ry += 11 * s;
-      }
-    } else if (id === 'photos') {
-      const ih = ww * 1.25;
-      body(ih + 24 * s);
-      const img = win.querySelector<HTMLImageElement>('img[data-photo]:not([hidden])');
-      const ix = x + 4 * s;
-      const iy = y + title + 4 * s;
-      const iw = ww - 8 * s;
-      if (img?.complete && img.naturalWidth) {
-        const scale = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
-        const sw = iw / scale;
-        const sh = ih / scale;
-        ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, ix, iy, iw, ih);
-      } else {
-        rect(ctx, '#c8a682', ix, iy, iw, ih);
-      }
-      font(ctx, 5.5 * s, 'mono');
-      ctx.fillStyle = p.muted;
-      ctx.textAlign = 'center';
-      ctx.fillText(textOf(win.querySelector('[data-photo-count]')), x + ww / 2, iy + ih + 6 * s);
-      ctx.textAlign = 'left';
-    } else if (id === 'music') {
-      body(30 * s);
-      font(ctx, 5 * s, 'mono');
-      ctx.fillStyle = p.muted;
-      ctx.fillText(textOf(win.querySelector('[data-listening-label]')).toUpperCase(), x + 6 * s, y + title + 6 * s);
-      font(ctx, 6 * s, 'serif');
-      ctx.fillStyle = p.text;
-      wrap(ctx, textOf(win.querySelector('[data-listening-text]')), x + 6 * s, y + title + 15 * s, ww - 12 * s, 8 * s, 2);
-    } else if (id === 'mines') {
-      const cells = [...win.querySelectorAll<HTMLElement>('[data-cell]')];
-      const n = Math.round(Math.sqrt(cells.length)) || 8;
-      const c = (ww - 10 * s) / n;
-      body(c * n + 22 * s);
-      font(ctx, 5 * s, 'mono');
-      ctx.fillStyle = p.muted;
-      ctx.fillText(textOf(win.querySelector('[data-mines-status]')).toUpperCase(), x + 5 * s, y + title + 5 * s);
-      cells.forEach((cell, i) => {
-        const state = cell.dataset.state;
-        const cx = x + 5 * s + (i % n) * c;
-        const cy = y + title + 16 * s + Math.floor(i / n) * c;
-        rect(ctx, state === 'open' ? p.subtle : state === 'mine' ? '#e5484d' : p.rule, cx, cy, c - 1, c - 1);
-        const count = cell.dataset.count;
-        if (state === 'open' && count && count !== '0') {
-          font(ctx, c * 0.6, 'mono', 700);
-          ctx.fillStyle = count === '1' ? p.accent : p.text;
-          ctx.fillText(count, cx + c * 0.28, cy + c * 0.15);
-        }
-        if (state === 'flag') rect(ctx, p.accent, cx + c * 0.35, cy + c * 0.25, c * 0.3, c * 0.4);
-      });
-    }
-  }
-  // Dock
-  const docks = findAll('[data-dock]').filter((b) => !shut(b));
-  const dw = docks.length * 26 * s + 8 * s;
-  roundRect(ctx, 'rgba(255,255,255,0.3)', w / 2 - dw / 2, h - 30 * s, dw, 26 * s, 8 * s);
-  const DOCK: Record<string, string> = { notes: '#f7d54a', photos: '#7cc4f5', music: '#a45ee5', mines: '#4a4d57' };
-  docks.forEach((b, i) => tile(ctx, DOCK[b.dataset.dock!] ?? '#cccccc', w / 2 - dw / 2 + 5 * s + i * 26 * s, h - 27 * s, 20 * s));
+  page(ctx, w, h, 'personal');
 };
 
 // --- cities ----------------------------------------------------------------

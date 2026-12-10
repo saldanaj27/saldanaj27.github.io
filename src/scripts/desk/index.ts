@@ -136,6 +136,9 @@ export function mount(root: HTMLElement) {
   let cityIndex = 0;
   /** The desk lamp: on with the room lights off, unless the visitor flips it. */
   let lampOn = false;
+  /** Displays whose drawing is out of date; the render loop redraws them. */
+  const stale = new Set<string>();
+  const redrawScreens = () => [...screens.keys()].forEach((id) => stale.add(id));
 
   // --- theme -----------------------------------------------------------
   // The light switch and the site's theme button are the same control. In
@@ -152,8 +155,7 @@ export function mount(root: HTMLElement) {
     room.setView(cityIndex, dark);
     lampOn = dark;
     room.setLamp(lampOn);
-    const palette = readPalette();
-    for (const screen of screens.values()) screen.repaint(palette);
+    redrawScreens();
     dirty = true;
   }
   applyTheme();
@@ -209,6 +211,30 @@ export function mount(root: HTMLElement) {
     point.x = ((point.x + 1) / 2) * stage.clientWidth;
     point.y = ((1 - point.y) / 2) * stage.clientHeight;
     return point;
+  }
+
+  /**
+   * Redraws out-of-date displays from their pages. Each page is laid out at
+   * the size it opens at, drawn and hidden again within one task, so it is
+   * never seen. Phones draw the desktop layout, not the stacked one.
+   */
+  function drawStale() {
+    const palette = readPalette();
+    for (const id of stale) {
+      const screen = screens.get(id)!;
+      const aspect = screen.width / screen.height;
+      const opensAt = SCREEN_FILL * Math.min(stage.clientWidth, stage.clientHeight * aspect);
+      const width = isCompact() ? 1200 : opensAt;
+      for (const panel of panels) panel.hidden = panel.dataset.panel !== id;
+      panelEl.dataset.mode = 'screen';
+      Object.assign(panelEl.style, { left: '0', top: '0', width: `${width}px`, height: `${width / aspect}px` });
+      panelEl.hidden = false;
+      screen.repaint(palette);
+      panelEl.hidden = true;
+      panelEl.style.cssText = '';
+    }
+    stale.clear();
+    dirty = true;
   }
 
   /** The zoomed screen's outline on the stage, as seen by `cam`. */
@@ -267,13 +293,8 @@ export function mount(root: HTMLElement) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     root.toggleAttribute('data-compact', isCompact());
-    // A new size may change where the monitor's reader starts: work it out
-    // again, unless the monitor is open right now.
-    const reader = root.querySelector<HTMLElement>('.reader');
-    if (reader?.dataset.left && zoomed !== 'monitor') {
-      delete reader.dataset.left;
-      screens.get('monitor')?.repaint(readPalette());
-    }
+    // The screens lay out differently at a new size.
+    redrawScreens();
     frameHome();
     if (zoomed) frameScreen(zoomed);
     else goalPos.copy(homePos);
@@ -482,13 +503,8 @@ export function mount(root: HTMLElement) {
 
   function closeScreen() {
     if (!zoomed) return;
-    // Redraw the display with whatever the visitor left open on it, the
-    // monitor's reader at the width it really had.
-    const reader = panelEl.querySelector<HTMLElement>('.reader');
-    if (zoomed === 'monitor' && reader && panelEl.dataset.mode === 'screen' && panelEl.clientWidth) {
-      reader.dataset.left = String(reader.offsetLeft / panelEl.clientWidth);
-    }
-    screens.get(zoomed)?.repaint(readPalette());
+    // Redraw the display with whatever the visitor left open on it.
+    stale.add(zoomed);
     panelEl.hidden = true;
     delete panelEl.dataset.arriving;
     document.documentElement.style.overflow = '';
@@ -699,11 +715,15 @@ export function mount(root: HTMLElement) {
     });
   }
 
-  // The projects view points across the desk to the work laptop.
-  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-open-screen]')) {
-    button.addEventListener('click', () => {
+  // Projects live on the work laptop: the monitor's icon, the About view's
+  // link and the phone intro's button all go across the desk to it.
+  for (const link of root.querySelectorAll<HTMLElement>('[data-open-screen]')) {
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      const outside = !panelEl.contains(link);
       closeScreen();
-      openScreen(button.dataset.openScreen!);
+      openScreen(link.dataset.openScreen!);
+      if (outside) returnFocus = link;
     });
   }
 
@@ -787,6 +807,9 @@ export function mount(root: HTMLElement) {
     button.addEventListener('blur', () => setHover(null));
   }
 
+  /** True while the idle warm-up below is using the panel. */
+  let warming = false;
+
   // --- render loop -----------------------------------------------------
   // Draws only when something changed. The dogs' breathing is the one
   // constant motion, and it stops when the desk is off screen.
@@ -795,6 +818,7 @@ export function mount(root: HTMLElement) {
 
   renderer.setAnimationLoop((now) => {
     if (!onScreen || !framed) return;
+    if (stale.size && !zoomed && !warming) drawStale();
     const still = reducedMotion.matches;
     const follow = pointerInside && !zoomed && !still;
     const goalX = follow ? pointer.x * 0.14 : 0;
@@ -872,8 +896,9 @@ export function mount(root: HTMLElement) {
     'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1500);
   const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   idle(async () => {
+    warming = true;
     for (const panel of panels) {
-      if (zoomed) return;
+      if (zoomed) break;
       for (const other of panels) other.hidden = other !== panel;
       panelEl.dataset.mode = 'screen';
       Object.assign(panelEl.style, { left: '0', top: '0', width: '80%', height: '80%', opacity: '0.01' });
@@ -881,11 +906,14 @@ export function mount(root: HTMLElement) {
       panelEl.hidden = false;
       for (const img of panel.querySelectorAll('img')) img.decode?.().catch(() => {});
       await frame();
-      if (zoomed) return;
+      if (zoomed) break;
       panelEl.hidden = true;
       delete panelEl.dataset.arriving;
       panelEl.style.cssText = '';
     }
+    warming = false;
+    // Fonts and photos are in now.
+    redrawScreens();
   });
 
   root.toggleAttribute('data-ready', true);

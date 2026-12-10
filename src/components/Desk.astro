@@ -500,24 +500,29 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
             <h1>Rambi</h1>
             <p>
               An agent harness I built end to end as the sole engineer, and
-              I'm still its main user every day. It carries a ticket from a
-              plan through implementation to a reviewed pull request, across
-              ten repositories, with a person approving every step that
-              matters.
+              I'm still its main user every day. It runs a workstream end to
+              end, from ticket through implementation, deployment tracking
+              and review, up to closing out the epic it belongs to.
             </p>
             <p class="chips"><code>TypeScript</code><code>Electron</code><code>React</code><code>Claude Agent SDK</code><code>MCP</code><code>SQLite</code></p>
 
             <h2>Why</h2>
             <p>
               As coding agents got more capable, the number of workstreams I
-              was running multiplied fast, and it got hard to keep track of
-              which link belonged to which ticket. I wanted to organize that
-              better for myself before I organized it for anyone else. The
-              harder problem underneath: a terminal agent session starts
-              from nothing every time, can't be resumed or audited, and pays
-              again for context another session already found. Our work
-              spans ten repositories, and a Jira ticket rarely says which
-              ones it touches.
+              was running multiplied fast, and it got harder to keep track
+              of which tab or link belonged to which ticket or session. I
+              wanted a tool that consolidated all of my workstreams, across
+              all formats, into a single point of entry for my day-to-day.
+            </p>
+            <p>
+              I also wanted to tackle the problems that come with solely
+              using external Claude Code sessions or any other coding agent.
+              Sessions start with minimal context, can't be resumed or
+              audited outside themselves (or even within), and if not
+              managed well, the same errors that wasted tokens in one
+              session repeat in another. I also wanted to dive into agentic
+              systems, and used this as the chance to flesh the tool out
+              through the tickets I had sprint to sprint.
             </p>
 
             <h2>How it works</h2>
@@ -535,6 +540,13 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
               resume, replay for evals and cost per ticket possible.
               Credentials never reach an agent.
             </p>
+            <p>
+              A single ticket undersells it, though. On the Jira side a run
+              can open follow-on SRs or defects based on what it finds,
+              track a change through deployment and promotion into higher
+              environments, and close out an epic end to end, which is the
+              level my team actually works at as we move to Kanban.
+            </p>
 
             <h2>Results</h2>
             <table>
@@ -546,40 +558,63 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
               </tbody>
             </table>
 
-            <h2>Trade-offs</h2>
-            <ul>
-              <li>The gates add waiting. A ticket that could run end to end in one go still waits for a person to read the plan.</li>
-              <li>The log costs a write at every step, and its schema had to plan for replay and audit up front.</li>
-            </ul>
+            <h2>Tracking cost</h2>
+            <p>
+              Every session's cost is tracked, so I can see what a given
+              ticket or workstream actually cost in tokens, not just whether
+              it finished.
+            </p>
+
+            <h2>Agent and skill file management</h2>
+            <p>
+              As I onboarded other teams onto Rambi, I decoupled org-level
+              agent and skill files from team-level ones that share the same
+              name but go further. A Jira conventions skill is one example,
+              where the org version covers the basics and a team version
+              covers how that team writes certain tickets and defines SRs.
+              Most of the agent and skill files are reusable across
+              processes, so they need to be self-functional and talk to each
+              other through the same standard.
+            </p>
+
+            <h2>Deployments page</h2>
+            <p>
+              One of the first things I built. We're a core platform team
+              under a cell-based architecture, so our services deploy across
+              every cell group and environment, and checking health by hand
+              after a merge or promotion used to be slow. The deployments
+              page shows every deployment a given user is authorized to see,
+              on credentials that are per user, not a service account.
+            </p>
 
             <h2>Next</h2>
             <p>
-              Agents per ticket type. My team runs on Rambi day to day now,
-              but I don't have a real number for what that's worth yet, and
-              I haven't run the side-by-side against a plain agent session
-              that would make the comparison honest.
+              More evals once most of my workstreams are running through
+              Rambi day to day. I want to go lower level on model
+              differences, on agentic system shapes, and on squeezing the
+              most capability out of these agents for the least cost.
             </p>
           </article>
 
           <article data-pane="rbac" class="md" hidden>
-            <h1>rbac-operator</h1>
+            <h1>k8s-operator</h1>
             <p>
-              A Kubernetes operator I designed and built so teams could
-              declare authorization in YAML and check it into git, instead
-              of hand-driving an API. I was the sole designer and
-              implementer.
+              A Kubernetes operator that lets teams declare authorization
+              data in YAML, so it's reviewed like code and keeps itself in
+              sync.
             </p>
             <p class="chips"><code>Java Operator SDK</code><code>Kubernetes</code><code>gRPC</code></p>
 
             <h2>Why</h2>
             <p>
-              Every service needs roles, permissions and group mappings
-              before its first request. That used to mean driving a gRPC API
-              by hand, about two hours a change, with mistakes showing up at
-              runtime instead of before. When the platform moved to a
-              cell-based architecture, that work stopped scaling with the
-              number of teams and started scaling with teams times services
-              times cells.
+              We released the first version, and teams onboarded their RBAC
+              data through our API service. The process was long, and our
+              authorization models were still being defined, so it was
+              confusing to a lot of engineers. On top of that we were
+              scaling up and migrating toward a cell-based architecture, so
+              we moved to designing this operator, which split the
+              authorization structure into CRDs that teams deploy alongside
+              their applications.
             </p>
 
             <h2>How it works</h2>
@@ -605,22 +640,28 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
               </tbody>
             </table>
 
-            <h2>Trade-offs</h2>
-            <ul>
-              <li>Data created straight through the API has no owning resource, so nothing reconciles it. Drift detection for that is the first thing I'd add.</li>
-              <li>It converges eventually: an out-of-band change can last up to one interval.</li>
-              <li>The webhook sits on the deploy path, so it has to stay fast and available.</li>
-            </ul>
+            <h2>Design philosophy</h2>
+            <p>
+              I managed and defined each decision path so no use case was
+              left uncovered, and enjoyed going low level through what each
+              team needed and what the best output looked like for them.
+              Service requests against the operator dropped over time as I
+              adjusted it to each use case.
+            </p>
+            <p>
+              I was strict about what it required. A misspelling or a
+              change that didn't pass validation fails fast instead of
+              being half-applied, since partial application makes debugging
+              harder, and on an identity-and-access-management team I'd
+              rather not risk an authorization gap to spare someone a retry.
+            </p>
 
             <h2>Scope</h2>
             <p>
-              The schemas, the reconcile strategy and the API integration
-              were mine. The API itself and the wider policy distribution
-              were team designs I worked within. I went through the
-              reconcile loop more than once looking for the smallest change
-              that would make it a percent or two more correct, because the
-              work I put in early here is what saved me from firefighting
-              later.
+              The CRD schemas, the reconcile strategy and the API
+              integration were my design. The authoring API itself and the
+              platform's broader policy distribution were team-level designs
+              built on top of.
             </p>
           </article>
 

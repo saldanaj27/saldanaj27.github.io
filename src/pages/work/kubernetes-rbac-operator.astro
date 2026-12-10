@@ -2,11 +2,10 @@
 // Hand-authored, derived from private career notes and scrubbed per the site plan.
 // Facts come from the public resume; do not paste raw source material here.
 import WorkPage from '../../layouts/WorkPage.astro';
-import Tradeoff from '../../components/Tradeoff.astro';
 ---
 
 <WorkPage
-  title="Kubernetes RBAC Operator"
+  title="Kubernetes Operator"
   oneLiner="A custom Kubernetes operator so teams could declare authorization in YAML and check it into git, cutting provisioning from two hours to about eight minutes."
   role="Sole designer and implementer"
   timeframe="FICO Platform"
@@ -19,46 +18,30 @@ import Tradeoff from '../../components/Tradeoff.astro';
   ]}
   description="A custom Kubernetes operator (Java Operator SDK) that reconciles declarative RBAC configuration, cutting provisioning from 2 hours to about 8 minutes."
 >
-  <h2>The problem</h2>
+  <h2>Why</h2>
   <p>
-    Every service on the platform needs its own authorization data before it
-    can serve a single request: roles, permissions, and which group maps to
-    which role. For most of this system's life, defining that data meant
-    hand-driving a gRPC API, call by call, for every mapping a service
-    needed. A typical change took about two hours, and a mistake didn't show
-    up until runtime, as a service denying someone it shouldn't have, or
-    letting through someone it shouldn't have.
-  </p>
-  <p>
-    Then the platform moved to a cell-based architecture, where teams deploy
-    into several isolated environments at once. Authorization data had to be
-    defined separately in every cell a team touched. The work stopped
-    scaling with the number of teams and started scaling with teams times
-    services times cells. What used to be tedious became the actual
-    bottleneck for onboarding a new service, and the same manual mistakes
-    kept repeating across cells that should have looked identical.
+    We released the first version, and teams onboarded their RBAC data
+    through our API service. The process was long, though, and our
+    authorization models were still being defined within the platform, so it
+    was confusing to a lot of engineers. On top of that, we were scaling up
+    and migrating toward a cell-based architecture. All of these factors
+    were working against the onboarding process, so we moved to designing
+    this operator, which split the authorization structure into CRDs.
   </p>
 
   <h2>What I built</h2>
   <p>
-    I designed and built a Kubernetes operator so teams could declare
-    authorization in YAML and check it into git, instead of hand-driving an
-    API. Four custom resource types cover the four areas of authorization
-    data: capabilities (a service that owns protectable resources), custom
-    roles, resource-to-permission mappings, and role-to-group bootstrap
-    mappings. A team fills in a template once, commits it, and the operator
-    takes it from there.
-  </p>
-  <p>
-    I was the sole designer and implementer on this one: the CRD schemas,
-    the reconcile strategy, the admission validation, all of it. The
-    authoring API it talks to, and the platform's broader policy-distribution
-    design, were team-level work I built within but didn't own myself. This
-    is the project where I controlled every layer, and it shows in how far I
-    went to get it right. I went through the reconcile loop more than once
-    looking for the smallest change that would make it a percent or two more
-    correct, because the work I put in early here is what saved me from
-    firefighting later.
+    From there, teams could define their authorization data in these files
+    and deploy them alongside their applications, where our operator would
+    watch for these files within the Kubernetes environment and make these
+    additions or changes through our API service. This means we hide all the
+    complexities of the API service and the construction of the
+    authorization data, and handle the authoring process for them. Four
+    custom resource types cover the four areas of authorization data:
+    capabilities (a service that owns protectable resources), custom roles,
+    resource-to-permission mappings, and role-to-group bootstrap mappings.
+    A team fills in a template once, commits it, and the operator takes it
+    from there.
   </p>
 
   <h2>How it works</h2>
@@ -140,47 +123,26 @@ import Tradeoff from '../../components/Tradeoff.astro';
     rather than merely automated.
   </p>
 
-  <h2>Trade-offs</h2>
-
-  <Tradeoff decision="Declarative custom resources over the imperative authoring API as the provisioning path">
-    <span slot="bought">
-      GitOps for authorization: config is version-controlled, reviewable, and
-      rolled back like code. Schema validation happens at deploy time, and one
-      YAML template serves every cell a team deploys to.
-    </span>
-    <span slot="cost">
-      State now has two entry points. Data declared through a custom resource
-      self-heals, but data created directly through the API with no owning
-      resource is invisible to the operator, and nothing reconciles it. Drift
-      detection for that ungoverned data is the first thing I would add.
-    </span>
-  </Tradeoff>
-
-  <Tradeoff decision="A continuous reconcile loop over one-shot provisioning scripts">
-    <span slot="bought">
-      Self-healing by construction: drift correction, crash recovery, and retry
-      of transient failures all fall out of the loop for free, with no special
-      error-handling paths.
-    </span>
-    <span slot="cost">
-      Convergence is eventual, not immediate. An out-of-band change can persist
-      for up to one reconcile interval before it is corrected, and every cycle
-      spends reads against the authoring API even when nothing changed.
-    </span>
-  </Tradeoff>
-
-  <Tradeoff decision="Validation at admission time over validation inside the reconcile loop">
-    <span slot="bought">
-      Bad configuration is rejected before it is ever stored. The team gets
-      feedback at <code>kubectl apply</code>, in seconds, with a message naming
-      the invalid mapping.
-    </span>
-    <span slot="cost">
-      The webhook sits on the API server's request path for these resource
-      types, so it has to stay fast and highly available; a slow validator would
-      degrade every deploy that touches authorization config.
-    </span>
-  </Tradeoff>
+  <h2>Design philosophy</h2>
+  <p>
+    I was able to manage and define each decision path so that there was no
+    use case left uncovered. One of the things I most enjoyed about this
+    project was going pretty low level in terms of those decision paths,
+    working through the potential use cases for different teams and what
+    would be the best route and output for each of them. It was rewarding to
+    see the number of service requests against the operator decrease over
+    time as I adjusted it to each use case.
+  </p>
+  <p>
+    I was also strict about what the operator required. If a teammate made
+    a misspelling or a change that didn't follow the validations we mandate,
+    it fails fast instead of fixing it for them or creating the other
+    resources that were still valid but not that one. Partial application
+    felt like it would make debugging harder, and as a team focused on
+    identity and access management, I felt we should prioritize that,
+    because onboarding clients with a security risk in authorization isn't
+    something we can allow.
+  </p>
 
   <h2>Results</h2>
   <ul>

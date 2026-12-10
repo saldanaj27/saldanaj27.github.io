@@ -10,7 +10,7 @@ export interface WorkEntry {
 export const work: WorkEntry[] = [
   {
     slug: 'kubernetes-rbac-operator',
-    title: 'Kubernetes RBAC Operator',
+    title: 'Kubernetes Operator',
     description:
       'A custom operator that turned two-hour manual RBAC provisioning into declarative configuration that maintains itself.',
     tags: ['java-operator-sdk', 'kubernetes', 'grpc'],
@@ -39,7 +39,7 @@ export const work: WorkEntry[] = [
     slug: 'rambi',
     title: 'Rambi: Agent Harness',
     description:
-      'A desktop harness that carries a ticket from routing and planning through implementation, verification and code review across a multi-repo platform, behind human approval gates.',
+      'A desktop agent harness that runs a workstream end to end, from ticket through implementation, deployment tracking and review, up to epic closure.',
     tags: ['agent-harness', 'electron', 'llm'],
     metric: '62% cheaper planning',
     featured: true,

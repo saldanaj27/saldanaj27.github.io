@@ -2,12 +2,11 @@
 // Hand-authored, derived from private career notes and scrubbed per the site plan.
 // Facts come from the public resume; do not paste raw source material here.
 import WorkPage from '../../layouts/WorkPage.astro';
-import Tradeoff from '../../components/Tradeoff.astro';
 ---
 
 <WorkPage
   title="Rambi: Agent Harness"
-  oneLiner="A desktop agent harness, built end to end as the sole engineer, that carries a ticket from a plan through implementation to a reviewed pull request, behind human approval gates."
+  oneLiner="A desktop agent harness that runs a workstream end to end, from ticket through implementation, deployment tracking and review, up to closing out the epic it belongs to, behind human approval gates."
   role="Sole designer and builder, main user"
   timeframe="FICO Platform · 2026"
   stack={['TypeScript', 'Electron', 'React', 'Claude Agent SDK', 'MCP', 'SQLite']}
@@ -16,31 +15,26 @@ import Tradeoff from '../../components/Tradeoff.astro';
     { value: '464', label: 'automated tests' },
     { value: '12', label: 'bugs only live runs found' },
   ]}
-  description="A desktop agent harness that takes a ticket from routing and planning through implementation, verification and code review across a multi-repo platform."
+  description="A desktop agent harness that runs a workstream end to end, from ticket through implementation, deployment tracking, review, and epic closure, behind human approval gates."
 >
-  <h2>The problem</h2>
+  <h2>Why</h2>
   <p>
     As coding agents got more capable, the number of workstreams I was
-    running multiplied fast, and it got hard to keep track of which link
-    belonged to which ticket. I wanted to organize that better for myself
-    before I organized it for anyone else.
+    running multiplied fast, and it got harder to keep track of which tab or
+    link belonged to which ticket or session. I wanted to make a tool that
+    consolidated all of my workstreams, across all formats, within a single
+    tool that could be my single point of entry in my day-to-day.
   </p>
   <p>
-    The engineering problem underneath that was harder than a todo list.
-    Our team's work spans ten repositories, and a Jira ticket rarely says
-    which ones it touches. A terminal agent session starts from nothing
-    every time. It can't be resumed, can't be audited after the fact, and
-    burns tokens rediscovering context another session already paid for.
-    Its quality also depends entirely on whoever is driving it that day.
-    Meanwhile the team's only substantive pull-request reviewer was an
-    automated review bot. Across 60 merged PRs, humans left one approving
-    comment.
-  </p>
-  <p>
-    I'd already built a terminal-based AI-assisted workflow that ran the
-    same rough idea, ticket to plan to code to review. Rambi is the
-    replacement, a desktop app that owns the whole loop with controls
-    enforced in code instead of in a prompt.
+    I also wanted to tackle the different problems that come with solely
+    using external Claude Code sessions, or any other coding agent. This
+    included sessions starting with minimal information and context,
+    sessions being unable to be resumed or audited outside the session (and
+    even within it), and if not properly managed, the same errors that
+    wasted tokens in one session would repeat themselves in a separate
+    session. I also wanted to dive into agentic systems, and I used this
+    opportunity to flesh the tool out through the tickets I had sprint to
+    sprint.
   </p>
 
   <h2>What I built</h2>
@@ -69,6 +63,16 @@ import Tradeoff from '../../components/Tradeoff.astro';
     reply, or disagree, and pushes verified fixes once a human approves. A
     separate path drafts cross-team requests in the other team's own
     project style, again behind human approval.
+  </p>
+  <p>
+    Describing this as carrying a single ticket from plan to a reviewed
+    pull request undersells it. On the Jira side, a run doesn't stop at one
+    ticket. It can open follow-on SRs or defects based on what it finds
+    while completing the original ticket, track a change through deployment
+    and its promotion into higher environments when that's required, and
+    close out an epic end to end. My team is transitioning to Kanban and
+    taking ownership of epics directly, so that's the level Rambi actually
+    operates at, not just the individual ticket.
   </p>
 
   <figure>
@@ -132,46 +136,40 @@ import Tradeoff from '../../components/Tradeoff.astro';
     rule is written once and reused.
   </p>
 
-  <h2>Trade-offs</h2>
+  <h2>Tracking cost</h2>
+  <p>
+    Every session's cost is tracked, so I can see what a given ticket or
+    workstream actually cost in tokens, not just whether it finished.
+  </p>
 
-  <Tradeoff decision="Code-decided phase boundaries and human gates over letting the agent drive the whole loop">
-    <span slot="bought">
-      A plan can't silently become code, and code can't silently become a
-      push. Each phase transition is enforced outside the model, so trust
-      doesn't depend on the agent choosing to ask permission.
-    </span>
-    <span slot="cost">
-      Latency and friction at every gate. A ticket that could technically run
-      end to end in one shot still waits on a human reading the plan and,
-      later, approving the fixes.
-    </span>
-  </Tradeoff>
+  <h2>Agent and skill file management</h2>
+  <p>
+    As I onboarded other teams onto Rambi, I had to decouple org-level agent
+    and skill files from team-level ones that share the same name but go
+    into more depth. One example is the Jira conventions skill. The
+    org-level version covers the basics of what Jira is and how a ticket
+    should be named and read, while a team-specific Jira conventions skill
+    goes further into how that team writes certain ticket types, how its SRs
+    are defined, and so on. This is part of the same context management
+    I've been doing throughout Rambi. I treat the agent and skill files as
+    pieces, and most of them are reusable across different systems and
+    processes, so they need to be self-functional, work well when plugged
+    into a different process alongside other agents, and communicate with
+    each other through the same standard.
+  </p>
 
-  <Tradeoff decision="An append-only event log over ephemeral in-memory sessions">
-    <span slot="bought">
-      Crash resume, deterministic replay for evaluation, and a real answer to
-      "why did it do that" months later, plus cost-per-ticket reporting for
-      free from the same log.
-    </span>
-    <span slot="cost">
-      Every step boundary pays a write, and the schema has to anticipate
-      future replay and audit needs up front rather than growing organically.
-    </span>
-  </Tradeoff>
-
-  <Tradeoff decision="A leakage-audited eval harness over trusting raw pass/fail on replayed tickets">
-    <span slot="bought">
-      Confidence that a routing or planning improvement is real. The audit
-      caught a ticket whose description had been written by the person who
-      fixed it, six minutes after pickup, which would have made the eval
-      trivially easy.
-    </span>
-    <span slot="cost">
-      Building and maintaining sanitized tickets, time-bounded snapshots, and
-      date-filtered skills is its own project, and it still only covers
-      closed tickets replayed at their pre-fix commit, not live traffic.
-    </span>
-  </Tradeoff>
+  <h2>Deployments page</h2>
+  <p>
+    This was one of the first things I wanted to build. We're a core
+    platform team under a cell-based architecture, so our services deploy
+    across every cell group, across every environment. Checking the health
+    of each deployment by hand, especially right after a merge or a
+    promotion, used to be slow. The deployments page shows every deployment
+    across the environments a given user is authorized to see. Credentials
+    are per user, not a service account, so the same restrictions a person
+    already has in certain processes or environments still apply. I don't
+    want this tool to bypass that.
+  </p>
 
   <h2>Results</h2>
   <p>
@@ -192,19 +190,12 @@ import Tradeoff from '../../components/Tradeoff.astro';
     naming, plus a signed-commit rule failure the mocks couldn't reproduce.
   </p>
 
-  <h2>What I'd do differently</h2>
+  <h2>Next</h2>
   <p>
-    Most of the real work turned out to be the edge cases inside a session,
-    not the agents themselves, and I'd budget for that earlier next time.
-    The next structural change is per-ticket-type agents: a cross-team
-    request should confirm the issue against deployment information before
-    it ever routes to no-op, defect, or response.
-  </p>
-  <p>
-    My team runs on Rambi day to day now, but I don't have a real number for
-    what that's worth yet, and I haven't run the side-by-side against a
-    plain agent session that would make the comparison honest. That's the
-    evidence I still want before I'd call this finished.
+    More evals once most of my workstreams are running through Rambi day to
+    day. I want to go lower level on model differences, on agentic system
+    shapes, and on squeezing the most capability out of these agents for the
+    least cost.
   </p>
 
   <p class="meta">

@@ -7,7 +7,7 @@ import Tradeoff from '../../components/Tradeoff.astro';
 
 <WorkPage
   title="Kubernetes RBAC Operator"
-  oneLiner="A custom Kubernetes operator that turned authorization provisioning from a two-hour manual process into declarative configuration that maintains itself."
+  oneLiner="A custom Kubernetes operator so teams could declare authorization in YAML and check it into git, cutting provisioning from two hours to about eight minutes."
   role="Sole designer and implementer"
   timeframe="FICO Platform"
   stack={['Java Operator SDK', 'Kubernetes', 'gRPC']}
@@ -21,38 +21,44 @@ import Tradeoff from '../../components/Tradeoff.astro';
 >
   <h2>The problem</h2>
   <p>
-    Every service on the platform needs authorization data before it can serve its
-    first request: which roles exist, which permissions attach to which resources,
-    which groups grant which roles. Defining that data was manual. Engineers drove
-    a gRPC authoring API by hand, call by call, for every role, permission, and
-    mapping their service needed. A typical change took about two hours, and a
-    mistake did not show up until runtime, as a service denying legitimate access
-    or granting access it should not have.
+    Every service on the platform needs its own authorization data before it
+    can serve a single request: roles, permissions, and which group maps to
+    which role. For most of this system's life, defining that data meant
+    hand-driving a gRPC API, call by call, for every mapping a service
+    needed. A typical change took about two hours, and a mistake didn't show
+    up until runtime, as a service denying someone it shouldn't have, or
+    letting through someone it shouldn't have.
   </p>
   <p>
-    Then the platform moved to a cell-based architecture, where teams deploy into
-    multiple isolated environments. Authorization data had to be defined
-    separately in every cell a team deployed to, so the manual work stopped
-    growing linearly and started growing per team, per service, per cell. The
-    provisioning process that was merely tedious for one environment became a
-    real bottleneck for onboarding.
+    Then the platform moved to a cell-based architecture, where teams deploy
+    into several isolated environments at once. Authorization data had to be
+    defined separately in every cell a team touched. The work stopped
+    scaling with the number of teams and started scaling with teams times
+    services times cells. What used to be tedious became the actual
+    bottleneck for onboarding a new service, and the same manual mistakes
+    kept repeating across cells that should have looked identical.
   </p>
 
   <h2>What I built</h2>
   <p>
-    I designed and built the operator end to end: the custom resource schemas, the
-    reconcile strategy, and the integration with the authoring API. For scope
-    honesty, the authoring API itself and the platform's wider policy
-    distribution architecture were team-level designs that I worked within; the
-    operator is the piece where every design decision was mine.
+    I designed and built a Kubernetes operator so teams could declare
+    authorization in YAML and check it into git, instead of hand-driving an
+    API. Four custom resource types cover the four areas of authorization
+    data: capabilities (a service that owns protectable resources), custom
+    roles, resource-to-permission mappings, and role-to-group bootstrap
+    mappings. A team fills in a template once, commits it, and the operator
+    takes it from there.
   </p>
   <p>
-    The operator defines four custom resource types, each covering one area of
-    authorization data: capabilities (a service that owns protectable resources),
-    custom roles, resource-to-permission mappings, and role-to-group bootstrap
-    mappings. Teams fill in templated YAML, check it into git, and deploy the
-    resources alongside their services. From that point the operator owns keeping
-    reality in sync with what the YAML declares.
+    I was the sole designer and implementer on this one: the CRD schemas,
+    the reconcile strategy, the admission validation, all of it. The
+    authoring API it talks to, and the platform's broader policy-distribution
+    design, were team-level work I built within but didn't own myself. This
+    is the project where I controlled every layer, and it shows in how far I
+    went to get it right. I went through the reconcile loop more than once
+    looking for the smallest change that would make it a percent or two more
+    correct, because the work I put in early here is what saved me from
+    firefighting later.
   </p>
 
   <h2>How it works</h2>
@@ -201,6 +207,12 @@ import Tradeoff from '../../components/Tradeoff.astro';
     path. I would also instrument the loop itself from day one, reconcile
     latency, writes per cycle, and time-to-convergence after a change, because a
     control loop you cannot observe is a control loop you cannot debug.
+  </p>
+  <p>
+    I ran into plenty of frustrating edge cases building this on top of
+    services other teams needed to keep moving on their own timelines, and I
+    don't regret the hours any of them cost me. Hitting those walls is what
+    made me a stronger engineer on this kind of system.
   </p>
 
   <p class="meta">

@@ -7,8 +7,8 @@ import Tradeoff from '../../components/Tradeoff.astro';
 
 <WorkPage
   title="Rambi: Agent Harness"
-  oneLiner="A desktop harness that carries a ticket from routing and planning through implementation, verification and code review across a multi-repo platform, behind human approval gates."
-  role="Designer and builder, main user"
+  oneLiner="A desktop agent harness, built end to end as the sole engineer, that carries a ticket from a plan through implementation to a reviewed pull request, behind human approval gates."
+  role="Sole designer and builder, main user"
   timeframe="FICO Platform · 2026"
   stack={['TypeScript', 'Electron', 'React', 'Claude Agent SDK', 'MCP', 'SQLite']}
   metrics={[
@@ -20,39 +20,55 @@ import Tradeoff from '../../components/Tradeoff.astro';
 >
   <h2>The problem</h2>
   <p>
-    Our team's work spans ten repositories, and a ticket rarely says which ones
-    it touches. A terminal agent session starts from nothing every time: it
-    can't be resumed, can't be audited after the fact, and burns tokens
-    rediscovering context another session already paid for. Its quality also
-    depends entirely on whoever is driving it that day. Meanwhile the team's
-    only substantive pull-request reviewer was an automated review bot. Across
-    60 merged PRs, humans left one approving comment.
+    As coding agents got more capable, the number of workstreams I was
+    running multiplied fast, and it got hard to keep track of which link
+    belonged to which ticket. I wanted to organize that better for myself
+    before I organized it for anyone else.
   </p>
   <p>
-    I'd already built a terminal-based AI-assisted workflow that ran the same
-    rough idea (ticket to plan to code to review). Rambi is the replacement: a
-    desktop app that owns the whole loop with controls enforced in code
-    instead of in a prompt, and I'm its main user.
+    The engineering problem underneath that was harder than a todo list.
+    Our team's work spans ten repositories, and a Jira ticket rarely says
+    which ones it touches. A terminal agent session starts from nothing
+    every time. It can't be resumed, can't be audited after the fact, and
+    burns tokens rediscovering context another session already paid for.
+    Its quality also depends entirely on whoever is driving it that day.
+    Meanwhile the team's only substantive pull-request reviewer was an
+    automated review bot. Across 60 merged PRs, humans left one approving
+    comment.
+  </p>
+  <p>
+    I'd already built a terminal-based AI-assisted workflow that ran the
+    same rough idea, ticket to plan to code to review. Rambi is the
+    replacement, a desktop app that owns the whole loop with controls
+    enforced in code instead of in a prompt.
   </p>
 
   <h2>What I built</h2>
   <p>
-    Rambi picks up a ticket from the team's board and keeps it moving through
-    five phases. A router agent reads code evidence from local repository
-    mirrors pinned to one commit and decides which of the ten repositories are
-    in scope, sending unclear tickets to a human with a drafted question. A
-    builder agent plans read-only, under a search and context budget that
-    forces a decision rather than endless exploration, and an impact check
-    finds every consumer of a changed contract across all repositories before
-    one human approval gate: the plan, reviewed and answered in parts rather
-    than edited by hand. The builder then implements unit by unit, formats the
-    code, signs each commit as the developer, and runs the real test suite,
-    halting on environment errors instead of burning retries. On ship, it
-    mirrors the org's required checks, merges the base, and opens pull
-    requests in dependency order. In review, it reads the review bot's
-    comments, triages each as fix, reply, or disagree, and pushes verified
-    fixes after a human approves. A separate path drafts cross-team requests
-    in the other team's own project style, again behind human approval.
+    I designed and built Rambi end to end as the sole engineer, and I'm
+    still its main user every day. Once it held up on my own tickets, I
+    onboarded the rest of my team onto it, then kept pulling out the
+    FICO-specific pieces so other teams could eventually run it on their own
+    repos without carrying our assumptions.
+  </p>
+  <p>
+    Rambi picks up a ticket from the team's Jira board and keeps it moving
+    through five phases. A router agent reads code evidence from local
+    repository mirrors pinned to one commit and decides which of the ten
+    repositories are in scope, sending unclear tickets to a human with a
+    drafted question. A builder agent plans read-only, under a search and
+    context budget that forces a decision instead of endless exploration,
+    and an impact check finds every consumer of a changed contract across
+    all repositories. Then comes one human approval gate, the plan,
+    reviewed and answered in parts rather than edited by hand. The builder
+    implements unit by unit, formats the code, signs each commit as the
+    developer, and runs the real test suite, halting on environment errors
+    instead of burning retries. On ship, it mirrors the org's required
+    checks, merges the base, and opens pull requests in dependency order.
+    In review, it reads the review bot's comments, triages each as fix,
+    reply, or disagree, and pushes verified fixes once a human approves. A
+    separate path drafts cross-team requests in the other team's own
+    project style, again behind human approval.
   </p>
 
   <figure>
@@ -179,12 +195,16 @@ import Tradeoff from '../../components/Tradeoff.astro';
   <h2>What I'd do differently</h2>
   <p>
     Most of the real work turned out to be the edge cases inside a session,
-    not the agents themselves, and I'd budget for that earlier. The next
-    structural change is per-ticket-type agents: a cross-team request should
-    first confirm the issue against deployment information before it ever
-    routes to no-op, defect, or response. The comparison against a plain
-    agent session, and real team adoption, are the evidence I still don't
-    have.
+    not the agents themselves, and I'd budget for that earlier next time.
+    The next structural change is per-ticket-type agents: a cross-team
+    request should confirm the issue against deployment information before
+    it ever routes to no-op, defect, or response.
+  </p>
+  <p>
+    My team runs on Rambi day to day now, but I don't have a real number for
+    what that's worth yet, and I haven't run the side-by-side against a
+    plain agent session that would make the comparison honest. That's the
+    evidence I still want before I'd call this finished.
   </p>
 
   <p class="meta">

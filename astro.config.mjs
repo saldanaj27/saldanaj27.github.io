@@ -6,12 +6,11 @@ export default defineConfig({
   integrations: [
     sitemap({
       // /resume/ is a compatibility redirect to the PDF, not a real page.
-      // /work/ and /writing/ are temporarily unlinked while their copy is
-      // revised; they are noindex in the meantime, so keep them out of the
-      // sitemap too. Remove the work/writing clauses to restore.
+      // /writing/ is temporarily unlinked while its copy is revised; it is
+      // noindex in the meantime, so keep it out of the sitemap too. Remove
+      // the writing clause to restore.
       filter: (page) =>
         !page.endsWith('/resume/') &&
-        !page.includes('/work/') &&
         !page.includes('/writing/'),
     }),
   ],

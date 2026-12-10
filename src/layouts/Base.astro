@@ -13,8 +13,8 @@ interface Props {
 
 const { title, description, noindex = false, immersive = false } = Astro.props;
 // Work and Writing are both temporarily unlinked while their copy is
-// revised. Re-add them here (and drop noindex from those pages) to restore.
 const nav = [
+  { href: '/work/', label: 'Work' },
   { href: '/projects/', label: 'Projects' },
   { href: '/about/', label: 'About' },
   { href: '/Javier_Saldana_Resume.pdf', label: 'Resume' },

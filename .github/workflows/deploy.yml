@@ -27,6 +27,9 @@ jobs:
       # `npm run build` includes the confidentiality scrub gate
       # (scripts/scrub-check.sh); the deploy fails if it finds a hit.
       - run: npm run build
+        env:
+          # Public URL of the Worker in worker/spotify, for "now playing".
+          PUBLIC_SPOTIFY_ENDPOINT: https://desk-spotify.saldanaj27.workers.dev
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -169,6 +169,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     <canvas aria-hidden="true"></canvas>
     <p class="desk-hint">This is my desk. <span class="by-mouse">Click</span><span class="by-touch">Tap</span> around.</p>
     <div class="desk-label" aria-hidden="true" hidden></div>
+    <a class="desk-resume" href="/Javier_Saldana_Resume.pdf">Resume ↗</a>
     <!-- Pointer shortcuts only: the object buttons below already cover
          keyboards and screen readers. -->
     {screenTags.map((tag) => (
@@ -626,13 +627,23 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
           </article>
 
           <article data-pane="rbac" class="md" hidden>
-            <h1>k8s-operator</h1>
+            <h1>Kubernetes RBAC Operator</h1>
             <p>
               A Kubernetes operator that lets teams declare authorization
               data in YAML, so it's reviewed like code and keeps itself in
               sync.
             </p>
             <p class="chips"><code>Java Operator SDK</code><code>Kubernetes</code><code>gRPC</code></p>
+
+            <h2>Results</h2>
+            <table>
+              <tbody>
+                <tr><td>Provisioning</td><td><span class="value">2h → ~8m</span></td></tr>
+                <tr><td>Services onboarded</td><td><span class="value">110+</span></td></tr>
+                <tr><td>Custom resource types</td><td><span class="value">4</span></td></tr>
+                <tr><td>Reconcile interval</td><td><span class="value">5 min</span></td></tr>
+              </tbody>
+            </table>
 
             <h2>Why</h2>
             <p>
@@ -658,16 +669,6 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
               It's level-triggered, so it catches up on changes made while it
               was down, retries on the next cycle, and puts drifted data back.
             </p>
-
-            <h2>Results</h2>
-            <table>
-              <tbody>
-                <tr><td>Provisioning</td><td><span class="value">2h → ~8m</span></td></tr>
-                <tr><td>Services onboarded</td><td><span class="value">110+</span></td></tr>
-                <tr><td>Custom resource types</td><td><span class="value">4</span></td></tr>
-                <tr><td>Reconcile interval</td><td><span class="value">5 min</span></td></tr>
-              </tbody>
-            </table>
 
             <h2>Design philosophy</h2>
             <p>
@@ -1018,6 +1019,28 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     border: 1px solid var(--rule);
     border-radius: 4px;
     white-space: nowrap;
+  }
+
+  /* One click to the resume. Phones have it in the intro above the desk. */
+  .desk-resume {
+    position: absolute;
+    top: 0.9rem;
+    right: 1rem;
+    padding: 0.4rem 0.9rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: var(--size-small);
+    text-decoration: none;
+  }
+  .desk-resume:hover {
+    color: var(--accent);
+  }
+  .desk[data-zoomed] .desk-resume,
+  .desk[data-compact] .desk-resume {
+    display: none;
   }
 
   /* ---- screen tags: always up on the home view ---- */

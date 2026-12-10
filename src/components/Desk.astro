@@ -305,7 +305,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
           <div class="body" data-view-pane="about" tabindex="0">
             <header class="hero">
               <span class="portrait">
-                <img src="/photos/family-2.jpg" alt="Javier, smiling, in front of a palace courtyard" />
+                <img src="/photos/desk/about-headshot.jpg" alt="Javier, smiling" />
               </span>
               <div>
                 <p class="label">Lead Software Engineer · New York, NY</p>
@@ -339,7 +339,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
             <div class="cols">
               <section>
                 <h3>More about me</h3>
-                <img class="dogs" src="/photos/family-5.jpg" alt="Rambi and Coco curled up together in their round bed" />
+                <img class="muffin" src="/photos/desk/about-mcmuffin.jpg" alt="A sausage McMuffin, partly eaten, in its yellow wrapper" />
                 <p>
                   I'm Peruvian-American, from Los Angeles, and I moved to New
                   York to study computer science and mathematics at NYU in
@@ -1415,13 +1415,11 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     border-radius: 50%;
     border: 3px solid var(--accent);
   }
-  /* The photo is a wide shot: enlarge it and center on the face. */
   .portrait img {
-    position: absolute;
-    width: 200%;
-    max-width: none;
-    left: -9%;
-    top: -66%;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
   .path {
     list-style: none;
@@ -1482,13 +1480,13 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   .cols p + h3 {
     margin-top: 0.6em;
   }
-  .cols .dogs {
+  .cols .muffin {
     display: block;
-    width: 100%;
-    height: 5.6em;
-    margin: 0.3em 0 0.5em;
+    height: 8.4em;
+    max-width: 100%;
+    aspect-ratio: 900 / 394;
+    margin: 0.3em auto 0.5em;
     object-fit: cover;
-    object-position: 50% 52%;
     border-radius: 4px;
   }
   .cols .record {
@@ -2528,8 +2526,8 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     .reader .value {
       font-size: 1.5em;
     }
-    .cols .dogs {
-      height: 3.6em;
+    .cols .muffin {
+      height: 4em;
     }
     .cols .record {
       height: 3.6em;

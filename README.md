@@ -77,7 +77,7 @@ Refresh tokens do not expire, so this is a one-time step.
 
 - `.github/workflows/spotify.yml` runs twice a day, calls
   `scripts/fetch-spotify.mjs`, and commits `src/data/spotify.json` when it
-  changes. The commit triggers the normal deploy.
+  changes, then starts the deploy workflow.
 - Credentials live only in repo secrets. Nothing is exposed to the browser and
   the site stays fully static.
 - Top artists rather than "now playing" on purpose: "now playing" is empty most

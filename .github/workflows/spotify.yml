@@ -1,8 +1,8 @@
 name: Refresh Spotify
 
-# Fetches top artists and commits the result if it changed. The commit to main
-# triggers the normal build-and-deploy workflow, so the footer updates without
-# any runtime dependency on Spotify.
+# Fetches top artists and commits the result if it changed, then starts the
+# build-and-deploy workflow, so the site updates without any runtime dependency
+# on Spotify.
 on:
   schedule:
     # Twice a day. The data is a four-week rolling window, so it barely moves;
@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: spotify-refresh
@@ -34,6 +35,8 @@ jobs:
         run: node scripts/fetch-spotify.mjs
 
       - name: Commit if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- src/data/spotify.json; then
             echo "no change to spotify data"
@@ -44,3 +47,6 @@ jobs:
           git add src/data/spotify.json
           git commit -m "chore: refresh Spotify top artists"
           git push
+          # A push made with the workflow token does not start other
+          # workflows, so start the deploy explicitly.
+          gh workflow run deploy.yml --ref main

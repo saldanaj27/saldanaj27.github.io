@@ -69,3 +69,21 @@ eventually a public opt-in savings leaderboard — is written up in the
 private career dir, not here, since it isn't site content:
 `~/Documents/career/projects/ideas/agent-efficiency-skills.md`. Exploring
 stage only, nothing built.
+
+## Desk ideas (2026-12-09)
+
+**Record player** (Javier's idea), bottom right of the room, with a play
+button. Not hosting song files: streaming his favorite songs from the site
+would be copyright infringement. Use Spotify's embed player with one of his
+public playlists instead, which Spotify licenses for this. Signed-in
+Spotify listeners hear full tracks; everyone else gets 30-second previews.
+Clicking the record player spins the record and opens the player, next to
+the existing music window. Needs: the link to a public playlist.
+
+**Trinkets**, each with its own small animation on hover or tap:
+- Scuba mask on the shelf: PADI Open Water Diver.
+- The New 7 Wonders: he has been to all seven (Great Wall last, April
+  2026), so a small set of seven, or a shadow box.
+- One trinket per country visited (a terracotta warrior for China), maybe
+  on a travel shelf that opens a world map. Waiting on Javier: he's
+  checking which countries he has photos from.

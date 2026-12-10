@@ -10,10 +10,10 @@ interface Props {
 const { href, title, description, tags, metric, external = false } = Astro.props;
 ---
 
-<a class="card" href={href} {...external ? { rel: 'noopener' } : {}}>
+<a class="card" href={href} {...external ? { target: '_blank', rel: 'noopener' } : {}}>
   <div class="card-head">
     <span class="card-title">{title}</span>
-    <span class="arrow" aria-hidden="true">→</span>
+    <span class="arrow" aria-hidden="true">{external ? '↗' : '→'}</span>
   </div>
   <p class="card-desc">{description}</p>
   <div class="card-foot">

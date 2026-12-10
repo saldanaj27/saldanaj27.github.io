@@ -377,3 +377,28 @@ from the unreviewed work pages, are in commit `9930735`; restore them after
 his review and the employer publishing review. The desk copy (notes,
 `me.txt`, reader, terminal replies) shipped as draft, built from facts
 already on the About page.
+
+## Feedback round after launch (2026-12-09)
+
+Fixed: a × on the IDE's README tab returns to the shortcut hints; the
+README code block was light in the light theme (the site's global `pre`
+style won); "Back to desk" is near-opaque with a stronger border (no blur
+or shadow: both stalled the zoom over the canvas); the reader's
+About/Projects switch is gone (the desktop icons do it); links to other
+sites and the resume open in a new tab (Base.astro) and other sites show
+↗; the screen's page now sits on its own layer at its landed size, follows
+the display with a transform and crossfades in from 45% to 90% of the
+flight, and every screen is pre-drawn once while the desk is idle.
+
+Phones: the h1 block (title, name, lead, About / Projects / Resume /
+LinkedIn / GitHub / Email) shows above the desk; the stage is sized to the
+desk; screens open as a full-page sheet; tapping an object leans the
+camera in on it while its animation and note play, then eases back.
+
+Ideas from the same round, waiting on Javier:
+- Trinkets with their own small animation: scuba mask (licensed diver),
+  the New 7 Wonders (has he been to all seven?), one per country visited
+  (terracotta warrior for China). Needs his list of countries.
+- Record player, bottom right: no hosting song files (copyright). Use the
+  Spotify embed of a playlist of his, which is licensed for this; full
+  tracks for signed-in Spotify listeners, previews for others.

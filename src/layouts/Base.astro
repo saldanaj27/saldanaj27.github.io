@@ -252,5 +252,22 @@ const path = Astro.url.pathname;
         content: ' ♫';
       }
     </style>
+    <script is:inline>
+      // Links to other sites, and the resume PDF, open in a new tab so the
+      // site stays open behind them. Links added later (the desk's terminal,
+      // Spotify) are caught when clicked.
+      (() => {
+        const outward = (a) =>
+          /^https?:$/.test(a.protocol) && (a.origin !== location.origin || a.pathname.endsWith('.pdf'));
+        const mark = (a) => {
+          if (a instanceof HTMLAnchorElement && !a.target && outward(a)) {
+            a.target = '_blank';
+            a.rel = 'noopener';
+          }
+        };
+        document.querySelectorAll('a[href]').forEach(mark);
+        document.addEventListener('click', (event) => mark(event.target.closest?.('a[href]')), true);
+      })();
+    </script>
   </body>
 </html>

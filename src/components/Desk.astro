@@ -108,11 +108,25 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   data-recent-label="Last played"
   data-spotify-endpoint={spotifyEndpoint}
 >
-  <h1 class="sr-only">Javier Saldana</h1>
+  <!-- Who this is. Read out everywhere; on phones it is shown above the
+       desk, so the first screen says who I am before it says "click". -->
+  <header class="desk-intro">
+    <p class="label">Software Engineer (Platform, Identity and Access Management) · New York, NY</p>
+    <h1>Javier Saldana</h1>
+    <p class="lead">
+      I build identity and authorization infrastructure, and the AI agent
+      tooling my team ships with.
+    </p>
+    <p class="intro-links">
+      <button type="button" data-intro-view="about">About me</button>
+      <button type="button" data-intro-view="projects">Projects</button>
+      {icons.filter((item) => !item.view).map((item) => <a href={item.href}>{item.label}</a>)}
+    </p>
+  </header>
 
   <div class="desk-stage">
     <canvas aria-hidden="true"></canvas>
-    <p class="desk-hint">This is my desk. Click around.</p>
+    <p class="desk-hint">This is my desk. <span class="by-mouse">Click</span><span class="by-touch">Tap</span> around.</p>
     <div class="desk-label" aria-hidden="true" hidden></div>
 
     <div class="desk-note" role="status">
@@ -154,7 +168,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
               <li>
                 <a
                   href={item.href}
-                  rel={item.href.startsWith('http') ? 'noopener' : undefined}
+                  class="no-arrow"
                   data-view={item.view}
                   aria-controls={item.view ? 'reader' : undefined}
                 >
@@ -201,7 +215,10 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
                       </>
                     )}
                   </svg>
-                  <span>{item.label}</span>
+                  <span>
+                    {item.label}
+                    {item.href.startsWith('http') && <small class="ext" aria-hidden="true">↗</small>}
+                  </span>
                 </a>
               </li>
             ))
@@ -212,10 +229,6 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
         <section class="reader" id="reader" aria-label="About and projects">
           <p class="reader-bar">
             <span class="who" aria-hidden="true"><b>JS</b>Javier Saldana</span>
-            <span class="switch">
-              <button type="button" data-view="about" aria-pressed="true">About</button>
-              <button type="button" data-view="projects" aria-pressed="false">Projects</button>
-            </span>
           </p>
 
           <div class="body" data-view-pane="about" tabindex="0">
@@ -420,7 +433,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
         </nav>
         <div class="editor island">
           <p class="tabs" data-editor-tab hidden>
-            <span class="tab"><span class="md-badge" aria-hidden="true">M↓</span>README.md<span class="x" aria-hidden="true">×</span></span>
+            <span class="tab"><span class="md-badge" aria-hidden="true">M↓</span>README.md<button type="button" class="x" data-editor-close aria-label="Close README">×</button></span>
             <span class="spacer"></span>
             <span class="modes" aria-hidden="true"><i></i><i></i><i class="on"></i></span>
           </p>
@@ -665,13 +678,18 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     width: 100vw;
     margin-left: calc(50% - 50vw);
   }
-  .sr-only {
+  .sr-only,
+  .desk-intro {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  /* Buttons that cannot be seen should not take focus. */
+  .desk-intro .intro-links {
+    display: none;
   }
   .desk-stage {
     position: relative;
@@ -694,6 +712,18 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     font-family: var(--font-mono);
     font-size: var(--size-small);
     pointer-events: none;
+  }
+  .by-touch,
+  .desk[data-peek] .desk-hint {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .by-mouse {
+      display: none;
+    }
+    .by-touch {
+      display: inline;
+    }
   }
   .desk-hint {
     top: 1.25rem;
@@ -760,7 +790,18 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     line-height: 1.55;
     container-type: size;
   }
-  .desk-panel:not([hidden]) {
+  /* A screen fades in as the camera lands (index.ts sets its opacity and
+     follows the display with a transform). A sheet just fades in. */
+  .desk-panel[data-arriving] {
+    pointer-events: none;
+  }
+  /* Its own layer, drawn at its landed size: the flight only moves and
+     scales it, so nothing is laid out or redrawn on the way in. */
+  .desk-panel[data-mode='screen'] {
+    transform-origin: 0 0;
+    will-change: transform, opacity;
+  }
+  .desk-panel[data-mode='sheet']:not([hidden]) {
     animation: panel-in 160ms ease-out;
   }
   @keyframes panel-in {
@@ -769,7 +810,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .desk-panel:not([hidden]) {
+    .desk-panel[data-mode='sheet']:not([hidden]) {
       animation: none;
     }
   }
@@ -792,11 +833,12 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     gap: 0.45rem;
     font-family: var(--font-mono);
     font-size: var(--size-label);
-    background: rgb(255 255 255 / 0.12);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgb(128 128 128 / 0.3);
+    /* Quiet, but it has to read over light and dark screens alike. */
+    /* No blur or shadow: drawn over the live canvas, both stalled the zoom. */
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
     border-radius: 999px;
-    color: color-mix(in srgb, var(--text) 60%, transparent);
+    color: color-mix(in srgb, var(--text) 80%, transparent);
     cursor: pointer;
     padding: 0.35rem 0.85rem;
     transition:
@@ -808,7 +850,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   }
   .desk-close:hover,
   .desk-close:focus-visible {
-    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    background: var(--bg);
     color: var(--text);
   }
   .desk-close:focus-visible {
@@ -1025,29 +1067,9 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     font-family: var(--font-mono);
     font-size: 0.75em;
   }
-  .switch {
-    display: inline-flex;
-    padding: 2px;
-    border-radius: 8px;
-    background: var(--rule);
-  }
-  .switch button {
-    padding: 0.2em 1em;
-    font-family: var(--font-sans, system-ui, sans-serif);
+  .icons .ext {
     font-size: 0.85em;
-    color: var(--text-muted);
-    background: none;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-  }
-  .switch button:hover {
-    color: var(--text);
-  }
-  .switch button[aria-pressed='true'] {
-    color: var(--text);
-    background: var(--bg);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+    opacity: 0.8;
   }
   .reader .body {
     flex: 1;
@@ -1484,8 +1506,19 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     color: var(--ide-text);
   }
   .tab .x {
-    color: var(--ide-dim);
     margin-left: 0.2rem;
+    padding: 0 0.25rem;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: var(--ide-dim);
+    font: inherit;
+    cursor: pointer;
+  }
+  .tab .x:hover,
+  .tab .x:focus-visible {
+    background: #35538f;
+    color: var(--ide-text);
   }
   .modes {
     display: inline-flex;
@@ -1581,12 +1614,17 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     flex-wrap: wrap;
     gap: 0.35rem;
   }
+  /* The IDE is dark in both themes, so beat the site's own pre style. */
   .md pre {
+    width: auto;
     max-width: 46rem;
+    margin-inline: 0;
     overflow-x: auto;
     padding: 0.7rem 0.9rem;
+    border: none;
     border-radius: 6px;
-    background: #2b2d30;
+    background: #2b2d30 !important;
+    color: var(--ide-text);
   }
   .md pre code {
     padding: 0;
@@ -2003,8 +2041,72 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     border-color: var(--accent);
   }
   @media (max-width: 700px) {
+    /* Who I am first, then the desk, sized to the desk rather than the
+       screen, then the buttons for everything on it. */
+    .desk-intro {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+      padding: 1.5rem 1.25rem 1rem;
+    }
+    .desk-intro .label {
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .desk-intro h1 {
+      margin-top: 0.4rem;
+      font-size: 2rem;
+      line-height: 1.15;
+    }
+    .desk-intro .lead {
+      margin-top: 0.5rem;
+      font-size: 1.0625rem;
+      line-height: 1.5;
+    }
+    .desk-intro .intro-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.9rem;
+    }
+    .intro-links button,
+    .intro-links a {
+      padding: 0.35rem 0.8rem;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      background: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: var(--size-label);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .intro-links button {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
     .desk-stage {
-      height: 64svh;
+      height: clamp(18rem, 96vw, 64svh);
+    }
+    .desk-hint {
+      top: 0.6rem;
+    }
+    /* An open screen takes the whole phone, above everything. */
+    .desk-panel[data-mode='sheet'] {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      border: none;
+      border-radius: 0;
+    }
+    .desk[data-zoomed] .desk-close {
+      position: fixed;
     }
     .desk-objects {
       position: static;

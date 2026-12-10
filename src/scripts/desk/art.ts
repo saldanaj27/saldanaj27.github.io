@@ -212,19 +212,6 @@ export const paintMonitor: ScreenPainter = (ctx, w, h, p) => {
   font(ctx, rb * 0.42, 'sans', 600);
   ctx.fillStyle = p.text;
   ctx.fillText('Javier Saldana', x0 + rb, bar + rb * 0.3);
-  // About | Projects switch.
-  const sw = rw * 0.3;
-  const sx = x0 + rw - sw - rb * 0.4;
-  roundRect(ctx, p.rule, sx, bar + rb * 0.18, sw, rb * 0.64, 4);
-  roundRect(ctx, p.bg, view === 'about' ? sx + 1 : sx + sw / 2, bar + rb * 0.18 + 1, sw / 2 - 1, rb * 0.64 - 2, 3);
-  font(ctx, rb * 0.36, 'sans');
-  ctx.textAlign = 'center';
-  ctx.fillStyle = view === 'about' ? p.text : p.muted;
-  ctx.fillText('About', sx + sw / 4, bar + rb * 0.3);
-  ctx.fillStyle = view === 'projects' ? p.text : p.muted;
-  ctx.fillText('Projects', sx + (sw * 3) / 4, bar + rb * 0.3);
-  ctx.textAlign = 'left';
-
   // The view's own content, in reading order.
   const pane = find(`[data-view-pane="${view}"]`);
   if (!pane) return;

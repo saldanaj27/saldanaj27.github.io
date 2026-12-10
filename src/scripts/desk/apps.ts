@@ -36,6 +36,15 @@ function initTree(root: HTMLElement) {
     });
   }
   for (const readme of readmes) readme.addEventListener('click', () => open(readme.dataset.open!));
+
+  // The tab's ×: back to the empty editor and its shortcut hints.
+  root.querySelector('[data-editor-close]')?.addEventListener('click', () => {
+    for (const pane of panes) pane.hidden = true;
+    for (const readme of readmes) readme.removeAttribute('aria-current');
+    if (empty) empty.hidden = false;
+    if (tab) tab.hidden = true;
+    if (path) path.textContent = 'work';
+  });
 }
 
 /**
@@ -113,10 +122,9 @@ function initReader(root: HTMLElement) {
     }
     for (const trigger of triggers) {
       const on = trigger.dataset.view === view;
-      // Tabs say which is pressed, desktop icons which is current. In-text
-      // buttons are plain links in effect and say neither.
-      if (trigger.hasAttribute('aria-pressed')) trigger.setAttribute('aria-pressed', String(on));
-      else if (trigger.matches('a') && on) trigger.setAttribute('aria-current', 'true');
+      // Desktop icons say which is current. In-text buttons are plain links
+      // in effect and say nothing.
+      if (trigger.matches('a') && on) trigger.setAttribute('aria-current', 'true');
       else trigger.removeAttribute('aria-current');
     }
   };

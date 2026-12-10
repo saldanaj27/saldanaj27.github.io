@@ -31,8 +31,12 @@ const SIP_MS = 1600;
 const NOTE_MS = 3800;
 /** How long the camera takes to fly to a screen or back. */
 const MOVE_MS = 700;
-/** How far into that flight the screen's panel appears. */
-const PANEL_AT = 0.8;
+/**
+ * The screen's real panel fades in over the drawing between these points of
+ * the flight, so pixels turn sharp gradually, and takes clicks at the end.
+ */
+const FADE_FROM = 0.45;
+const PANEL_AT = 0.9;
 const CITY_LABELS = ['New York', 'Los Angeles'];
 const GAME_DAY_KEY = 'desk-gameday';
 
@@ -207,25 +211,52 @@ export function mount(root: HTMLElement) {
     return point;
   }
 
-  /** Lays the panel over the zoomed screen's outline. */
-  function placeScreenPanel() {
+  /** The zoomed screen's outline on the stage, as seen by `cam`. */
+  function screenRect(cam: THREE.Camera) {
     const { anchor, width, height } = screens.get(zoomed!)!;
     const corner = new THREE.Vector3();
     const xs: number[] = [];
     const ys: number[] = [];
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      toStage(anchor, corner.set((sx * width) / 2, (sy * height) / 2, 0));
-      xs.push(corner.x);
-      ys.push(corner.y);
+      anchor.localToWorld(corner.set((sx * width) / 2, (sy * height) / 2, 0)).project(cam);
+      xs.push(((corner.x + 1) / 2) * stage.clientWidth);
+      ys.push(((1 - corner.y) / 2) * stage.clientHeight);
     }
     const left = Math.min(...xs);
     const top = Math.min(...ys);
-    Object.assign(panelEl.style, {
-      left: `${left}px`,
-      top: `${top}px`,
-      width: `${Math.max(...xs) - left}px`,
-      height: `${Math.max(...ys) - top}px`,
-    });
+    return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
+  }
+
+  /**
+   * Lays the panel over the zoomed screen. The panel keeps the size it will
+   * have when the camera lands, so its text is laid out once; on the way in
+   * a transform follows the display, which costs no layout.
+   */
+  const landed = new THREE.PerspectiveCamera();
+  let panelBox = '';
+  function placeScreenPanel() {
+    landed.copy(camera);
+    landed.position.copy(goalPos);
+    landed.lookAt(goalTarget);
+    landed.updateMatrixWorld();
+    const goal = screenRect(landed);
+    const box = `${goal.left}|${goal.top}|${goal.width}|${goal.height}`;
+    if (box !== panelBox) {
+      panelBox = box;
+      Object.assign(panelEl.style, {
+        left: `${goal.left}px`,
+        top: `${goal.top}px`,
+        width: `${goal.width}px`,
+        height: `${goal.height}px`,
+      });
+    }
+    const now = screenRect(camera);
+    const dx = now.left - goal.left;
+    const dy = now.top - goal.top;
+    const kx = now.width / goal.width;
+    const ky = now.height / goal.height;
+    const settled = Math.abs(dx) + Math.abs(dy) < 0.5 && Math.abs(kx - 1) + Math.abs(ky - 1) < 0.002;
+    panelEl.style.transform = settled ? '' : `translate(${dx}px, ${dy}px) scale(${kx}, ${ky})`;
   }
 
   new ResizeObserver(() => {
@@ -384,6 +415,8 @@ export function mount(root: HTMLElement) {
 
   function showPanel() {
     panelEl.hidden = false;
+    delete panelEl.dataset.arriving;
+    panelEl.style.opacity = '';
     closeEl.hidden = false;
     panelShown = true;
     closeEl.focus({ preventScroll: true });
@@ -399,9 +432,21 @@ export function mount(root: HTMLElement) {
     root.toggleAttribute('data-zoomed', true);
     frameScreen(id);
     fly();
-    panelEl.dataset.mode = isCompact() ? 'sheet' : 'screen';
-    panelEl.hidden = true;
     panelShown = false;
+    panelBox = '';
+    if (isCompact()) {
+      // Phones: the screen opens as a full-page sheet straight away.
+      panelEl.dataset.mode = 'sheet';
+      document.documentElement.style.overflow = 'hidden';
+      showPanel();
+    } else {
+      // Laid out now, invisible, and faded in as the camera lands.
+      panelEl.dataset.mode = 'screen';
+      panelEl.dataset.arriving = '';
+      panelEl.style.opacity = '0';
+      panelEl.hidden = false;
+    }
+    unpeek();
     setHover(null);
     dirty = true;
     if (id === 'personal') loadListening();
@@ -417,6 +462,8 @@ export function mount(root: HTMLElement) {
     }
     screens.get(zoomed)?.repaint(readPalette());
     panelEl.hidden = true;
+    delete panelEl.dataset.arriving;
+    document.documentElement.style.overflow = '';
     closeEl.hidden = true;
     panelShown = false;
     zoomed = null;
@@ -586,10 +633,47 @@ export function mount(root: HTMLElement) {
 
   // --- activation ------------------------------------------------------
   /** What happens when an object is clicked, tapped, or chosen from the keyboard. */
+  // On phones the objects are small: tapping one (or its button below the
+  // desk) brings the desk into view and leans the camera in while it does
+  // its thing, then eases back.
+  let peekTimer = 0;
+  function peek(id: string) {
+    if (!isCompact() || zoomed) return;
+    const rect = stage.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > innerHeight) stage.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const target = findGroup(id);
+    if (!target || reducedMotion.matches || id === 'switch') return;
+    const center = new THREE.Box3().setFromObject(target).getCenter(new THREE.Vector3());
+    goalTarget.lerpVectors(CAM_TARGET, center, 0.85);
+    goalPos.copy(goalTarget).addScaledVector(CAM_DIR, homePos.distanceTo(CAM_TARGET) * 0.5);
+    fly();
+    root.toggleAttribute('data-peek', true);
+    clearTimeout(peekTimer);
+    peekTimer = window.setTimeout(unpeek, NOTE_MS);
+  }
+  function unpeek() {
+    clearTimeout(peekTimer);
+    root.toggleAttribute('data-peek', false);
+    if (zoomed || goalTarget.equals(CAM_TARGET)) return;
+    goalPos.copy(homePos);
+    goalTarget.copy(CAM_TARGET);
+    fly();
+    dirty = true;
+  }
+
+  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-intro-view]')) {
+    button.addEventListener('click', () => {
+      openScreen('monitor');
+      root.querySelector<HTMLElement>(`.icons a[data-view="${button.dataset.introView}"]`)?.click();
+      returnFocus = button;
+    });
+  }
+
   function activate(id: string) {
     const animate = !reducedMotion.matches;
     const now = performance.now();
     if (screens.has(id)) return openScreen(id);
+    if (id !== 'photos') peek(id);
     switch (id) {
       case 'gameday':
         chooseGameDay(!gameDay);
@@ -630,7 +714,10 @@ export function mount(root: HTMLElement) {
     trackPointer(event);
     const id = pick();
     if (id) activate(id);
-    else hideNote();
+    else {
+      hideNote();
+      unpeek();
+    }
   });
 
   // Every object is also a real button, for keyboards, screen readers, and
@@ -718,9 +805,34 @@ export function mount(root: HTMLElement) {
     camera.lookAt(camTarget);
     renderer.render(scene, camera);
 
-    if (zoomed) {
-      if (panelEl.dataset.mode === 'screen') placeScreenPanel();
+    if (zoomed && panelEl.dataset.mode === 'screen') {
+      placeScreenPanel();
+      if (!panelShown) panelEl.style.opacity = String(clamp((progress - FADE_FROM) / (PANEL_AT - FADE_FROM), 0, 1));
       if (!panelShown && progress >= PANEL_AT) showPanel();
+    }
+  });
+
+  // --- warm-up ---------------------------------------------------------
+  // The first time a screen's page is drawn, the browser lays it out, loads
+  // its fonts and decodes its photos, which used to stall the first zoom.
+  // Do that once, invisibly, while the desk sits idle.
+  const idle = (fn: () => void) =>
+    'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1500);
+  const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  idle(async () => {
+    for (const panel of panels) {
+      if (zoomed) return;
+      for (const other of panels) other.hidden = other !== panel;
+      panelEl.dataset.mode = 'screen';
+      Object.assign(panelEl.style, { left: '0', top: '0', width: '80%', height: '80%', opacity: '0.01' });
+      panelEl.dataset.arriving = '';
+      panelEl.hidden = false;
+      for (const img of panel.querySelectorAll('img')) img.decode?.().catch(() => {});
+      await frame();
+      if (zoomed) return;
+      panelEl.hidden = true;
+      delete panelEl.dataset.arriving;
+      panelEl.style.cssText = '';
     }
   });
 

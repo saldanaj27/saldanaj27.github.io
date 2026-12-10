@@ -381,6 +381,15 @@ th {
   font-weight: 400;
 }
 
+/* Links to other sites open in a new tab (Base.astro) and show an arrow. */
+a[href^='http']:not([href^='https://saldanaj27.github.io']):not(.no-arrow):not(.card)::after {
+  content: '↗';
+  display: inline-block;
+  margin-left: 0.15em;
+  font-size: 0.8em;
+  text-decoration: none;
+}
+
 /* ------------------------------------------------------------ desk mode */
 
 /* On the homepage the 3D desk is the whole page when WebGL is available

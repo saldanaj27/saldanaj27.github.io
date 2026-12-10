@@ -28,6 +28,10 @@ const objects = [
   { id: 'coffee', label: 'Coffee and banana' },
   { id: 'dogs', label: 'Rambi and Coco' },
   { id: 'photos', label: 'Photo strip' },
+  { id: 'scuba', label: 'Scuba mask' },
+  { id: 'wonders', label: 'Globe: the New 7 Wonders' },
+  { id: 'warrior', label: 'Terracotta warrior' },
+  { id: 'japan', label: 'Lucky cat' },
   { id: 'ball', label: 'Soccer ball' },
   { id: 'flag', label: 'Peru flag' },
   { id: 'map', label: 'Map' },
@@ -141,6 +145,13 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
         explanation enough.
       </p>
       <p data-note="ball" hidden>Soccer, whenever I can get a game.</p>
+      <p data-note="scuba" hidden>Open water diver. There's always a little seawater left in the mask.</p>
+      <p data-note="wonders" hidden>
+        <img src="/photos/family-4.jpg" alt="Javier with his family on the Great Wall" loading="lazy" />
+        All seven of the New 7 Wonders. The Great Wall was the last one, in April 2026.
+      </p>
+      <p data-note="warrior" hidden>A terracotta warrior, for China. Something in there wants out.</p>
+      <p data-note="japan" hidden>A lucky cat, for Japan. It's waving you in.</p>
       <p data-note="flag" hidden>Peruvian-American, from Los Angeles.</p>
       <p data-note="map" hidden>Los Angeles to New York, for college in 2018. Still here.</p>
       <p data-note="dogs" hidden>
@@ -768,6 +779,18 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     transition:
       opacity 400ms ease,
       visibility 0s 400ms;
+  }
+  .desk-note.below {
+    transform: translateX(-50%);
+  }
+  .desk-note img {
+    display: block;
+    width: 15rem;
+    max-width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    margin-bottom: 0.45rem;
+    border-radius: 4px;
   }
   .desk-note.on {
     opacity: 1;

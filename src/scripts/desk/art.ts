@@ -1304,3 +1304,89 @@ export function paintLeaves(ctx: Ctx, w: number, h: number) {
   paintGrain(ctx, w, h, '#3f7d3a', '#5a9e4c', '#2f6230');
   for (let x = 1; x < w; x += 4) px(ctx, '#78b660', x, 0, 1, h);
 }
+
+// --- trinkets --------------------------------------------------------------
+
+/** A rough world map: longitude -180 to 180 left to right, north at the top. */
+const WORLD = [
+  '................................',
+  '.....######..###...############.',
+  '...#########.##..##############.',
+  '....########.....#############..',
+  '.....######.....##.###########..',
+  '......####......######..####....',
+  '........##.......#####...##.#...',
+  '.........###.....######...#.##..',
+  '..........####....####.......##.',
+  '..........#####...####......###.',
+  '...........###.....##.......###.',
+  '...........##......#............',
+  '...........#...................#',
+  '................................',
+  '.......########################.',
+  '................................',
+];
+
+/** The globe for the New 7 Wonders: 32 by 16, sea and land. */
+export function paintGlobe(ctx: Ctx, w: number, h: number) {
+  px(ctx, '#2f6fa8', 0, 0, w, h);
+  const rand = seeded(7);
+  for (let i = 0; i < 24; i++) px(ctx, '#3d80bb', Math.floor(rand() * w), Math.floor(rand() * h));
+  WORLD.forEach((row, y) =>
+    [...row].forEach((c, x) => {
+      if (c === '#') px(ctx, y >= 14 ? '#eef3f5' : (x + y) % 3 ? '#5a9e4c' : '#4a8a3f', x, y);
+    }),
+  );
+}
+
+/** Fired clay with rows of armor plates, for the terracotta warrior. */
+export function paintClay(ctx: Ctx, w: number, h: number) {
+  paintGrain(ctx, w, h, '#b0734f', '#c08560', '#9a6242');
+  for (let y = 3; y < h; y += 4) {
+    px(ctx, '#94603f', 0, y, w, 1);
+    for (let x = (y / 4) % 2 ? 1 : 3; x < w; x += 4) px(ctx, '#94603f', x, y - 3, 1, 3);
+  }
+}
+
+/** Crack lines as random walks down from near the top, in pixels. */
+export function crackPaths(seed: number, w: number, h: number, count: number) {
+  const rand = seeded(seed);
+  const paths: [number, number][][] = [];
+  for (let i = 0; i < count; i++) {
+    let x = Math.floor(2 + rand() * (w - 4));
+    let y = Math.floor(rand() * h * 0.4);
+    const path: [number, number][] = [[x, y]];
+    for (let step = 0; step < h * 0.6; step++) {
+      x = Math.min(w - 1, Math.max(0, x + Math.round(rand() * 2 - 1)));
+      y += rand() < 0.75 ? 1 : 0;
+      if (y >= h) break;
+      path.push([x, y]);
+    }
+    paths.push(path);
+  }
+  return paths;
+}
+
+/** Draws the first `amount` (0 to 1) of every crack. */
+export function paintCracks(ctx: Ctx, paths: [number, number][][], amount: number, color: string) {
+  for (const path of paths) {
+    const n = Math.round(path.length * amount);
+    for (const [x, y] of path.slice(0, n)) px(ctx, color, x, y);
+  }
+}
+
+/** A lucky cat's face: closed happy eyes, pink nose, whiskers. */
+export function paintCatFace(ctx: Ctx, w: number, h: number) {
+  px(ctx, '#f7f3ea', 0, 0, w, h);
+  for (const x of [3, w - 6]) {
+    px(ctx, '#2c2a24', x, 4, 3, 1);
+    px(ctx, '#2c2a24', x - 1, 5);
+    px(ctx, '#2c2a24', x + 3, 5);
+  }
+  px(ctx, '#f08aa0', w / 2 - 1, 7, 2, 1);
+  px(ctx, '#2c2a24', w / 2 - 2, 9, 4, 1);
+  for (const y of [7, 9]) {
+    px(ctx, '#b9b6a8', 0, y, 3, 1);
+    px(ctx, '#b9b6a8', w - 3, y, 3, 1);
+  }
+}

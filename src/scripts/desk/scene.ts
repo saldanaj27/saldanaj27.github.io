@@ -18,7 +18,11 @@ import {
   paintPenCup,
   paintPeruFlag,
   paintRug,
-  paintSpine,
+  paintClay,
+  paintCracks,
+  crackPaths,
+  paintCatFace,
+  paintGlobe,
   paintCoffeeTop,
   paintDogJersey,
   paintFur,
@@ -724,30 +728,19 @@ export function buildRoom(scene: THREE.Scene, onTexture?: () => void) {
   const rugMesh = textured(scene, new THREE.BoxGeometry(1.7, 0.006, 1.0), rug, [0.05, 0.003, 0.12]);
   rugMesh.castShadow = false;
 
-  // Shelf above the work laptop: books, a plant, a soccer ball, Peru's flag.
+  // Shelf above the work laptop: a plant, then trinkets. Each trinket plays
+  // a short animation when clicked (`trinkets`, run by ./index.ts).
   const SHELF_Y = 1.3;
   const wood = grainTexture('#c79a6b', '#d6ab7c', '#b5875a', [6, 1]);
-  textured(scene, new THREE.BoxGeometry(0.62, 0.022, 0.15), wood, [-0.36, SHELF_Y, -0.365]);
-  for (const x of [-0.58, -0.14]) box(scene, [0.02, 0.06, 0.1], [x, SHELF_Y - 0.04, -0.39], 0x8e8f93);
+  textured(scene, new THREE.BoxGeometry(0.76, 0.022, 0.15), wood, [-0.33, SHELF_Y, -0.365]);
+  for (const x of [-0.64, -0.03]) box(scene, [0.02, 0.06, 0.1], [x, SHELF_Y - 0.04, -0.39], 0x8e8f93);
   const onShelf = SHELF_Y + 0.011;
-  const books: [number, number, string, string][] = [
-    [0.028, 0.15, '#2f5f8a', '#e9d8b4'],
-    [0.022, 0.13, '#b4553c', '#f1e6cc'],
-    [0.032, 0.165, '#3f6b4a', '#e9b949'],
-    [0.025, 0.14, '#e9d8b4', '#7a5638'],
-    [0.03, 0.155, '#5b4a7a', '#e9d8b4'],
-  ];
-  let bx = -0.645;
-  books.forEach(([w, h, base, ink], i) => {
-    const spine = pixelTexture(6, 32, (ctx) => paintSpine(ctx, 6, 32, base, ink, i + 1));
-    textured(scene, new THREE.BoxGeometry(w, h, 0.11), spine, [bx + w / 2, onShelf + h / 2, -0.37]);
-    bx += w + 0.002;
-  });
-  // One leaning on the rest.
-  const leaner = textured(scene, new THREE.BoxGeometry(0.026, 0.14, 0.11), pixelTexture(6, 32, (ctx) => paintSpine(ctx, 6, 32, '#d0a43a', '#3b3226', 9)), [bx + 0.03, onShelf + 0.066, -0.37]);
-  leaner.rotation.z = 0.32;
+  /** A trinket's animation: `step(t)` for t from 0 to 1, back at rest at 1. */
+  const trinkets = new Map<string, { ms: number; step: (t: number) => void }>();
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const window01 = (t: number, from: number, to: number) => Math.min(Math.max((t - from) / (to - from), 0), 1);
 
-  const plant = group(scene, [-0.39, onShelf, -0.37]);
+  const plant = group(scene, [-0.665, onShelf, -0.37]);
   textured(plant, new THREE.CylinderGeometry(0.04, 0.032, 0.06, 8), grainTexture('#c0643f', '#d1764f', '#a5532f'), [0, 0.03, 0]);
   const leaves = pixelTexture(16, 16, (ctx) => paintLeaves(ctx, 16, 16));
   [[0, 0.1, 0, 0.05], [-0.035, 0.085, 0.01, 0.035], [0.035, 0.09, -0.01, 0.038], [0.01, 0.13, 0.01, 0.03]].forEach(([x, y, z, r]) => {
@@ -757,17 +750,237 @@ export function buildRoom(scene: THREE.Scene, onTexture?: () => void) {
   // A trailing vine over the front of the shelf.
   [0, 1, 2].forEach((i) => textured(plant, new THREE.IcosahedronGeometry(0.014, 0), leaves, [0.03 + i * 0.008, 0.02 - i * 0.03, 0.05]));
 
-  const ball = group(scene, [-0.26, onShelf + 0.055, -0.37], 0, 'ball');
-  textured(ball, new THREE.IcosahedronGeometry(0.055, 1), pixelTexture(24, 24, (ctx) => paintBall(ctx, 24, 24)), [0, 0, 0]);
+  // Scuba mask: lifted, it tips forward and the last of the seawater
+  // drips out onto the shelf.
+  const scuba = group(scene, [-0.56, onShelf, -0.36], 0.2, 'scuba');
+  scuba.scale.setScalar(1.25);
+  const mask = new THREE.Group();
+  scuba.add(mask);
+  box(mask, [0.088, 0.048, 0.026], [0, 0.024, 0], 0x1f6f8b);
+  for (const x of [-0.02, 0.02]) {
+    const lens = box(mask, [0.034, 0.032, 0.004], [x, 0.027, 0.014], 0xbfe6f2);
+    lens.material.emissive.set(0x2a4a55);
+  }
+  box(mask, [0.02, 0.018, 0.014], [0, 0.006, 0.016], 0x174f63);
+  const strap = mesh(mask, new THREE.TorusGeometry(0.04, 0.005, 4, 14), 0x16181c, [0, 0.024, -0.03]);
+  strap.rotation.x = Math.PI / 2;
+  strap.scale.y = 0.6;
+  mask.rotation.x = -0.35;
+  const water = 0x8fd0e8;
+  const seawater = cyl(scuba, 0.04, 0.002, [0, 0.001, 0.035], water, 10);
+  seawater.material.transparent = true;
+  seawater.material.opacity = 0.85;
+  seawater.castShadow = false;
+  seawater.visible = false;
+  const drops = [-0.025, 0.012, -0.006, 0.028, 0.002, -0.018, 0.02, -0.012, 0.006, -0.022].map((x) => {
+    const drop = box(scuba, [0.01, 0.016, 0.01], [x, 0, 0.03], water);
+    drop.castShadow = false;
+    drop.visible = false;
+    return drop;
+  });
+  hitArea(scuba, [0.1, 0.08, 0.07], [0, 0.03, 0]);
+  trinkets.set('scuba', {
+    ms: 2800,
+    step: (t) => {
+      const lift = ease(window01(t, 0, 0.2)) * (1 - ease(window01(t, 0.75, 0.95)));
+      mask.position.set(0, lift * 0.13, lift * 0.02);
+      mask.rotation.x = -0.35 + lift * 1.2;
+      drops.forEach((drop, i) => {
+        const u = window01(t, 0.22 + i * 0.045, 0.32 + i * 0.045);
+        drop.visible = u > 0 && u < 1;
+        drop.position.y = 0.11 * (1 - u * u);
+      });
+      const pool = window01(t, 0.3, 0.7) * (1 - window01(t, 0.85, 1));
+      seawater.visible = pool > 0;
+      seawater.scale.set(pool, 1, pool * 0.7);
+    },
+  });
 
-  const flag = group(scene, [-0.15, onShelf, -0.37], -0.3, 'flag');
+  // The New 7 Wonders: a globe with a gold pin on each. It spins once and
+  // the pins pop up one at a time.
+  const wonders = group(scene, [-0.46, onShelf, -0.37], 0, 'wonders');
+  cyl(wonders, 0.028, 0.008, [0, 0.004, 0], 0x3b3226, 10);
+  cyl(wonders, 0.004, 0.03, [0, 0.02, 0], 0xb08d3a, 6);
+  const axis = new THREE.Group();
+  axis.position.set(0, 0.082, 0);
+  axis.rotation.z = 0.41;
+  wonders.add(axis);
+  const meridian = mesh(axis, new THREE.TorusGeometry(0.053, 0.003, 4, 16, Math.PI), 0xb08d3a, [0, 0, 0]);
+  meridian.rotation.z = Math.PI / 2;
+  const globe = textured(axis, new THREE.SphereGeometry(0.048, 16, 10), pixelTexture(32, 16, (ctx) => paintGlobe(ctx, 32, 16)), [0, 0, 0]);
+  // Great Wall, Petra, Christ the Redeemer, Machu Picchu, Chichén Itzá,
+  // the Colosseum, the Taj Mahal: [latitude, longitude].
+  const sites: [number, number][] = [[40, 116], [30, 35], [-23, -43], [-13, -72], [21, -88], [42, 12], [27, 78]];
+  const pins = sites.map(([lat, lon]) => {
+    const phi = THREE.MathUtils.degToRad(lon + 180);
+    const theta = THREE.MathUtils.degToRad(lat);
+    const pin = mesh(globe, new THREE.OctahedronGeometry(0.006, 0), GOLD, [0, 0, 0]);
+    pin.position.set(-Math.cos(phi) * Math.cos(theta), Math.sin(theta), Math.sin(phi) * Math.cos(theta)).multiplyScalar(0.049);
+    pin.material.emissive.set(0x6b4a00);
+    pin.castShadow = false;
+    return pin;
+  });
+  hitArea(wonders, [0.11, 0.15, 0.1], [0, 0.07, 0]);
+  trinkets.set('wonders', {
+    ms: 3200,
+    step: (t) => {
+      globe.rotation.y = ease(window01(t, 0, 0.85)) * Math.PI * 2;
+      pins.forEach((pin, i) => {
+        const u = window01(t, 0.1 + i * 0.1, 0.3 + i * 0.1);
+        pin.scale.setScalar(1 + Math.sin(u * Math.PI) * 1.4);
+      });
+    },
+  });
+
+  // Terracotta warrior: it trembles, cracks, and light shows through the
+  // cracks as if something inside wants out. Then it settles, whole again.
+  const warrior = group(scene, [-0.375, onShelf, -0.37], 0.15, 'warrior');
+  const CLAY_W = 16;
+  const CLAY_H = 32;
+  const cracks = crackPaths(11, CLAY_W, CLAY_H, 4);
+  const clay = pixelTexture(CLAY_W, CLAY_H, (ctx) => paintClay(ctx, CLAY_W, CLAY_H));
+  const glowMap = pixelTexture(CLAY_W, CLAY_H, (ctx) => {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, CLAY_W, CLAY_H);
+  });
+  let crackStage = -1;
+  const drawCracks = (stage: number, glow: boolean) => {
+    const key = stage * 2 + (glow ? 1 : 0);
+    if (key === crackStage) return;
+    crackStage = key;
+    const amount = stage / 4;
+    const c = (clay.image as HTMLCanvasElement).getContext('2d')!;
+    paintClay(c, CLAY_W, CLAY_H);
+    paintCracks(c, cracks, amount, glow ? '#ffd27a' : '#2a160c');
+    const g = (glowMap.image as HTMLCanvasElement).getContext('2d')!;
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, CLAY_W, CLAY_H);
+    if (glow) paintCracks(g, cracks, amount, '#ffffff');
+    clay.needsUpdate = true;
+    glowMap.needsUpdate = true;
+  };
+  const clayMaterial = new THREE.MeshLambertMaterial({ map: clay, emissiveMap: glowMap, emissive: 0xffb347, emissiveIntensity: 0, flatShading: true });
+  const figure = new THREE.Group();
+  warrior.add(figure);
+  const part = (size: V3, pos: V3) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(...size), clayMaterial);
+    m.position.set(...pos);
+    m.castShadow = true;
+    figure.add(m);
+  };
+  box(warrior, [0.052, 0.01, 0.042], [0, 0.005, 0], 0x6e4a33);
+  part([0.014, 0.036, 0.016], [-0.009, 0.028, 0]);
+  part([0.014, 0.036, 0.016], [0.009, 0.028, 0]);
+  part([0.042, 0.048, 0.027], [0, 0.07, 0]);
+  part([0.048, 0.012, 0.02], [0, 0.078, 0.01]);
+  part([0.023, 0.025, 0.023], [0, 0.107, 0]);
+  part([0.01, 0.01, 0.01], [0.005, 0.124, -0.003]);
+  const glowLight = new THREE.PointLight(0xffb347, 0, 0.3);
+  glowLight.position.set(0, 0.03, 0.06);
+  warrior.add(glowLight);
+  hitArea(warrior, [0.07, 0.15, 0.06], [0, 0.065, 0]);
+  trinkets.set('warrior', {
+    ms: 3600,
+    step: (t) => {
+      const stage = t >= 1 ? 0 : Math.ceil(window01(t, 0.1, 0.55) * 4);
+      const glow = t > 0.5 && t < 0.92;
+      drawCracks(stage, glow);
+      const shake = t < 0.15 ? 0.03 : t > 0.45 && t < 0.8 ? 0.05 : 0.012;
+      figure.rotation.z = t >= 1 ? 0 : Math.sin(t * 90) * shake;
+      const light = Math.sin(window01(t, 0.5, 0.92) * Math.PI);
+      clayMaterial.emissiveIntensity = light * 2.2;
+      glowLight.intensity = light * 0.12;
+    },
+  });
+
+  // Japan: a lucky cat (maneki-neko) that beckons with its raised paw.
+  const japan = group(scene, [-0.29, onShelf, -0.37], 0.2, 'japan');
+  const white = 0xf7f3ea;
+  box(japan, [0.05, 0.045, 0.04], [0, 0.0225, 0], white);
+  box(japan, [0.052, 0.006, 0.042], [0, 0.047, 0], 0xc0282d);
+  const bell = mesh(japan, new THREE.IcosahedronGeometry(0.006, 0), GOLD, [0, 0.043, 0.023]);
+  const head = new THREE.Mesh(
+    new THREE.BoxGeometry(0.058, 0.045, 0.045),
+    [white, white, white, white, -1, white].map((c) =>
+      c === -1
+        ? new THREE.MeshLambertMaterial({ map: pixelTexture(14, 12, (ctx) => paintCatFace(ctx, 14, 12)), flatShading: true })
+        : new THREE.MeshLambertMaterial({ color: c, flatShading: true }),
+    ),
+  );
+  head.position.set(0, 0.073, 0);
+  head.castShadow = true;
+  japan.add(head);
+  for (const x of [-0.019, 0.019]) mesh(japan, new THREE.ConeGeometry(0.011, 0.017, 4), white, [x, 0.103, 0]).rotation.y = Math.PI / 4;
+  box(japan, [0.014, 0.012, 0.012], [0.013, 0.006, 0.024], white);
+  const shoulder = new THREE.Group();
+  shoulder.position.set(-0.038, 0.05, 0.012);
+  shoulder.rotation.z = 0.2;
+  japan.add(shoulder);
+  box(shoulder, [0.015, 0.046, 0.015], [0, 0.023, 0], 0xece6d8);
+  box(shoulder, [0.012, 0.008, 0.003], [0, 0.04, 0.008], 0xf08aa0);
+  hitArea(japan, [0.08, 0.13, 0.06], [0, 0.055, 0]);
+  trinkets.set('japan', {
+    ms: 2600,
+    step: (t) => {
+      const on = Math.sin(t * Math.PI);
+      shoulder.rotation.z = 0.2 + Math.sin(t * Math.PI * 8) * 0.55 * on;
+      head.rotation.z = Math.sin(t * Math.PI * 2) * 0.12 * on;
+      bell.position.x = Math.sin(t * Math.PI * 10) * 0.003 * on;
+    },
+  });
+
+  // Soccer ball: kicked up, it bounces lower and lower until it rests.
+  const ball = group(scene, [-0.19, onShelf, -0.37], 0, 'ball');
+  const BALL_R = 0.045;
+  const ballMesh = textured(ball, new THREE.IcosahedronGeometry(BALL_R, 1), pixelTexture(24, 24, (ctx) => paintBall(ctx, 24, 24)), [0, BALL_R, 0]);
+  const bounces = [0, 1, 2, 3, 4, 5].map((i) => ({ height: 0.12 * 0.5 ** i, time: Math.SQRT1_2 ** i }));
+  const flightTime = bounces.reduce((sum, b) => sum + b.time, 0);
+  hitArea(ball, [0.1, 0.1, 0.1], [0, BALL_R, 0]);
+  trinkets.set('ball', {
+    ms: 2200,
+    step: (t) => {
+      let u = Math.min(t / 0.95, 1) * flightTime;
+      let y = 0;
+      for (const b of bounces) {
+        if (u <= b.time) {
+          const p = u / b.time;
+          y = 4 * b.height * p * (1 - p);
+          break;
+        }
+        u -= b.time;
+      }
+      ballMesh.position.y = BALL_R + y;
+      ballMesh.rotation.z = -(1 - (1 - t) ** 2) * Math.PI * 3;
+    },
+  });
+
+  // Peru's flag: it waves, from the pole out.
+  const flag = group(scene, [-0.08, onShelf, -0.37], -0.75, 'flag');
   cyl(flag, 0.022, 0.012, [0, 0.006, 0], 0x3b3226, 8);
   cyl(flag, 0.003, 0.16, [0, 0.08, 0], 0xc4c6c8, 6);
-  const flagMesh = textured(flag, new THREE.PlaneGeometry(0.09, 0.06), pixelTexture(18, 12, (ctx) => paintPeruFlag(ctx, 18, 12)), [0.047, 0.13, 0], {
+  const cloth = new THREE.PlaneGeometry(0.09, 0.06, 9, 3);
+  const rest = Float32Array.from(cloth.attributes.position.array);
+  const flagMesh = textured(flag, cloth, pixelTexture(18, 12, (ctx) => paintPeruFlag(ctx, 18, 12)), [0.047, 0.13, 0], {
     side: THREE.DoubleSide,
   });
   flagMesh.castShadow = false;
   hitArea(flag, [0.12, 0.18, 0.06], [0.03, 0.09, 0]);
+  trinkets.set('flag', {
+    ms: 3000,
+    step: (t) => {
+      const positions = cloth.attributes.position;
+      const on = Math.sin(t * Math.PI);
+      for (let i = 0; i < positions.count; i++) {
+        const x = rest[i * 3];
+        const out = (x + 0.045) / 0.09;
+        const wave = Math.sin(out * 6 - t * 36);
+        positions.setZ(i, wave * 0.022 * out * on);
+        positions.setX(i, x - out * 0.008 * on);
+        positions.setY(i, rest[i * 3 + 1] + Math.cos(out * 6 - t * 36) * 0.006 * out * on);
+      }
+      positions.needsUpdate = true;
+    },
+  });
 
   // Framed map: Los Angeles to New York.
   const map = group(scene, [0.2, 1.39, -0.44], 0, 'map');
@@ -823,6 +1036,7 @@ export function buildRoom(scene: THREE.Scene, onTexture?: () => void) {
   };
 
   return {
+    trinkets,
     setLamp,
     screens,
     chips,

@@ -402,3 +402,19 @@ Ideas from the same round, waiting on Javier:
 - Record player, bottom right: no hosting song files (copyright). Use the
   Spotify embed of a playlist of his, which is licensed for this; full
   tracks for signed-in Spotify listeners, previews for others.
+
+## Trinket shelf (2026-12-09)
+
+The books are gone; the shelf (now 0.76 wide) holds the plant, then
+trinkets, each with a click animation (`trinkets` in scene.ts, run by
+index.ts) and a note that opens below the shelf so it never covers the
+animation:
+- Scuba mask: lifted, it tips forward and drips seawater into a puddle.
+- Globe for the New 7 Wonders: spins once while gold pins on the seven
+  sites pop in turn. Its note carries the published Great Wall photo.
+- Terracotta warrior (China): trembles, cracks, light shows through the
+  cracks, then it is whole again.
+- Lucky cat (Japan): waves its raised paw.
+- Soccer ball: bounces lower and lower until it rests.
+- Peru flag: waves, from the pole out.
+Notes are draft copy. Photos for the other trinkets wait on Javier.

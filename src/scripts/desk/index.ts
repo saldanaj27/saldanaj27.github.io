@@ -391,16 +391,24 @@ export function mount(root: HTMLElement) {
     for (const n of notes) n.hidden = n !== text;
     const bounds = new THREE.Box3().setFromObject(target);
     const top = bounds.getCenter(new THREE.Vector3());
+    const bottom = top.clone();
     top.y = bounds.max.y;
+    bottom.y = bounds.min.y;
     toStage(scene, top);
+    toStage(scene, bottom);
     noteEl.style.left = `${clamp(top.x, 150, stage.clientWidth - 150)}px`;
-    noteEl.style.top = `${Math.max(top.y - 18, 110)}px`;
+    // Above the object, unless it runs off the top. Shelf trinkets always
+    // get theirs below, so it never covers the animation.
+    const below = room.trinkets.has(id) || top.y - 18 - noteEl.offsetHeight < 8;
+    noteEl.classList.toggle('below', below);
+    noteEl.style.top = below ? `${bottom.y + 14}px` : `${Math.max(top.y - 18, 110)}px`;
     noteEl.classList.add('on');
     noteId = id;
     noteArmed = false;
     labelEl.hidden = true;
     clearTimeout(noteTimer);
-    noteTimer = window.setTimeout(hideNote, NOTE_MS);
+    // A note with a photo stays up longer.
+    noteTimer = window.setTimeout(hideNote, text.querySelector('img') ? NOTE_MS * 1.6 : NOTE_MS);
   }
 
   function hideNote() {
@@ -550,6 +558,8 @@ export function mount(root: HTMLElement) {
   // --- controller rumble -------------------------------------------------
   // The pad hops and shakes, sticks wiggling, like a rumble going off.
   let rumbleStart = 0;
+  /** Shelf trinkets playing their animation, by id, with when each started. */
+  const trinketStarts = new Map<string, number>();
 
   function stepRumble(now: number) {
     const t = Math.min((now - rumbleStart) / RUMBLE_MS, 1);
@@ -695,6 +705,14 @@ export function mount(root: HTMLElement) {
         openScreen('personal');
         root.querySelector<HTMLButtonElement>('[data-dock="photos"]')?.click();
         return;
+      case 'scuba':
+      case 'wonders':
+      case 'warrior':
+      case 'japan':
+      case 'ball':
+      case 'flag':
+        if (animate && !trinketStarts.has(id)) trinketStarts.set(id, now);
+        break;
       case 'chips':
         if (animate && !shuffleStart) shuffleStart = now;
         break;
@@ -788,6 +806,13 @@ export function mount(root: HTMLElement) {
     for (const [start, step] of running) {
       if (!start) continue;
       step(now);
+      dirty = true;
+    }
+    for (const [id, start] of trinketStarts) {
+      const trinket = room.trinkets.get(id)!;
+      const t = Math.min((now - start) / trinket.ms, 1);
+      trinket.step(t);
+      if (t === 1) trinketStarts.delete(id);
       dirty = true;
     }
     if (!still && !zoomed) {

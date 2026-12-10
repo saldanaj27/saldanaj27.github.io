@@ -227,7 +227,9 @@ export function mount(root: HTMLElement) {
       const top = toStage(anchor, new THREE.Vector3(0, height / 2, 0));
       const half = tag.offsetWidth / 2;
       const x = clamp(top.x, half + 4, stage.clientWidth - half - 4);
-      tag.style.transform = `translate(${x}px, ${top.y}px) translate(-50%, calc(-100% - 0.6rem))`;
+      // Phones: the tag straddles the screen's top edge, clear of the shelf.
+      const lift = isCompact() ? '-50%' : 'calc(-100% - 0.3rem)';
+      tag.style.transform = `translate(${x}px, ${top.y}px) translate(-50%, ${lift})`;
     }
   }
 

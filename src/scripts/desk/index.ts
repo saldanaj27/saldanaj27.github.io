@@ -29,6 +29,8 @@ const BLIND_MS = 1300;
 const RUMBLE_MS = 700;
 const SIP_MS = 1600;
 const NOTE_MS = 3800;
+/** How long each photo shows in a note's slideshow (the globe's wonders). */
+const CYCLE_MS = 1100;
 /** How long the camera takes to fly to a screen or back. */
 const MOVE_MS = 700;
 /**
@@ -383,6 +385,7 @@ export function mount(root: HTMLElement) {
   let noteId: string | null = null;
   let noteArmed = false;
   let noteTimer = 0;
+  let cycleTimer = 0;
 
   function showNote(id: string) {
     const text = notes.find((n) => n.dataset.note === id);
@@ -427,12 +430,41 @@ export function mount(root: HTMLElement) {
     noteArmed = false;
     labelEl.hidden = true;
     clearTimeout(noteTimer);
-    // A note with a photo stays up longer.
-    noteTimer = window.setTimeout(hideNote, text.querySelector('img') ? NOTE_MS * 1.6 : NOTE_MS);
+    // Photos and video: a slideshow steps through its photos, a video plays.
+    // Either way the note stays up long enough to see them.
+    clearInterval(cycleTimer);
+    const cycle = text.querySelector<HTMLImageElement>('img[data-cycle]');
+    const video = text.querySelector('video');
+    let stay = text.querySelector('img') ? NOTE_MS * 1.6 : NOTE_MS;
+    if (cycle) {
+      const slides = JSON.parse(cycle.dataset.cycle!) as { src: string; alt: string; label: string }[];
+      const caption = text.querySelector('[data-cycle-label]');
+      for (const slide of slides) new Image().src = slide.src;
+      let i = 0;
+      const show = () => {
+        cycle.src = slides[i].src;
+        cycle.alt = slides[i].alt;
+        if (caption) caption.textContent = slides[i].label;
+      };
+      show();
+      cycleTimer = window.setInterval(() => {
+        i = (i + 1) % slides.length;
+        show();
+      }, CYCLE_MS);
+      stay = slides.length * CYCLE_MS + 1200;
+    }
+    if (video) {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+      stay = NOTE_MS * 2.6;
+    }
+    noteTimer = window.setTimeout(hideNote, stay);
   }
 
   function hideNote() {
     clearTimeout(noteTimer);
+    clearInterval(cycleTimer);
+    for (const video of noteEl.querySelectorAll('video')) video.pause();
     noteEl.classList.remove('on');
     noteId = null;
   }

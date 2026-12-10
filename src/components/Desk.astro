@@ -8,15 +8,20 @@ import spotify from '../data/spotify.json';
 import { brandIcons } from '../data/brand-icons';
 import { existsSync } from 'node:fs';
 
-// Photos for the notes. Drop a .jpg named after the note in
-// public/photos/desk/ (wonders, warrior, japan, gradcap, dogs-gameday) and
-// the next build shows it in that note; until then the note is text only.
-const notePhoto = (name: string) => (existsSync(`public/photos/desk/${name}.jpg`) ? `/photos/desk/${name}.jpg` : null);
-const wondersPhoto = notePhoto('wonders') ?? '/photos/family-4.jpg';
-const warriorPhoto = notePhoto('warrior');
-const japanPhoto = notePhoto('japan');
-const gradPhoto = notePhoto('gradcap');
-const dogsGameDayPhoto = notePhoto('dogs-gameday');
+// Photos for the notes live in public/photos/desk/, resized and stripped
+// of location and camera data (originals stay in design/reference/, never
+// committed). The cap's photo shows once public/photos/desk/gradcap.jpg
+// exists.
+const gradPhoto = existsSync('public/photos/desk/gradcap.jpg') ? '/photos/desk/gradcap.jpg' : null;
+// The globe's note runs through these as its pins pop up, in the same order.
+const wonders = [
+  { src: '/photos/desk/wonders-great-wall.jpg', label: 'The Great Wall', alt: 'Javier with his family on the Great Wall' },
+  { src: '/photos/desk/wonders-petra.jpg', label: 'Petra', alt: 'Javier above the Treasury at Petra' },
+  { src: '/photos/desk/wonders-machu-picchu.jpg', label: 'Machu Picchu', alt: 'Machu Picchu, years ago' },
+  { src: '/photos/desk/wonders-chichen-itza.jpg', label: 'Chichén Itzá', alt: 'With family in front of El Castillo at Chichén Itzá' },
+  { src: '/photos/desk/wonders-colosseum.jpg', label: 'The Colosseum', alt: 'With family outside the Colosseum, years ago' },
+  { src: '/photos/desk/wonders-taj-mahal.jpg', label: 'The Taj Mahal', alt: 'Half of Javier, photobombing the Taj Mahal' },
+];
 
 interface Props {
   metrics: { value: string; label: string }[];
@@ -177,15 +182,23 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
       <p data-note="ball" hidden>Soccer, whenever I can get a game.</p>
       <p data-note="scuba" hidden>Once I went night diving, I never went back in.</p>
       <p data-note="wonders" hidden>
-        <img src={wondersPhoto} alt="Javier at one of the New 7 Wonders" loading="lazy" />
+        <img src={wonders[0].src} alt={wonders[0].alt} data-cycle={JSON.stringify(wonders)} loading="lazy" />
+        <small class="note-caption" data-cycle-label>{wonders[0].label}</small>
         All seven of the New 7 Wonders. The Great Wall was the last one, in April 2026.
       </p>
       <p data-note="warrior" hidden>
-        {warriorPhoto && <img src={warriorPhoto} alt="Javier in China" loading="lazy" />}
+        <video
+          src="/photos/desk/warrior.mp4"
+          poster="/photos/desk/warrior-poster.jpg"
+          aria-label="The terracotta army in its pit at Xi'an"
+          muted
+          loop
+          playsinline
+          preload="none"></video>
         A terracotta warrior, for China. Something in there wants out.
       </p>
       <p data-note="japan" hidden>
-        {japanPhoto && <img src={japanPhoto} alt="Javier in Japan" loading="lazy" />}
+        <img src="/photos/desk/japan.jpg" alt="A street in Shibuya at dusk, on film" loading="lazy" />
         Stop me if you've heard this before, but I loved my trip to Japan.
       </p>
       <p data-note="flag" hidden>Peruvian-American, from Los Angeles.</p>
@@ -193,9 +206,9 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
       <p data-note="dogs" hidden>
         <!-- On game day the photo is the one of them in their jerseys. -->
         <img
-          src="/photos/family-5.jpg"
-          data-src="/photos/family-5.jpg"
-          data-gameday-src={dogsGameDayPhoto}
+          src="/photos/desk/dogs.jpg"
+          data-src="/photos/desk/dogs.jpg"
+          data-gameday-src="/photos/desk/dogs-gameday.jpg"
           alt="Rambi and Coco curled up together in their round bed"
           data-alt="Rambi and Coco curled up together in their round bed"
           data-gameday-alt="Rambi and Coco in their football jerseys"
@@ -972,7 +985,8 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   .desk-note.beside {
     transform: translateY(-50%);
   }
-  .desk-note img {
+  .desk-note img,
+  .desk-note video {
     display: block;
     width: 15rem;
     max-width: 100%;
@@ -980,6 +994,13 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     object-fit: cover;
     margin-bottom: 0.45rem;
     border-radius: 4px;
+  }
+  .note-caption {
+    display: block;
+    margin: -0.2rem 0 0.35rem;
+    font-family: var(--font-mono);
+    font-size: var(--size-label);
+    color: var(--text-muted);
   }
   .desk-note.on {
     opacity: 1;

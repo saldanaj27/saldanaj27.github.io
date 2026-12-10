@@ -217,6 +217,20 @@ export function mount(root: HTMLElement) {
     return point;
   }
 
+  const tags = [...stage.querySelectorAll<HTMLButtonElement>('[data-screen-tag]')];
+  for (const tag of tags) tag.addEventListener('click', () => openScreen(tag.dataset.screenTag!));
+
+  /** Keeps each tag centred over its screen as the camera drifts. */
+  function placeTags() {
+    for (const tag of tags) {
+      const { anchor, height } = screens.get(tag.dataset.screenTag!)!;
+      const top = toStage(anchor, new THREE.Vector3(0, height / 2, 0));
+      const half = tag.offsetWidth / 2;
+      const x = clamp(top.x, half + 4, stage.clientWidth - half - 4);
+      tag.style.transform = `translate(${x}px, ${top.y}px) translate(-50%, calc(-100% - 0.6rem))`;
+    }
+  }
+
   /**
    * Redraws out-of-date displays from their pages. Each page is laid out at
    * the size it opens at, drawn and hidden again within one task, so it is
@@ -883,6 +897,7 @@ export function mount(root: HTMLElement) {
     camera.position.set(camPos.x + offset.x, camPos.y + offset.y, camPos.z);
     camera.lookAt(camTarget);
     renderer.render(scene, camera);
+    if (!zoomed) placeTags();
 
     if (zoomed && panelEl.dataset.mode === 'screen') {
       placeScreenPanel();

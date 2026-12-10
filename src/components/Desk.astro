@@ -81,6 +81,13 @@ const photos = [
   { src: '/photos/family-3.jpg', alt: 'Two kids waving, with a horse behind them' },
 ];
 
+// A tag floating over each screen says what is on it, so nobody has to guess.
+const screenTags = [
+  { id: 'work', label: 'Projects' },
+  { id: 'monitor', label: 'About + resume' },
+  { id: 'personal', label: 'Life outside work' },
+];
+
 const MINES_SIZE = 8;
 
 // The work laptop's project tree. Projects sit in two group folders. Each
@@ -90,8 +97,8 @@ const groups = [
   {
     name: 'FICO',
     projects: [
-      { id: 'rambi', dir: 'rambi', files: ['agents', 'prompts'], after: ['config.yaml'] },
       { id: 'rbac', dir: 'rbac-operator', files: ['api', 'controllers'], after: ['Makefile'] },
+      { id: 'rambi', dir: 'rambi', files: ['agents', 'prompts'], after: ['config.yaml'] },
     ],
   },
   {
@@ -162,6 +169,11 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     <canvas aria-hidden="true"></canvas>
     <p class="desk-hint">This is my desk. <span class="by-mouse">Click</span><span class="by-touch">Tap</span> around.</p>
     <div class="desk-label" aria-hidden="true" hidden></div>
+    <!-- Pointer shortcuts only: the object buttons below already cover
+         keyboards and screen readers. -->
+    {screenTags.map((tag) => (
+      <button type="button" class="screen-tag" data-screen-tag={tag.id} tabindex="-1" aria-hidden="true">{tag.label}</button>
+    ))}
 
     <div class="desk-note" role="status">
       <p data-note="controller" hidden>
@@ -1006,6 +1018,45 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     border: 1px solid var(--rule);
     border-radius: 4px;
     white-space: nowrap;
+  }
+
+  /* ---- screen tags: always up on the home view ---- */
+  .screen-tag {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 0.3rem 0.7rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: var(--size-small);
+    line-height: 1.3;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  /* The little pointer down to its screen. */
+  .screen-tag::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border: 5px solid transparent;
+    border-top-color: var(--accent);
+  }
+  .screen-tag:hover {
+    color: var(--accent);
+  }
+  .desk:not([data-ready]) .screen-tag,
+  .desk[data-zoomed] .screen-tag,
+  .desk[data-peek] .screen-tag {
+    visibility: hidden;
+  }
+  .desk[data-compact] .screen-tag {
+    padding: 0.15rem 0.45rem;
+    font-size: 0.6875rem;
   }
 
   /* ---- notes: a small bubble above a trinket that fades by itself ---- */

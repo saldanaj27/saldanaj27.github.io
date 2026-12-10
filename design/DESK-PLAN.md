@@ -36,7 +36,7 @@ cities, jersey, jacket), `index.ts` (camera, input, animations), `apps.ts`
 
 | Object | Position | Click result |
 |---|---|---|
-| Work laptop | Left | Zooms in. A dark IDE: project folders in a tree. Opening a folder opens its README (description and metrics). Nothing is open at first |
+| Work laptop | Left | Zooms in. A dark IDE: project folders in a tree. Opening a folder opens its README (description and metrics). Starts with the Kubernetes operator's README open |
 | Monitor | Center | Zooms in. A desktop with a menu bar and wallpaper: link icons on the left, a scrollable, draggable "about" window |
 | Personal laptop | Right, toward the back | Zooms in. A desktop with a dock and draggable windows: about, photos, music, a mines game |
 | Controller | Beside monitor | Rumbles, note |

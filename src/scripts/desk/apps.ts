@@ -4,7 +4,7 @@
 
 /**
  * Work laptop: a project tree. Opening a folder shows its files and opens
- * its README in the editor. Nothing is open to begin with.
+ * its README in the editor. It starts on the Kubernetes operator's README.
  */
 function initTree(root: HTMLElement) {
   const dirs = [...root.querySelectorAll<HTMLButtonElement>('[data-dir]')];
@@ -45,6 +45,9 @@ function initTree(root: HTMLElement) {
     });
   }
   for (const readme of readmes) readme.addEventListener('click', () => open(readme.dataset.open!));
+
+  // Visitors in a hurry land on the lead project without a click.
+  dirs.find((dir) => dir.dataset.dir === 'rbac')?.click();
 
   // The tab's ×: back to the empty editor and its shortcut hints.
   root.querySelector('[data-editor-close]')?.addEventListener('click', () => {

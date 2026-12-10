@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { gameDays } from '../../data/gamedays';
 import { setScreenSource, type Palette } from './art';
 import { BLIND_REST, CHIP_HEIGHT, buildRoom } from './scene';
+import { initMusic } from './music';
 
 /** Where the camera looks, and the direction it looks from. */
 const CAM_TARGET = new THREE.Vector3(-0.1, 0.76, 0);
@@ -106,6 +107,7 @@ export function mount(root: HTMLElement) {
     [...root.querySelectorAll<HTMLButtonElement>('[data-object]')].map((b) => [b.dataset.object!, b]),
   );
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const music = initMusic(root, stage);
 
   let renderer: THREE.WebGLRenderer;
   try {
@@ -530,11 +532,12 @@ export function mount(root: HTMLElement) {
     unpeek();
     setHover(null);
     dirty = true;
-    if (id === 'personal') loadListening();
+    if (id === 'personal') music.start();
   }
 
   function closeScreen() {
     if (!zoomed) return;
+    music.stop();
     // Redraw the display with whatever the visitor left open on it.
     stale.add(zoomed);
     panelEl.hidden = true;
@@ -558,38 +561,6 @@ export function mount(root: HTMLElement) {
     hideNote();
     closeScreen();
   });
-
-  // --- what I'm listening to --------------------------------------------
-  // Live data comes from the Cloudflare Worker in worker/spotify, when one
-  // is configured. Otherwise the music window keeps the top artists rendered
-  // at build time, or stays hidden when there are none.
-  let listeningLoaded = false;
-
-  async function loadListening() {
-    const endpoint = root.dataset.spotifyEndpoint;
-    const box = stage.querySelector<HTMLElement>('[data-listening]');
-    if (listeningLoaded || !endpoint || !box) return;
-    listeningLoaded = true;
-    try {
-      const data = await (await fetch(endpoint)).json();
-      if (data.state !== 'playing' && data.state !== 'recent') return;
-      const label = data.state === 'playing' ? root.dataset.playingLabel : root.dataset.recentLabel;
-      box.querySelector('[data-listening-label]')!.textContent = label ?? '';
-      const text = `${data.track}, ${data.artists}`;
-      const target = box.querySelector<HTMLElement>('[data-listening-text]')!;
-      if (typeof data.url === 'string' && data.url.startsWith('https://open.spotify.com/')) {
-        const link = document.createElement('a');
-        link.href = data.url;
-        link.textContent = text;
-        target.replaceChildren(link);
-      } else {
-        target.textContent = text;
-      }
-      box.hidden = false;
-    } catch {
-      // Spotify is a nice-to-have. Keep whatever the page already shows.
-    }
-  }
 
   // --- chip shuffle ----------------------------------------------------
   // The stack is cut in two, then the halves are pushed back together so

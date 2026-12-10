@@ -1,7 +1,9 @@
-// Answers one question for the desk homepage: what is playing on Spotify?
+// Feeds the desk homepage's music app: what is playing on Spotify, and the top
+// tracks and artists of the last four weeks.
 // The credentials live here as Worker secrets and never reach the browser.
 //
-// Response: { state: 'playing' | 'recent', track, artists, url }
+// Response: { state: 'playing' | 'recent', track, artists, url, art,
+//             progressMs, durationMs, fetchedAt, topTracks, topArtists }
 //       or  { state: 'none' } when there is nothing to show or Spotify fails.
 
 const CACHE_SECONDS = 30;
@@ -22,33 +24,70 @@ async function accessToken(env) {
   return (await res.json()).access_token;
 }
 
-function describe(state, track) {
+// Spotify lists an image in several sizes, largest first. The smallest one that
+// is still sharp at the size it is shown is enough.
+function image(images, atLeast) {
+  const fits = [...(images ?? [])].reverse().find((i) => (i.width ?? 0) >= atLeast);
+  return (fits ?? images?.[0])?.url ?? null;
+}
+
+function describeTrack(track, size = 64) {
   return {
-    state,
     track: track.name,
     artists: (track.artists ?? []).map((a) => a.name).join(', '),
     url: track.external_urls?.spotify ?? null,
+    art: image(track.album?.images, size),
   };
+}
+
+function describeArtist(artist) {
+  return {
+    name: artist.name,
+    url: artist.external_urls?.spotify ?? null,
+    art: image(artist.images, 64),
+  };
+}
+
+/** One API call. Null when there is nothing to read, so one failure stays small. */
+async function get(path, headers) {
+  try {
+    const res = await fetch(`https://api.spotify.com/v1/me/${path}`, { headers });
+    return res.status === 200 ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function current(headers) {
+  const now = await get('player/currently-playing', headers);
+  // `item` can be a podcast episode or null during ads; only tracks count.
+  if (now?.is_playing && now.item?.type === 'track') {
+    return {
+      state: 'playing',
+      ...describeTrack(now.item, 300),
+      progressMs: now.progress_ms ?? 0,
+      durationMs: now.item.duration_ms ?? 0,
+    };
+  }
+  const recent = await get('player/recently-played?limit=1', headers);
+  const track = recent?.items?.[0]?.track;
+  return track ? { state: 'recent', ...describeTrack(track, 300) } : { state: 'none' };
 }
 
 async function listening(env) {
   const headers = { Authorization: `Bearer ${await accessToken(env)}` };
-
-  const now = await fetch('https://api.spotify.com/v1/me/player/currently-playing', { headers });
-  if (now.status === 200) {
-    const json = await now.json();
-    // `item` can be a podcast episode or null during ads; only tracks count.
-    if (json.is_playing && json.item?.type === 'track') return describe('playing', json.item);
-  }
-
-  const recent = await fetch('https://api.spotify.com/v1/me/player/recently-played?limit=1', {
-    headers,
-  });
-  if (recent.ok) {
-    const track = (await recent.json()).items?.[0]?.track;
-    if (track) return describe('recent', track);
-  }
-  return { state: 'none' };
+  const [now, tracks, artists] = await Promise.all([
+    current(headers),
+    get('top/tracks?time_range=short_term&limit=5', headers),
+    get('top/artists?time_range=short_term&limit=5', headers),
+  ]);
+  return {
+    ...now,
+    // Answers are cached, so the page needs to know how old the position is.
+    fetchedAt: Date.now(),
+    topTracks: (tracks?.items ?? []).map((t) => describeTrack(t)),
+    topArtists: (artists?.items ?? []).map(describeArtist),
+  };
 }
 
 export default {

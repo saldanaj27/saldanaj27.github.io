@@ -31,7 +31,7 @@ const { metrics } = Astro.props;
 // Fallback for the music window: top artists from the scheduled fetch. A
 // live "now playing" replaces it when PUBLIC_SPOTIFY_ENDPOINT points at the
 // worker in worker/spotify.
-const artists = (spotify.artists ?? []).slice(0, 3) as { name: string }[];
+const artists = (spotify.artists ?? []).slice(0, 5) as { name: string; url: string | null }[];
 const spotifyEndpoint = import.meta.env.PUBLIC_SPOTIFY_ENDPOINT;
 
 // Every object, in reading order, for keyboards and small screens.
@@ -810,8 +810,39 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
             <span class="dots"><button type="button" data-win-close aria-label="Close Music"></button><i></i><i></i></span>Music
           </p>
           <div class="body">
-            <p class="label" data-listening-label>On repeat lately</p>
-            <p data-listening-text>{artists.map((a) => a.name).join(' · ')}</p>
+            <!-- Filled in by music.ts when the live data arrives. -->
+            <div class="now" data-now hidden>
+              <img data-now-art alt="" width="300" height="300" hidden />
+              <div>
+                <p class="label">
+                  <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span data-listening-label></span>
+                </p>
+                <p class="now-title" data-listening-text></p>
+                <p class="now-by" data-now-artists></p>
+              </div>
+            </div>
+            <div class="progress" data-progress hidden>
+              <span data-progress-at></span>
+              <span class="track" aria-hidden="true"><i data-progress-fill></i></span>
+              <span data-progress-length></span>
+            </div>
+            <p class="music-tabs">
+              <button type="button" data-music-tab="tracks" aria-pressed="false" hidden>Top tracks</button>
+              <button type="button" data-music-tab="artists" aria-pressed="true">Top artists</button>
+            </p>
+            <ol data-music-list="tracks" hidden></ol>
+            <ol data-music-list="artists">
+              {
+                artists.map((artist) => (
+                  <li>
+                    <span>
+                      <b>{artist.url ? <a class="no-arrow" href={artist.url} rel="noopener">{artist.name}</a> : artist.name}</b>
+                    </span>
+                  </li>
+                ))
+              }
+            </ol>
+            <p class="credit">Last 4 weeks, from Spotify</p>
           </div>
         </section>
 
@@ -2056,9 +2087,9 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     position: absolute;
   }
   .w-about {
-    left: 3%;
+    left: 2%;
     top: 9%;
-    width: 36%;
+    width: 33%;
     max-height: 78%;
   }
 
@@ -2181,19 +2212,199 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     color: #d9a400;
   }
   .w-photos {
-    left: 42%;
+    left: 36.5%;
     top: 7%;
-    width: 25%;
+    width: 22%;
   }
   .w-music {
-    left: 71%;
+    left: 60%;
     top: 8%;
-    width: 26%;
+    width: 21.5%;
   }
+  /* Music: the now-playing card, then the top lists. */
+  .w-music {
+    max-height: 80%;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+  .w-music .body {
+    padding: 0.7rem;
+  }
+  .w-music p,
+  .w-music ol {
+    margin: 0;
+  }
+  .w-music :global(a) {
+    color: inherit;
+    text-decoration: none;
+  }
+  .w-music :global(a:hover) {
+    text-decoration: underline;
+  }
+  .now {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .now[hidden],
+  .progress[hidden],
+  .w-music :global(img[hidden]) {
+    display: none;
+  }
+  .now > div {
+    min-width: 0;
+  }
+  /* Album art is shown whole and unaltered, as Spotify asks. */
+  .now img {
+    flex: none;
+    width: 5rem;
+    height: 5rem;
+    border-radius: 4px;
+  }
+  .now .label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .now-title {
+    font-weight: 700;
+    font-size: 0.9375rem;
+  }
+  .now-by,
+  .w-music :global(small),
+  .w-music .credit {
+    color: var(--text-muted);
+  }
+  .eq {
+    display: none;
+    align-items: flex-end;
+    gap: 2px;
+    height: 0.7rem;
+  }
+  [data-playing] .eq {
+    display: inline-flex;
+  }
+  .eq i {
+    width: 3px;
+    height: 100%;
+    background: #1db954;
+    transform-origin: bottom;
+    animation: eq 0.9s steps(4) infinite alternate;
+  }
+  .eq i:nth-child(2) {
+    animation-delay: -0.6s;
+  }
+  .eq i:nth-child(3) {
+    animation-delay: -0.3s;
+  }
+  @keyframes eq {
+    from {
+      transform: scaleY(0.2);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .eq i {
+      animation: none;
+    }
+  }
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+  }
+  .progress .track {
+    flex: 1;
+    height: 4px;
+    background: var(--rule);
+  }
+  .progress .track i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: #1db954;
+  }
+  .w-music .music-tabs {
+    display: flex;
+    gap: 0.3rem;
+    margin: 0.7rem 0 0.4rem;
+  }
+  .music-tabs button {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    padding: 0.15rem 0.6rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .music-tabs button[aria-pressed='true'] {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+  .music-tabs button[hidden],
+  .w-music ol[hidden] {
+    display: none;
+  }
+  .w-music ol {
+    list-style: none;
+    padding: 0;
+    counter-reset: rank;
+  }
+  .w-music :global(li) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.2rem 0;
+    counter-increment: rank;
+  }
+  .w-music :global(li)::before {
+    content: counter(rank);
+    flex: none;
+    width: 0.8rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+  }
+  .w-music :global(li img) {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 3px;
+  }
+  .w-music :global(li span) {
+    min-width: 0;
+  }
+  .w-music :global(li b),
+  .w-music :global(li small) {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .w-music .credit {
+    margin-top: 0.4rem;
+    font-size: 0.6875rem;
+  }
+
   .w-mines {
-    left: 72%;
-    top: 30%;
-    width: 24%;
+    left: 82.5%;
+    top: 14%;
+    width: 16.5%;
+  }
+  /* A narrow window: keep its toolbar on one line. */
+  .w-mines .body {
+    padding: 0.6rem;
+  }
+  .w-mines .controls {
+    flex-wrap: wrap;
+    white-space: nowrap;
   }
   .dock {
     position: absolute;

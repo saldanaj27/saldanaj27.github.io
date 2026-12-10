@@ -9,23 +9,26 @@ import Base from '../layouts/Base.astro';
   <p class="label">Projects</p>
   <h1>Side projects</h1>
   <p>
-    Side projects are where I explore what my professional work doesn't cover.
-    They are deliberately secondary, but each one shipped for real.
+    My work projects are on the other laptop: the work one on
+    <a href="/">my desk</a>. Below is a side project I'm no longer working on.
   </p>
 
   <section>
     <h2>StatStack</h2>
     <p class="meta">
       <a href="https://github.com/saldanaj27/StatStack">github.com/saldanaj27/StatStack</a>
-      · demo offline, currently being reworked
+      · demo offline, no longer in development
     </p>
     <p>
       A data-first NFL decision engine. Each matchup gets one page with every
       signal that matters (trends, ML predictions, player metrics, matchup
       context) and none of the articles, hot takes, or ads that bury it
-      everywhere else. I built it to scratch a recurring annoyance, since
-      weekly fantasy and betting decisions meant piecing together data from
-      four or five ad-heavy sites.
+      everywhere else.
+    </p>
+    <p>
+      Why: I was frustrated with piecing together the data I needed for my
+      weekly fantasy matchup and any betting decision from many different sites
+      filled with ads, videos and news feeds. I wanted it all in one site.
     </p>
     <p>
       Under the hood it's a React SPA over a Django REST backend with PostgreSQL
@@ -34,17 +37,16 @@ import Base from '../layouts/Base.astro';
       (RandomForest for winners, GradientBoosting for spreads, Ridge for totals)
       trained on 44 engineered features per game, with database-backed model
       versioning so feature additions were measured rather than guessed at. It
-      was my first serious Django project and my first ML project, which was
-      the point. I wanted to learn the full shape of a production system, from
-      nflverse seed pipelines through query optimization (N+1 elimination,
+      covers the full shape of a production system, from nflverse seed pipelines through query optimization (N+1 elimination,
       database-level aggregation, per-endpoint Redis caching) to CI-gated
       deploys with error tracking and uptime monitoring.
     </p>
     <p>
-      Honest framing. This was a substantial learning-and-building project that
-      reached production and real personal use during the 2025 NFL season, not a
-      product with traction. Parts are deliberately over-engineered for a solo
-      project, because learning what production systems need was the goal.
+      Honestly, it reached real personal use in the 2025 season. However, it
+      wasn't a product for other users, and many parts are over-engineered
+      because I wanted to build an end-to-end service modeled on a production
+      system. I also wanted to revisit my knowledge of machine learning and
+      anything data science related.
     </p>
     <p class="tags">
       python · django · react · postgresql · redis · scikit-learn · docker

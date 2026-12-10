@@ -35,6 +35,8 @@ const objects = [
   { id: 'ball', label: 'Soccer ball' },
   { id: 'flag', label: 'Peru flag' },
   { id: 'map', label: 'Map' },
+  { id: 'badge', label: 'Work badge' },
+  { id: 'gradcap', label: 'Graduation cap' },
   { id: 'lamp', label: 'Desk lamp' },
   { id: 'window', label: 'Window' },
   { id: 'switch', label: 'Light switch' },
@@ -115,11 +117,11 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   <!-- Who this is. Read out everywhere; on phones it is shown above the
        desk, so the first screen says who I am before it says "click". -->
   <header class="desk-intro">
-    <p class="label">Software Engineer (Platform, Identity and Access Management) · New York, NY</p>
+    <p class="label">Lead Software Engineer · New York, NY</p>
     <h1>Javier Saldana</h1>
     <p class="lead">
-      I build identity and authorization infrastructure, and the AI agent
-      tooling my team ships with.
+      I've built a variety of tools across the FICO Platform, and I'm
+      currently building Rambi, an agent harness.
     </p>
     <p class="intro-links">
       <button type="button" data-intro-view="about">About me</button>
@@ -141,9 +143,11 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
       <p data-note="chips" hidden>What my hands do while my head is working on something.</p>
       <p data-note="coffee" hidden>Breakfast. Every day.</p>
       <p data-note="jacket" hidden>
-        I didn't go to USC. I grew up in LA cheering for them, which is
-        explanation enough.
+        I know I didn't go to USC, but I'm still a fan, and no one can tell me
+        otherwise.
       </p>
+      <p data-note="badge" hidden>FICO, where I'm a Lead Software Engineer.</p>
+      <p data-note="gradcap" hidden>Computer science and mathematics at NYU.</p>
       <p data-note="ball" hidden>Soccer, whenever I can get a game.</p>
       <p data-note="scuba" hidden>Once I went night diving, I never went back in.</p>
       <p data-note="wonders" hidden>
@@ -244,69 +248,80 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
 
           <div class="body" data-view-pane="about" tabindex="0">
             <header class="hero">
-              <p class="label">Software Engineer (Platform, Identity and Access Management) · New York, NY</p>
+              <p class="label">Lead Software Engineer · New York, NY</p>
               <h2>Javier Saldana</h2>
-              <p class="lead">
-                I build identity and authorization infrastructure, and the AI
-                agent tooling my team ships with.
-              </p>
             </header>
-            <p>
-              I'm four years into the FICO Platform, working on services,
-              policy engines, and Kubernetes operators that other teams depend
-              on. I also built Rambi, an agent harness that takes a ticket
-              from plan to reviewed pull request. My users are other
-              engineers, which is the part of the job I like most.
-            </p>
-            <ul class="tiles">
-              {
-                metrics.map((m) => (
-                  <li>
-                    <span class="value">{m.value}</span>
-                    <span class="label">{m.label}</span>
-                  </li>
-                ))
-              }
-            </ul>
+            <div class="split">
+              <div class="intro">
+                <p>
+                  I've built a variety of tools across the FICO Platform, and I'm currently
+                  building Rambi, an agent harness that I use as the primary entry point for
+                  all my workstreams.
+                </p>
+                <p>
+                  Over the last four years I've built gRPC API services from the ground up,
+                  designed the database schemas that hold our authorization data, and
+                  designed supporting services and tools, like a Kubernetes operator, so
+                  other engineers can put their focus elsewhere.
+                </p>
+                <p>
+                  Rambi solves a problem that grows along with our use of coding agents:
+                  keeping track of all the tabs and links they create. I've enjoyed building
+                  tools that regulate, manage or automate the work that takes up a chunk of
+                  an engineer's day, so they have more time for the things they find
+                  interesting.
+                </p>
+              </div>
+              <ul class="tiles">
+                {
+                  metrics.map((m) => (
+                    <li>
+                      <span class="value">{m.value}</span>
+                      <span class="label">{m.label}</span>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
 
             <div class="cols">
               <section>
-                <h3>Outside work</h3>
+                <h3>More about me</h3>
                 <p>
-                  I'm Peruvian-American, from Los Angeles, and moved to New
-                  York for college in 2018. Home is my parents, my sister, and
-                  two dogs, Rambi and Coco, both past sixteen and both still in
-                  LA.
+                  I'm Peruvian-American, from Los Angeles, and I moved to New
+                  York to study computer science and mathematics at NYU in
+                  2018. Home is my parents, my sister, and my two dogs, Rambi
+                  and Coco, both past sixteen and both still in LA.
                 </p>
                 <p>
-                  I grew up cheering for USC. I didn't go there. That's the
-                  whole explanation, and I'd argue it's enough of one.
+                  I grew up cheering for USC football. I know I didn't go
+                  there, but I'm still a fan, and no one can tell me otherwise.
                 </p>
               </section>
               <section>
-                <h3>Mostly Minesweeper</h3>
+                <h3>Other interests</h3>
                 <p>
-                  A constrained board, incomplete information, and a solution
-                  that yields to reasoning. Same thing that pulled me into
-                  computer science. Time to beat on 16×30: 69.12 seconds.
+                  Outside of work, you will either see me playing soccer,
+                  running (I would hope so), stuffing my face with food, or
+                  listening to music while playing Minesweeper or Sudoku.
                 </p>
                 <p>
-                  Also soccer, and running, which I'm trying to do more
-                  consistently.
+                  PS, my time to beat in Minesweeper is 69.12 seconds on a
+                  16×30 board.
+                </p>
+              </section>
+              <section>
+                <h3>What I'm looking for</h3>
+                <p>
+                  I am open to opportunities that work with platform services,
+                  distributed systems, and any infrastructure other engineers
+                  build on: internal developer platforms, orchestration, AI
+                  infrastructure. I'm open to domains beyond identity. If that
+                  sounds like your team,
+                  <a href="mailto:saldanaj27@gmail.com">say hello</a>.
                 </p>
               </section>
             </div>
-
-            <section class="looking">
-              <h3>What I'm looking for</h3>
-              <p>
-                Platform services, distributed systems, and infrastructure other
-                engineers build on: internal developer platforms,
-                orchestration, AI infrastructure. I'm open to domains beyond
-                identity. If that sounds like your team,
-                <a href="mailto:saldanaj27@gmail.com">say hello</a>.
-              </p>
-            </section>
             <p class="links">
               <a href="/Javier_Saldana_Resume.pdf">Resume (PDF)</a>
               <button type="button" data-view="projects">Side projects →</button>
@@ -322,25 +337,34 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
                 every signal that matters, and none of the hot takes or ads.
               </p>
             </header>
+            <p class="elsewhere">
+              My work projects are on the other laptop. This is a side project
+              I'm no longer working on.
+              <button type="button" data-open-screen="work">Open the work laptop →</button>
+            </p>
             <ul class="tiles">
               <li><span class="value">100K+</span><span class="label">records ingested</span></li>
               <li><span class="value">1,600+</span><span class="label">games, six seasons</span></li>
               <li><span class="value">3</span><span class="label">model ensemble</span></li>
               <li><span class="value">44</span><span class="label">features per game</span></li>
             </ul>
-            <div class="cols">
+            <div class="cols two">
               <section>
                 <h3>Why</h3>
                 <p>
-                  Weekly fantasy and betting decisions meant piecing data
-                  together from four or five ad-heavy sites. I wanted one page.
+                  I was frustrated with piecing together the data I needed for
+                  my weekly fantasy matchup and any betting decision from many
+                  different sites filled with ads, videos and news feeds. I
+                  wanted it all in one site.
                 </p>
                 <h3>Honestly</h3>
                 <p>
-                  It reached production and real personal use in the 2025
-                  season. It is not a product with traction, and parts are
-                  over-engineered on purpose, because learning what production
-                  systems need was the point.
+                  It reached real personal use in the 2025 season. However, it
+                  wasn't a product for other users, and many parts are
+                  over-engineered because I wanted to build an end-to-end
+                  service modeled on a production system. I also wanted to
+                  revisit my knowledge of machine learning and anything data
+                  science related.
                 </p>
               </section>
               <section>
@@ -358,7 +382,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
             <p class="tags">python · django · react · postgresql · redis · scikit-learn · docker</p>
             <p class="links">
               <a href="https://github.com/saldanaj27/StatStack" rel="noopener">Code on GitHub</a>
-              <span class="muted">Demo offline while it's reworked</span>
+              <span class="muted">Demo offline, no longer in development</span>
             </p>
           </div>
         </section>
@@ -1044,7 +1068,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     height: 2.5rem;
     filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.3));
   }
-  /* The reader: docked to the right half, under the menu bar. Not a
+  /* The reader: docked to the right 80%, under the menu bar. Not a
      window: it does not move or close. Type scales with the screen so the
      About view mostly fits without scrolling. */
   .reader {
@@ -1052,7 +1076,7 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     top: 1.75rem;
     right: 0;
     bottom: 0;
-    width: 50%;
+    width: 80%;
     display: flex;
     flex-direction: column;
     background: var(--bg);
@@ -1134,10 +1158,38 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
   .reader .value {
     font-size: 1.35em;
   }
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+    gap: 1.5em;
+    align-items: start;
+  }
+  .intro p + p {
+    margin-top: 0.6em;
+  }
+  .split .tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+  .elsewhere {
+    border-left: 3px solid var(--accent);
+    padding-left: 0.8em;
+  }
+  .elsewhere button {
+    padding: 0;
+    font: inherit;
+    color: var(--accent);
+    background: none;
+    border: none;
+    text-decoration: underline;
+    cursor: pointer;
+  }
   .cols {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.25em;
+  }
+  .cols.two {
+    grid-template-columns: 1fr 1fr;
   }
   .cols p + p,
   .cols p + h3 {
@@ -1987,7 +2039,9 @@ const hasMusic = artists.length > 0 || Boolean(spotifyEndpoint);
     .tiles {
       grid-template-columns: repeat(2, 1fr);
     }
-    .cols {
+    .split,
+    .cols,
+    .cols.two {
       grid-template-columns: 1fr;
     }
     .os .win,

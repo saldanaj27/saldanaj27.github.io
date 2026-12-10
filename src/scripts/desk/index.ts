@@ -679,6 +679,14 @@ export function mount(root: HTMLElement) {
     });
   }
 
+  // The projects view points across the desk to the work laptop.
+  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-open-screen]')) {
+    button.addEventListener('click', () => {
+      closeScreen();
+      openScreen(button.dataset.openScreen!);
+    });
+  }
+
   function activate(id: string) {
     const animate = !reducedMotion.matches;
     const now = performance.now();
@@ -711,6 +719,8 @@ export function mount(root: HTMLElement) {
       case 'japan':
       case 'ball':
       case 'flag':
+      case 'badge':
+      case 'gradcap':
         if (animate && !trinketStarts.has(id)) trinketStarts.set(id, now);
         break;
       case 'chips':

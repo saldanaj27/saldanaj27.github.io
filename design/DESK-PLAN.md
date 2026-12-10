@@ -418,3 +418,15 @@ animation:
 - Soccer ball: bounces lower and lower until it rests.
 - Peru flag: waves, from the pole out.
 Notes are draft copy. Photos for the other trinkets wait on Javier.
+
+## About copy and wall items (2026-12-09)
+
+- Title is "Lead Software Engineer" everywhere on the desk and the pages. IAM
+  is left out of the title and intro on purpose; Javier will add it later.
+- About and Projects copy is from Javier's own notes. StatStack is no longer
+  being worked on, and Projects points to the work laptop.
+- The monitor's reader is 80% wide (was the right half).
+- The services tile is "110+ services onboarded" (operator), not 30+ (the
+  shared client library).
+- Wall, above the window: a work badge (`BADGES` in scene.ts, add an entry
+  per company; our own lettering, no logo) and a violet NYU graduation cap.

@@ -7,31 +7,33 @@ import Desk from '../components/Desk.astro';
 // revised.
 const metrics = [
   { value: '1M+', label: 'daily auth requests' },
-  { value: '30+', label: 'services consuming' },
+  { value: '110+', label: 'services onboarded' },
   { value: '2h → 8m', label: 'RBAC provisioning' },
   { value: '62%', label: 'cheaper Rambi planning' },
 ];
 ---
 
 <Base
-  title="Javier Saldana · Platform Infrastructure Engineer"
-  description="Platform engineer working on identity and authorization infrastructure and an AI agent harness, with distributed-systems depth."
+  title="Javier Saldana · Lead Software Engineer"
+  description="Lead software engineer building platform services, developer tools and an AI agent harness."
   immersive
 >
   <Desk metrics={metrics} />
 
   <!-- The plain homepage, shown when the desk cannot run. -->
   <div class="desk-fallback">
-  <p class="label">Software Engineer (Platform, Identity and Access Management) · New York, NY</p>
+  <p class="label">Lead Software Engineer · New York, NY</p>
   <h1>Javier Saldana</h1>
   <p class="positioning">
-    I build identity and authorization infrastructure, and the AI agent tooling
-    my team ships with.
+    I've built a variety of tools across the FICO Platform, and I'm currently
+    building Rambi, an agent harness that I use as the primary entry point for
+    all my workstreams.
   </p>
   <p>
-    I'm four years into the FICO Platform, working on services, policy engines,
-    and Kubernetes operators that other teams depend on. I also built Rambi, an
-    agent harness that takes a ticket from plan to reviewed pull request.
+    Over the last four years I've built gRPC API services from the ground up,
+    designed the database schemas that hold our authorization data, and
+    designed supporting services and tools, like a Kubernetes operator, so
+    other engineers can put their focus elsewhere.
   </p>
 
   <MetricStrip metrics={metrics} />

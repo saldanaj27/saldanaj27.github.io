@@ -105,7 +105,7 @@ function initWindows(root: HTMLElement) {
 }
 
 /**
- * Monitor: the reader pane docked on the right half shows About or
+ * Monitor: the reader pane docked on the right shows About or
  * Projects. The tabs on the pane, the desktop icons and any in-text button
  * with a `data-view` switch it, so neither leaves the desk.
  */
@@ -243,7 +243,7 @@ function initTerminal(root: HTMLElement) {
     },
     whoami: () => {
       line('Javier Saldana');
-      line('Software engineer: platform, identity and access management. New York, from LA.');
+      line('Lead software engineer. New York, from LA.');
     },
     pwd: () => line(`/Users/javier/${where().slice(2)}`),
     ls: (args) => {

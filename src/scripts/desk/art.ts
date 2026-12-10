@@ -154,11 +154,11 @@ function readerLeft() {
   const reader = find('.reader');
   if (reader?.dataset.left) return Number(reader.dataset.left);
   const stage = find('.desk-stage');
-  if (!stage) return 0.5;
+  if (!stage) return 0.2;
   // The monitor's screen is 0.59 by 0.335 and opens at 90% of the view.
   const width = Math.min(stage.clientWidth * 0.9, stage.clientHeight * 0.9 * (0.59 / 0.335));
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return width < 62 * rem ? (5.1 * rem) / width : 0.5;
+  return width < 62 * rem ? (5.1 * rem) / width : 0.2;
 }
 
 const ICON_COLORS: Record<string, string> = {
@@ -196,7 +196,7 @@ export const paintMonitor: ScreenPainter = (ctx, w, h, p) => {
     ctx.textAlign = 'left';
   });
 
-  // Reader: where it really starts. Half the screen on a wide one; on a
+  // Reader: where it really starts. 80% of the screen on a wide one; on a
   // narrow one it widens up to the icon column (see Desk.astro).
   const x0 = w * readerLeft();
   const rw = w - x0;
@@ -229,7 +229,7 @@ export const paintMonitor: ScreenPainter = (ctx, w, h, p) => {
   y += base * 2.3;
   font(ctx, base * 1.1, 'serif');
   y = wrap(ctx, textOf(pane.querySelector('.hero .lead')), x, y, width, base * 1.4, 3) + base * 0.4;
-  const intro = pane.querySelector(':scope > p:not(.links):not(.tags)');
+  const intro = pane.querySelector('.intro p, :scope > p:not(.links):not(.tags)');
   if (intro) {
     font(ctx, base * 0.9, 'serif');
     y = wrap(ctx, textOf(intro), x, y, width, base * 1.2, 5) + base * 0.5;
@@ -1389,4 +1389,25 @@ export function paintCatFace(ctx: Ctx, w: number, h: number) {
     px(ctx, '#b9b6a8', 0, y, 3, 1);
     px(ctx, '#b9b6a8', w - 3, y, 3, 1);
   }
+}
+
+/** A work ID card: a colored band with the company name over a blank face. */
+export function paintBadge(ctx: CanvasRenderingContext2D, w: number, h: number, name: string, color: string) {
+  ctx.fillStyle = '#fbfbf8';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, w, h * 0.34);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `700 ${Math.round(h * 0.23)}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(name, w / 2, h * 0.19, w - 2);
+  // A little head and shoulders, then two lines standing in for text.
+  ctx.fillStyle = '#9a9690';
+  ctx.fillRect(w * 0.4, h * 0.42, w * 0.2, h * 0.14);
+  ctx.fillRect(w * 0.28, h * 0.58, w * 0.44, h * 0.14);
+  ctx.fillRect(w * 0.18, h * 0.79, w * 0.64, 2);
+  ctx.fillRect(w * 0.3, h * 0.87, w * 0.4, 2);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
 }

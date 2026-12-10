@@ -16,6 +16,7 @@ import {
   paintLeaves,
   paintMap,
   paintPenCup,
+  paintBadge,
   paintPeruFlag,
   paintRug,
   paintClay,
@@ -986,6 +987,51 @@ export function buildRoom(scene: THREE.Scene, onTexture?: () => void) {
   const map = group(scene, [0.2, 1.39, -0.44], 0, 'map');
   box(map, [0.27, 0.19, 0.015], [0, 0, 0.0075], 0x3b3226);
   textured(map, new THREE.PlaneGeometry(0.24, 0.16), pixelTexture(64, 42, (ctx) => paintMap(ctx, 64, 42)), [0, 0, 0.0155]).castShadow = false;
+
+  // Work badges, hung on lanyards. Our own lettering, not a company logo.
+  // Add an entry to hang another to the left of the first.
+  const BADGES = [{ id: 'badge', name: 'FICO', color: '#1f3a5f' }];
+  BADGES.forEach(({ id, name, color }, i) => {
+    const hung = group(scene, [-1.04 - i * 0.1, 1.49, -0.44], 0, id);
+    const swing = new THREE.Group();
+    swing.position.y = 0.11;
+    hung.add(swing);
+    box(hung, [0.012, 0.012, 0.012], [0, 0.11, 0.006], 0xc4c6c8);
+    for (const side of [-1, 1]) {
+      const strap = box(swing, [0.008, 0.095, 0.003], [side * 0.014, -0.043, 0.006], Number(`0x${color.slice(1)}`));
+      strap.rotation.z = side * 0.3;
+    }
+    const face = pixelTexture(32, 40, (ctx) => paintBadge(ctx, 32, 40, name, color));
+    textured(swing, new THREE.BoxGeometry(0.075, 0.094, 0.005), face, [0, -0.135, 0.006]);
+    hitArea(hung, [0.095, 0.22, 0.03], [0, 0, 0.015]);
+    trinkets.set(id, {
+      ms: 1800,
+      step: (t) => (swing.rotation.z = Math.sin(t * Math.PI * 6) * 0.28 * (1 - t)),
+    });
+  });
+
+  // Violet graduation cap for NYU, pinned flat to the wall. The tassel swings.
+  const gradcap = group(scene, [-0.86, 1.49, -0.44], 0, 'gradcap');
+  const VIOLET = 0x57068c;
+  box(gradcap, [0.085, 0.055, 0.025], [0, -0.035, 0.0125], 0x45056f);
+  // A square on its corner, squashed: the mortarboard seen from the front.
+  const top = new THREE.Group();
+  top.scale.y = 0.55;
+  gradcap.add(top);
+  box(top, [0.115, 0.115, 0.012], [0, 0, 0.032], VIOLET).rotation.z = Math.PI / 4;
+  cyl(gradcap, 0.01, 0.008, [0, 0, 0.042], 0xe6c84a, 8).rotation.x = Math.PI / 2;
+  const tassel = new THREE.Group();
+  tassel.position.set(0, 0, 0.044);
+  gradcap.add(tassel);
+  const cord = box(tassel, [0.062, 0.005, 0.004], [0.028, -0.012, 0], 0xe6c84a);
+  cord.rotation.z = -0.42;
+  box(tassel, [0.006, 0.05, 0.004], [0.056, -0.048, 0], 0xe6c84a);
+  box(tassel, [0.016, 0.026, 0.008], [0.056, -0.08, 0], 0xe6c84a);
+  hitArea(gradcap, [0.18, 0.18, 0.05], [0, -0.01, 0.025]);
+  trinkets.set('gradcap', {
+    ms: 2000,
+    step: (t) => (tassel.rotation.z = Math.sin(t * Math.PI * 6) * 0.3 * (1 - t)),
+  });
 
   // A photo strip, pinned right of the monitor. It opens the Photos window.
   const strip = group(scene, [0.44, 1.13, -0.44], 0, 'photos');

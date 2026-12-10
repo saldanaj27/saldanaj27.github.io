@@ -460,3 +460,9 @@ Third round (2026-12-09):
 - The room's screen drawings are made from the real pages (`mirror.ts`), so
   they follow layout changes. Do not hand-draw them again.
 - Each session works in its own git worktree.
+
+About layout (2026-12-09, branch `worktree-about-layout`, waiting on Javier):
+portrait and opening sentence, four number tiles, a Los Angeles to Lead
+timeline, three cards, and paragraphs two and three folded under "The longer
+version". His sentences are unchanged. The standalone /about/ page is not
+changed.

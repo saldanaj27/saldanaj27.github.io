@@ -57,7 +57,7 @@ function draw(ctx: Ctx, el: Element, isPanel = false) {
   }
   if (style.overflow !== 'visible') {
     ctx.beginPath();
-    ctx.rect(left, top, width, height);
+    ctx.roundRect(left, top, width, height, Math.min(radius, width / 2, height / 2));
     ctx.clip();
   }
   // Windows stack by z-index; everything else is in document order.
@@ -66,7 +66,10 @@ function draw(ctx: Ctx, el: Element, isPanel = false) {
     z: node instanceof Element ? Number(getComputedStyle(node).zIndex) || 0 : 0,
   }));
   children.sort((a, b) => a.z - b.z);
+  // A closed <details> still reports where its hidden text would be.
+  const shut = el instanceof HTMLDetailsElement && !el.open;
   for (const { node } of children) {
+    if (shut && node.nodeName !== 'SUMMARY') continue;
     if (node instanceof Element) draw(ctx, node);
     else if (node instanceof Text) drawText(ctx, node, style);
   }

@@ -12,7 +12,7 @@ just not part of the live site.
   (`/work/rambi/`, `/work/authorization-platform/`, etc.), just unlinked and
   unindexed.
 - Homepage metric strip trimmed back to 4 tiles: `1M+ daily auth requests`,
-  `30+ services consuming`, `2h → 8m RBAC provisioning`, `62% cheaper Rambi
+  `100+ services consuming`, `2h → 8m RBAC provisioning`, `62% cheaper Rambi
   planning`. (Dropped the Rambi test-count and bug-count tiles.)
 - Rambi project page shipped, replacing the stale AI-SDLC page.
 - Resume PDF updated to the `general` bucket variant from the career dir.

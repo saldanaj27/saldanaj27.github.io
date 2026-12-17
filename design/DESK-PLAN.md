@@ -142,7 +142,7 @@ pen cup, gum, mouse pad). Draw our own screen content.
 
 **Monitor:** I build identity and authorization infrastructure, and the AI
 agent tooling my team ships with.
-Tiles: 1M+ daily auth requests · 30+ services consuming · 2h → 8m RBAC
+Tiles: 1M+ daily auth requests · 100+ services consuming · 2h → 8m RBAC
 provisioning · 62% cheaper Rambi planning
 
 **Work laptop**
@@ -426,7 +426,7 @@ Notes are draft copy. Photos for the other trinkets wait on Javier.
 - About and Projects copy is from Javier's own notes. StatStack is no longer
   being worked on, and Projects points to the work laptop.
 - The monitor's reader is 80% wide (was the right half).
-- The services tile is "110+ services onboarded" (operator), not 30+ (the
+- The services tile is "110+ services onboarded" (operator), not 100+ (the
   shared client library).
 - Wall, above the window: a work badge (`BADGES` in scene.ts, add an entry
   per company; our own lettering, no logo) and a violet NYU graduation cap.

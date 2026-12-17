@@ -12,12 +12,12 @@ import Tradeoff from '../../components/Tradeoff.astro';
   timeframe="FICO Platform"
   stack={['OPA', 'Rego', 'Java', 'gRPC', 'Pulsar']}
   metrics={[
-    { value: '30+', label: 'consuming services' },
+    { value: '100+', label: 'consuming services' },
     { value: 'sub-ms', label: 'policy evaluation' },
     { value: '10–20s', label: 'bundle poll interval' },
     { value: '1M+', label: 'daily auth requests' },
   ]}
-  description="A decentralized OPA bundle distribution system delivering sub-millisecond authorization to 30+ microservices on the FICO Platform."
+  description="A decentralized OPA bundle distribution system delivering sub-millisecond authorization to 100+ microservices on the FICO Platform."
 >
   <h2>The problem</h2>
   <p>
@@ -196,7 +196,7 @@ import Tradeoff from '../../components/Tradeoff.astro';
       processing 1M+ daily authenticated requests.
     </li>
     <li>
-      30+ microservices consume the client library, and declarative operator
+      100+ microservices consume the client library, and declarative operator
       provisioning has been onboarded across 110+ services.
     </li>
   </ul>
